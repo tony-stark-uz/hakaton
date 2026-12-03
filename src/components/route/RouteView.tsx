@@ -9,6 +9,7 @@ import { Stage1Call } from './Stage1Call';
 import { Stage2Scene } from './Stage2Scene';
 import { Stage3Experts } from './Stage3Experts';
 import { CASE_164 } from './stage1Data';
+import { CasePicker, caseById } from './CasePicker';
 
 export const ROUTE_STAGES = [
   { n: 1, short: '102 xabari', title: 'Xabarni qabul qilish va guruhni yig‘ish' },
@@ -25,7 +26,7 @@ const READY = [1, 2, 3];
 
 export const RouteView: React.FC = () => {
   const store = useRouteStore();
-  const { route, goStage, reset } = store;
+  const { route, goStage, reset, patch } = store;
   const [confirmReset, setConfirmReset] = useState(false);
   const [muted, setMutedState] = useState(isMuted);
   // Bosqich oshganda — o'tish ekrani
@@ -41,6 +42,20 @@ export const RouteView: React.FC = () => {
   const current = ROUTE_STAGES.find((s) => s.n === route.stage)!;
 
   const tr = transition ? ROUTE_STAGES.find((x) => x.n === transition) : null;
+  const chosen = caseById(route.caseId);
+
+  if (!chosen) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <CasePicker
+          onPick={(id) => {
+            patch({ caseId: id });
+            setTransition(1);
+          }}
+        />
+      </MotionConfig>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -50,7 +65,7 @@ export const RouteView: React.FC = () => {
         show={Boolean(tr)}
         n={tr?.n ?? 0}
         title={tr?.title ?? ''}
-        note={tr?.n === 2 ? `Tergov-tezkor guruh yo‘lda · 102 dan +${route.minutes} daqiqa` : undefined}
+        note={tr?.n === 2 ? `Tergov-tezkor guruh yo‘lda · 102 dan +${route.minutes} daqiqa` : tr?.n === 1 ? `${chosen.article} — ${chosen.title} · № ${CASE_164.caseNumber}` : undefined}
         drive={tr?.n === 2}
         onDone={endTransition}
       />
@@ -87,7 +102,7 @@ export const RouteView: React.FC = () => {
               onClick={() => setConfirmReset(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ds-border text-ds-muted hover:text-ds-fg cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Boshidan
+              <RotateCcw className="w-3.5 h-3.5" /> Boshqa ish / boshidan
             </button>
           </div>
         </div>
@@ -171,11 +186,11 @@ export const RouteView: React.FC = () => {
       {confirmReset && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-[28px] bg-ds-surface p-5 space-y-4">
-            <div className="font-bold text-ds-fg">Ishni boshidan boshlaysizmi?</div>
-            <p className="text-sm text-ds-muted">Barcha tanlovlar, topilgan dalillar va xatolar o‘chiriladi.</p>
+            <div className="font-bold text-ds-fg">Ish tanlash ekraniga qaytasizmi?</div>
+            <p className="text-sm text-ds-muted">Bu ish bo‘yicha barcha tanlovlar, topilgan dalillar va xatolar o‘chiriladi. Keyin istalgan ishni qaytadan boshlashingiz mumkin.</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setConfirmReset(false)} className="px-4 py-2 rounded-xl border border-ds-border text-ds-fg text-sm cursor-pointer">Bekor qilish</button>
-              <button type="button" onClick={() => { reset(); setConfirmReset(false); }} className="px-4 py-2 rounded-xl bg-ds-danger text-white text-sm font-semibold cursor-pointer">Boshidan boshlash</button>
+              <button type="button" onClick={() => { reset(); setConfirmReset(false); }} className="px-4 py-2 rounded-xl bg-ds-danger text-white text-sm font-semibold cursor-pointer">Ha, qaytish</button>
             </div>
           </div>
         </div>

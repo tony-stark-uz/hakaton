@@ -47,6 +47,8 @@ export interface RouteViolation {
 }
 
 export interface RouteState {
+  /** Tanlangan jinoyat ishi (ssenariy); null — hali tanlanmagan */
+  caseId: string | null;
   stage: number;
   maxStage: number;
   /** 1-bosqich */
@@ -68,6 +70,7 @@ export interface RouteState {
 const KEY = 'epoligon-route-164-v1';
 
 export const INITIAL_ROUTE: RouteState = {
+  caseId: null,
   stage: 1,
   maxStage: 1,
   registered: false,
@@ -88,7 +91,9 @@ function load(): RouteState {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const saved = JSON.parse(raw);
-      return { ...INITIAL_ROUTE, ...saved, s2: { ...INITIAL_ROUTE.s2, ...saved.s2 }, s3: { ...INITIAL_ROUTE.s3, ...saved.s3 } };
+      // Avvalgi versiyada ish tanlanmasdan boshlangan progress — JK 164 deb hisoblaymiz
+      const caseId = saved.caseId ?? (saved.registered || saved.maxStage > 1 || saved.priority?.length ? 'jk164' : null);
+      return { ...INITIAL_ROUTE, ...saved, caseId, s2: { ...INITIAL_ROUTE.s2, ...saved.s2 }, s3: { ...INITIAL_ROUTE.s3, ...saved.s3 } };
     }
   } catch {
     /* localStorage yo'q bo'lishi mumkin */
