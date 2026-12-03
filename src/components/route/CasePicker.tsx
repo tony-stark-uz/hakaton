@@ -1,4 +1,4 @@
-// Tergovni boshlashdan oldin jinoyat ishini (ssenariyni) tanlash ekrani.
+// Boshlashdan oldin ko'rib chiqiladigan jinoyatni (ssenariyni) tanlash ekrani.
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -115,10 +115,10 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
   return (
     <div className="space-y-6">
       <motion.header initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <div className="text-xs font-mono tracking-widest text-ds-accent">ISH YO‘LI · SSENARIY TANLASH</div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ds-fg mt-1">Qaysi jinoyat ishini tergov qilasiz?</h1>
+        <div className="text-xs font-mono tracking-widest text-ds-accent">ISH YO‘LI · JINOYATNI TANLASH</div>
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ds-fg mt-1">Qaysi jinoyatni ko‘rib chiqasiz?</h1>
         <p className="text-ds-muted mt-2 max-w-2xl">
-          Har bir ish — 102 xabaridan sud hukmigacha bo‘lgan to‘liq marshrut. Bitta ishni tanlang: tanlovingiz, xatolaringiz va ballingiz shu ish bo‘yicha saqlanadi.
+          Har bir jinoyat — 102 xabaridan sud hukmigacha bo‘lgan to‘liq marshrut. Bittasini tanlang: tanlovingiz, xatolaringiz va ballingiz shu jinoyat bo‘yicha saqlanadi.
         </p>
       </motion.header>
 
@@ -170,7 +170,7 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
             whileTap={{ scale: 0.97 }}
             className="self-start inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-ds-primary to-[#0EA5E9] text-white font-bold shadow-[0_12px_40px_-10px_rgba(37,99,235,0.9)] cursor-pointer"
           >
-            Tergovni boshlash <ArrowRight className="w-5 h-5" />
+            Ko‘rib chiqishni boshlash <ArrowRight className="w-5 h-5" />
           </motion.button>
         </div>
       </motion.article>
@@ -178,7 +178,7 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
       {/* Keyingi ishlar */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-bold text-ds-fg">Keyingi jinoyat ishlari</h3>
+          <h3 className="font-bold text-ds-fg">Keyingi jinoyatlar</h3>
           <span className="text-xs text-ds-muted">{rest.length} ta ssenariy tayyorlanmoqda</span>
         </div>
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -223,7 +223,7 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
                 animate={{ opacity: nudge === c.id ? 1 : 0, y: nudge === c.id ? 0 : 12 }}
                 className="pointer-events-none absolute inset-x-3 bottom-3 rounded-xl bg-ds-fg text-ds-bg text-xs font-semibold px-3 py-2 text-center"
               >
-                Bu ish hali yopiq — hozircha «Bosqinchilik» ishini tanlang
+                Bu jinoyat hali yopiq — hozircha «Bosqinchilik»ni ko‘rib chiqing
               </motion.div>
             </motion.button>
           ))}

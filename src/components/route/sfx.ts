@@ -65,3 +65,65 @@ export function playWhoosh() {
   tone(180, 0, 0.5, 'sawtooth', 0.025, 900);
   tone(360, 0.05, 0.45, 'triangle', 0.03, 1400);
 }
+
+/** Sirena: ko'tarilib-tushuvchi "wail" (sekundlar) */
+function siren(start: number, dur: number) {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime + start;
+  const osc = a.createOscillator();
+  const lfo = a.createOscillator();
+  const lfoGain = a.createGain();
+  const g = a.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = 880;
+  lfo.type = 'sine';
+  lfo.frequency.value = 1.6;
+  lfoGain.gain.value = 280;
+  lfo.connect(lfoGain).connect(osc.frequency);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.045, t0 + 0.25);
+  g.gain.setValueAtTime(0.045, t0 + dur - 0.4);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(a.destination);
+  osc.start(t0);
+  lfo.start(t0);
+  osc.stop(t0 + dur + 0.05);
+  lfo.stop(t0 + dur + 0.05);
+}
+
+/** Telefon jiringlashi: ikki tonli qisqa "trr-trr" */
+function ring(start: number) {
+  for (let k = 0; k < 2; k++) {
+    const s = start + k * 0.45;
+    tone(440, s, 0.38, 'sine', 0.05);
+    tone(480, s, 0.38, 'sine', 0.05);
+  }
+}
+
+/** 102 kiruvchi qo'ng'irog'i: avval sirena, so'ng to'xtatilguncha jiringlash. Qaytaradi: stop() */
+export function startIncomingCall(): () => void {
+  siren(0, 2.6);
+  let n = 0;
+  const id = window.setInterval(() => {
+    ring(0);
+    n += 1;
+    if (n > 20) window.clearInterval(id);
+  }, 2000);
+  const first = window.setTimeout(() => ring(0), 2700);
+  return () => {
+    window.clearInterval(id);
+    window.clearTimeout(first);
+  };
+}
+
+/** Go'shakni ko'tarish */
+export function playPickup() {
+  tone(1200, 0, 0.06, 'square', 0.03);
+  tone(700, 0.07, 0.08, 'sine', 0.04);
+}
+
+/** Yangi xabar (chat) */
+export function playBlip() {
+  tone(1046, 0, 0.07, 'sine', 0.025);
+}

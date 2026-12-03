@@ -11,13 +11,20 @@ import {
   Sun,
   Moon,
   FileSignature,
+  LogOut,
+  UserCog,
+  ChevronDown,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { StudentProfile, logout } from '../auth/authStore';
+import { UserAvatar } from './auth/UserAvatar';
 import { ComputedMetrics, NavView, SimulationState } from '../types/simulation';
 import { OfflineIndicator } from './PWAInstallButton';
 import { EPoligonLogo } from './EPoligonLogo';
 
 interface LayoutProps {
   state: SimulationState;
+  user: StudentProfile;
   metrics: ComputedMetrics;
   onNavigate: (view: NavView) => void;
   onResetDemo: () => void;
@@ -41,6 +48,7 @@ const SEARCH_EXTRA: Array<{ key: string; label: string; hint: string; view: NavV
   { key: 's-102', label: '102 xabari va guruhni yig‘ish', hint: 'Ish yo‘li · 1-bosqich', view: 'route' },
   { key: 's-joy', label: 'Voqea joyini ko‘zdan kechirish', hint: 'Ish yo‘li · 2-bosqich', view: 'route' },
   { key: 's-hujjat', label: '16 ta tergov harakati hujjatlari', hint: 'Virtual amaliyot', view: 'practice' },
+  { key: 's-profil', label: 'Profil sozlamalari', hint: 'Hisob · parol · avatar', view: 'profile' },
   { key: 's-3d', label: '3D xona (eski)', hint: 'Voqea joyi', view: 'crime_scene_3d' },
 ];
 
@@ -50,6 +58,7 @@ const SEARCH_EXTRA: Array<{ key: string; label: string; hint: string; view: NavV
 const VIEW_THEME: Record<NavView, 'dark' | 'light'> = {
   dashboard: 'dark',
   route: 'dark',
+  profile: 'dark',
   investigation: 'dark',
   crime_scene_3d: 'dark',
   leaderboard: 'dark',
@@ -60,6 +69,7 @@ const VIEW_THEME: Record<NavView, 'dark' | 'light'> = {
 
 export const Layout: React.FC<LayoutProps> = ({
   state,
+  user,
   metrics,
   onNavigate,
   onResetDemo,
@@ -68,6 +78,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
   // Mavzu: yorug' (standart) yoki qorong'i. Tanlov brauzerda eslab qolinadi.
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -84,18 +95,19 @@ export const Layout: React.FC<LayoutProps> = ({
     }
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  // Profil sahifasidan mavzuni almashtirish
+  useEffect(() => {
+    const on = (e: Event) => setTheme((e as CustomEvent<'light' | 'dark'>).detail);
+    window.addEventListener('epoligon-set-theme', on);
+    return () => window.removeEventListener('epoligon-set-theme', on);
+  }, []);
 
   const handleSelectNav = (view: NavView) => {
     onNavigate(view);
     setMobileNavOpen(false);
   };
 
-  const initials = state.studentName
-    .split(' ')
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('');
-  const activeLabel = NAV_ITEMS.find((n) => n.id === state.activeView)?.label ?? 'E-Poligon';
+  const activeLabel = state.activeView === 'profile' ? 'Profil' : NAV_ITEMS.find((n) => n.id === state.activeView)?.label ?? 'E-Poligon';
   const q = query.trim().toLowerCase();
   const results = q
     ? [
@@ -216,12 +228,67 @@ export const Layout: React.FC<LayoutProps> = ({
                 <Sun className={`absolute w-5 h-5 text-amber-500 transition-all duration-500 ${theme === 'light' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'}`} />
                 <Moon className={`absolute w-5 h-5 text-blue-300 transition-all duration-500 ${theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'}`} />
               </button>
-              <div className="text-right leading-tight hidden md:block">
-                <div className="text-sm font-semibold text-ds-fg">{state.studentName}</div>
-                <div className="text-[11px] text-ds-muted font-mono">{state.studentGroup}</div>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-ds-primary to-ds-accent-2 flex items-center justify-center text-xs font-bold text-white ring-2 ring-ds-border">
-                {initials}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  className="flex items-center gap-3 rounded-full pl-1 pr-2 py-1 hover:bg-ds-surface-2 cursor-pointer"
+                >
+                  <div className="text-right leading-tight hidden md:block">
+                    <div className="text-sm font-semibold text-ds-fg">{state.studentName}</div>
+                    <div className="text-[11px] text-ds-muted font-mono">{state.studentGroup}</div>
+                  </div>
+                  <UserAvatar user={user} />
+                  <ChevronDown className={`w-4 h-4 text-ds-muted transition-transform hidden sm:block ${menuOpen ? 'rotate-180' : ''}`} />
+                </button>
+                <AnimatePresence>
+                  {menuOpen && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+                      <motion.div
+                        role="menu"
+                        initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 origin-top-right rounded-2xl bg-ds-surface border border-ds-border shadow-2xl p-2"
+                      >
+                        <div className="flex items-center gap-3 px-2 py-2.5">
+                          <UserAvatar user={user} />
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-ds-fg truncate">{state.studentName}</div>
+                            <div className="text-[11px] text-ds-muted truncate">{user.login}</div>
+                          </div>
+                        </div>
+                        <div className="h-px bg-ds-border my-1" />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            handleSelectNav('profile');
+                            setMenuOpen(false);
+                          }}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-ds-fg hover:bg-ds-surface-2 cursor-pointer"
+                        >
+                          <UserCog className="w-4 h-4 text-ds-accent" /> Profil sozlamalari
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            logout();
+                          }}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-ds-danger hover:bg-ds-danger/10 cursor-pointer"
+                        >
+                          <LogOut className="w-4 h-4" /> Chiqish
+                        </button>
+                      </motion.div>
+                    </>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           </div>
@@ -256,6 +323,9 @@ export const Layout: React.FC<LayoutProps> = ({
                 })}
               </nav>
               <div className="p-4 border-t border-ds-border space-y-2">
+                <button type="button" onClick={() => handleSelectNav('profile')} className="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-sm font-medium text-ds-fg hover:bg-ds-surface-2 cursor-pointer">
+                  <UserAvatar user={user} /> Profil sozlamalari
+                </button>
                 <button type="button" onClick={() => setConfirmResetOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-muted hover:text-ds-fg cursor-pointer">
                   <RotateCcw className="w-3.5 h-3.5" /> Qayta boshlash
                 </button>

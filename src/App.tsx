@@ -13,6 +13,9 @@ import { PresentationTabletView } from './components/PresentationTabletView';
 import { ThreeDSceneViewer } from './components/ThreeDSceneViewer';
 import { PracticeView } from './components/practice/PracticeView';
 import { RouteView } from './components/route/RouteView';
+import { AuthScreen } from './components/auth/AuthScreen';
+import { ProfileView } from './components/auth/ProfileView';
+import { displayName, loginDemo, useCurrentUser } from './auth/authStore';
 import {
   computeMetrics,
   formatSimTime,
@@ -61,7 +64,7 @@ export default function App() {
     const linkedView = (() => {
       try {
         const v = new URLSearchParams(window.location.search).get('view');
-        const allowed = ['dashboard', 'route', 'practice', 'investigation', 'crime_scene_3d', 'leaderboard', 'presentation', 'analytics'];
+        const allowed = ['dashboard', 'route', 'profile', 'practice', 'investigation', 'crime_scene_3d', 'leaderboard', 'presentation', 'analytics'];
         return v && allowed.includes(v) ? (v as SimulationState['activeView']) : null;
       } catch {
         return null;
@@ -102,6 +105,18 @@ export default function App() {
   }, [state]);
 
   const metrics = computeMetrics(state);
+
+  // Kursant hisobi: ismi va guruhi butun ilovaga uzatiladi
+  const user = useCurrentUser();
+  useEffect(() => {
+    if (!user) return;
+    const name = displayName(user);
+    setState((prev) => (prev.studentName === name && prev.studentGroup === user.group ? prev : { ...prev, studentName: name, studentGroup: user.group }));
+  }, [user, state.studentName]);
+  // Taqdimot ichida (iframe) — login so'ralmaydi, demo-hisob bilan kiriladi
+  useEffect(() => {
+    if (!user && window.parent !== window) void loginDemo();
+  }, [user]);
 
   const handleResetDemo = () => {
     const fresh = createInitialState();
@@ -865,8 +880,10 @@ export default function App() {
     }));
   };
 
+  if (!user) return <AuthScreen />;
+
   return (
-    <Layout state={state} metrics={metrics} onNavigate={handleNavigate} onResetDemo={handleResetDemo}>
+    <Layout state={state} user={user} metrics={metrics} onNavigate={handleNavigate} onResetDemo={handleResetDemo}>
       {state.activeView === 'dashboard' && (
         <DashboardView
           state={state}
@@ -878,6 +895,21 @@ export default function App() {
       )}
 
       {state.activeView === 'route' && <RouteView />}
+
+      {state.activeView === 'profile' && (
+        <ProfileView
+          user={user}
+          onResetProgress={() => {
+            handleResetDemo();
+            try {
+              localStorage.removeItem('epoligon-route-164-v1');
+            } catch {
+              /* e'tiborsiz */
+            }
+            setState((prev) => ({ ...prev, activeView: 'profile' }));
+          }}
+        />
+      )}
 
       {state.activeView === 'practice' && (
         <PracticeView studentName={state.studentName} aiEngine={state.aiEngine} />

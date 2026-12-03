@@ -102,7 +102,7 @@ export const RouteView: React.FC = () => {
               onClick={() => setConfirmReset(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ds-border text-ds-muted hover:text-ds-fg cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Boshqa ish / boshidan
+              <RotateCcw className="w-3.5 h-3.5" /> Boshqa jinoyat / boshidan
             </button>
           </div>
         </div>
@@ -186,8 +186,8 @@ export const RouteView: React.FC = () => {
       {confirmReset && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-[28px] bg-ds-surface p-5 space-y-4">
-            <div className="font-bold text-ds-fg">Ish tanlash ekraniga qaytasizmi?</div>
-            <p className="text-sm text-ds-muted">Bu ish bo‘yicha barcha tanlovlar, topilgan dalillar va xatolar o‘chiriladi. Keyin istalgan ishni qaytadan boshlashingiz mumkin.</p>
+            <div className="font-bold text-ds-fg">Jinoyat tanlash ekraniga qaytasizmi?</div>
+            <p className="text-sm text-ds-muted">Shu jinoyat bo‘yicha barcha tanlovlar, topilgan dalillar va xatolar o‘chiriladi. Keyin istalgan jinoyatni qaytadan ko‘rib chiqishingiz mumkin.</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setConfirmReset(false)} className="px-4 py-2 rounded-xl border border-ds-border text-ds-fg text-sm cursor-pointer">Bekor qilish</button>
               <button type="button" onClick={() => { reset(); setConfirmReset(false); }} className="px-4 py-2 rounded-xl bg-ds-danger text-white text-sm font-semibold cursor-pointer">Ha, qaytish</button>

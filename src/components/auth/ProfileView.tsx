@@ -1,0 +1,483 @@
+// Kursant profili va sozlamalari.
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  KeyRound,
+  LogOut,
+  Moon,
+  Palette,
+  Phone,
+  Save,
+  Settings2,
+  Sun,
+  Trash2,
+  Trophy,
+  User,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import {
+  AVATAR_COLORS,
+  FACULTIES,
+  StudentProfile,
+  changePassword,
+  deleteAccount,
+  logout,
+  passwordScore,
+  resizeAvatar,
+  updateProfile,
+} from '../../auth/authStore';
+import { useRouteStore } from '../route/routeStore';
+import { isMuted, setMuted } from '../route/sfx';
+import { UserAvatar } from './UserAvatar';
+
+const Card: React.FC<{ title: string; icon: React.ComponentType<{ className?: string }>; children: React.ReactNode; delay?: number }> = ({ title, icon: Icon, children, delay = 0 }) => (
+  <motion.section
+    initial={{ opacity: 0, y: 18 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ delay, duration: 0.4 }}
+    className="rounded-[28px] bg-ds-surface border border-ds-border p-5 sm:p-6"
+  >
+    <h2 className="font-bold text-ds-fg flex items-center gap-2 mb-4">
+      <Icon className="w-5 h-5 text-ds-accent" /> {title}
+    </h2>
+    {children}
+  </motion.section>
+);
+
+const inputCls =
+  'w-full h-11 px-3.5 rounded-xl bg-ds-bg border border-ds-border text-sm text-ds-fg placeholder:text-ds-muted/70 focus:outline-none focus:border-ds-accent/60 focus:ring-4 focus:ring-ds-accent/10';
+
+const Lbl: React.FC<{ label: string; children: React.ReactNode; className?: string }> = ({ label, children, className = '' }) => (
+  <label className={`block ${className}`}>
+    <span className="text-[13px] font-semibold text-ds-fg">{label}</span>
+    <span className="block mt-1.5">{children}</span>
+  </label>
+);
+
+type Toast = { kind: 'ok' | 'err'; text: string } | null;
+
+export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () => void }> = ({ user, onResetProgress }) => {
+  const { route } = useRouteStore();
+  const [toast, setToast] = useState<Toast>(null);
+  const show = (t: Toast) => {
+    setToast(t);
+    window.setTimeout(() => setToast(null), 2800);
+  };
+
+  /* --- Shaxsiy ma'lumotlar --- */
+  const pick = (u: StudentProfile) => ({
+    lastName: u.lastName,
+    firstName: u.firstName,
+    middleName: u.middleName,
+    group: u.group,
+    course: u.course,
+    faculty: u.faculty,
+    phone: u.phone,
+    email: u.email,
+    bio: u.bio,
+  });
+  const [form, setForm] = useState(() => pick(user));
+  useEffect(() => setForm(pick(user)), [user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = JSON.stringify(form) !== JSON.stringify(pick(user));
+  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  const save = () => {
+    if (form.lastName.trim().length < 2 || form.firstName.trim().length < 2) {
+      show({ kind: 'err', text: 'Familiya va ism kamida 2 harfdan iborat bo‘lsin.' });
+      return;
+    }
+    updateProfile({ ...form, lastName: form.lastName.trim(), firstName: form.firstName.trim(), group: form.group.trim().toUpperCase() });
+    show({ kind: 'ok', text: 'Profil saqlandi' });
+  };
+
+  /* --- Avatar --- */
+  const fileRef = useRef<HTMLInputElement>(null);
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      show({ kind: 'err', text: 'Faqat rasm fayli (JPG, PNG).' });
+      return;
+    }
+    try {
+      updateProfile({ avatar: await resizeAvatar(file) });
+      show({ kind: 'ok', text: 'Rasm yangilandi' });
+    } catch {
+      show({ kind: 'err', text: 'Rasmni yuklab bo‘lmadi.' });
+    }
+  };
+
+  /* --- Parol --- */
+  const [pw, setPw] = useState({ old: '', next: '', confirm: '' });
+  const [showPw, setShowPw] = useState(false);
+  const [pwErr, setPwErr] = useState('');
+  const savePw = async () => {
+    if (pw.next.length < 8) return setPwErr('Yangi parol kamida 8 ta belgi bo‘lsin.');
+    if (pw.next !== pw.confirm) return setPwErr('Yangi parollar mos emas.');
+    const r = await changePassword(pw.old, pw.next);
+    if (!r.ok) return setPwErr(r.error);
+    setPw({ old: '', next: '', confirm: '' });
+    setPwErr('');
+    show({ kind: 'ok', text: 'Parol o‘zgartirildi' });
+  };
+
+  /* --- Sozlamalar --- */
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'));
+  const applyTheme = (t: 'light' | 'dark') => {
+    setTheme(t);
+    window.dispatchEvent(new CustomEvent('epoligon-set-theme', { detail: t }));
+  };
+  const [muted, setMutedState] = useState(isMuted);
+
+  const [confirm, setConfirm] = useState<null | 'reset' | 'delete'>(null);
+
+  /* --- Statistika --- */
+  const score = Math.max(0, 100 - route.violations.reduce((s, v) => s + v.cost, 0));
+  const stagesDone = [route.maxStage > 1, route.stage2Done, route.s3.done].filter(Boolean).length;
+  const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  const jd = new Date(user.createdAt);
+  const joined = `${jd.getDate()}-${MONTHS[jd.getMonth()]}, ${jd.getFullYear()}`;
+
+  return (
+    <div className="space-y-5 pb-24">
+      {/* Bosh karta */}
+      <motion.section
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        data-theme="dark"
+        className="relative overflow-hidden rounded-[28px] p-6 sm:p-8 bg-[radial-gradient(ellipse_at_top_right,#1D4ED8_0%,#111C33_55%,#0B1220_100%)] text-white"
+      >
+        <motion.div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-ds-accent/25 blur-3xl" animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 6, repeat: Infinity }} />
+        <div className="relative flex flex-col sm:flex-row sm:items-center gap-6">
+          <div className="relative w-fit">
+            <UserAvatar user={user} size="lg" className="ring-4 ring-white/15" />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              aria-label="Rasmni almashtirish"
+              className="absolute bottom-0 right-0 w-10 h-10 rounded-full bg-ds-primary border-4 border-[#111C33] flex items-center justify-center hover:scale-110 transition-transform cursor-pointer"
+            >
+              <Camera className="w-4 h-4" />
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-mono tracking-widest text-cyan-200">KURSANT PROFILI</div>
+            <h1 className="text-3xl font-black tracking-tight mt-1 truncate">
+              {user.lastName} {user.firstName}
+            </h1>
+            <div className="text-slate-300 text-sm mt-1">{user.middleName}</div>
+            <div className="flex flex-wrap gap-2 mt-3 text-xs">
+              <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/10 font-mono">{user.group}</span>
+              <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/10">{user.course}-kurs</span>
+              <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/10">{user.faculty}</span>
+              <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/10">A’zo: {joined}</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:w-[320px]">
+            {[
+              { v: score, l: 'ball' },
+              { v: `${stagesDone}/8`, l: 'bosqich' },
+              { v: route.violations.length, l: 'xato' },
+            ].map((s, i) => (
+              <motion.div
+                key={s.l}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.2 + i * 0.08, type: 'spring' }}
+                className="rounded-2xl bg-white/10 border border-white/10 p-3 text-center"
+              >
+                <div className="text-2xl font-black tabular-nums">{s.v}</div>
+                <div className="text-[11px] text-slate-300">{s.l}</div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </motion.section>
+
+      <div className="grid lg:grid-cols-[1.4fr_1fr] gap-5 items-start">
+        <div className="space-y-5">
+          <Card title="Shaxsiy ma’lumotlar" icon={User} delay={0.05}>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Lbl label="Familiya">
+                <input value={form.lastName} onChange={(e) => set('lastName', e.target.value)} className={inputCls} autoComplete="family-name" />
+              </Lbl>
+              <Lbl label="Ism">
+                <input value={form.firstName} onChange={(e) => set('firstName', e.target.value)} className={inputCls} autoComplete="given-name" />
+              </Lbl>
+              <Lbl label="Otasining ismi">
+                <input value={form.middleName} onChange={(e) => set('middleName', e.target.value)} className={inputCls} />
+              </Lbl>
+              <Lbl label="Telefon">
+                <span className="relative block">
+                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ds-muted" />
+                  <input value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+998 90 123 45 67" className={`${inputCls} pl-10`} autoComplete="tel" />
+                </span>
+              </Lbl>
+              <Lbl label="Email (aloqa uchun)" className="sm:col-span-2">
+                <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className={inputCls} />
+                <span className="block text-[11px] text-ds-muted mt-1">Kirish logini o‘zgarmaydi: {user.login}</span>
+              </Lbl>
+              <Lbl label="O‘zim haqimda" className="sm:col-span-2">
+                <textarea
+                  value={form.bio}
+                  onChange={(e) => set('bio', e.target.value.slice(0, 240))}
+                  rows={3}
+                  placeholder="Masalan: kiberjinoyatlar tergoviga qiziqaman"
+                  className={`${inputCls} h-auto py-2.5 resize-none`}
+                />
+                <span className="block text-[11px] text-ds-muted text-right mt-1">{form.bio.length}/240</span>
+              </Lbl>
+            </div>
+          </Card>
+
+          <Card title="O‘qish joyi" icon={GraduationCap} delay={0.1}>
+            <div className="grid sm:grid-cols-[1fr_140px] gap-4">
+              <Lbl label="Guruh">
+                <input value={form.group} onChange={(e) => set('group', e.target.value)} className={`${inputCls} uppercase font-mono`} />
+              </Lbl>
+              <Lbl label="Kurs">
+                <select value={form.course} onChange={(e) => set('course', Number(e.target.value))} className={`${inputCls} cursor-pointer`}>
+                  {[1, 2, 3, 4, 5].map((c) => (
+                    <option key={c} value={c}>{c}-kurs</option>
+                  ))}
+                </select>
+              </Lbl>
+              <Lbl label="Fakultet" className="sm:col-span-2">
+                <select value={form.faculty} onChange={(e) => set('faculty', e.target.value)} className={`${inputCls} cursor-pointer`}>
+                  {FACULTIES.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </Lbl>
+            </div>
+          </Card>
+
+          <Card title="Xavfsizlik" icon={KeyRound} delay={0.15}>
+            <div className="grid sm:grid-cols-3 gap-4">
+              {(
+                [
+                  ['old', 'Joriy parol', 'current-password'],
+                  ['next', 'Yangi parol', 'new-password'],
+                  ['confirm', 'Yangisini tasdiqlang', 'new-password'],
+                ] as const
+              ).map(([k, l, ac]) => (
+                <Lbl key={k} label={l}>
+                  <input
+                    type={showPw ? 'text' : 'password'}
+                    value={pw[k]}
+                    onChange={(e) => {
+                      setPw((p) => ({ ...p, [k]: e.target.value }));
+                      setPwErr('');
+                    }}
+                    autoComplete={ac}
+                    className={inputCls}
+                  />
+                </Lbl>
+              ))}
+            </div>
+            {pw.next && (
+              <div className="grid grid-cols-4 gap-1 mt-3 max-w-xs">
+                {[0, 1, 2, 3].map((k) => (
+                  <span key={k} className={`h-1.5 rounded-full ${k < passwordScore(pw.next) ? (passwordScore(pw.next) >= 3 ? 'bg-ds-success' : 'bg-ds-warning') : 'bg-ds-border'}`} />
+                ))}
+              </div>
+            )}
+            {pwErr && <p className="text-sm text-ds-danger mt-3">{pwErr}</p>}
+            <div className="flex flex-wrap items-center gap-3 mt-4">
+              <button
+                type="button"
+                onClick={savePw}
+                disabled={!pw.old || !pw.next}
+                className="px-5 py-2.5 rounded-xl bg-ds-primary hover:bg-ds-primary-hover text-white text-sm font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                Parolni o‘zgartirish
+              </button>
+              <button type="button" onClick={() => setShowPw((s) => !s)} className="inline-flex items-center gap-1.5 text-sm text-ds-muted hover:text-ds-fg cursor-pointer">
+                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />} {showPw ? 'Yashirish' : 'Ko‘rsatish'}
+              </button>
+            </div>
+          </Card>
+        </div>
+
+        <div className="space-y-5">
+          <Card title="Avatar" icon={Palette} delay={0.1}>
+            <div className="flex items-center gap-4">
+              <UserAvatar user={user} size="md" />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => fileRef.current?.click()} className="px-3.5 py-2 rounded-xl border border-ds-border text-sm font-semibold text-ds-fg hover:border-ds-accent/60 cursor-pointer">
+                  Rasm yuklash
+                </button>
+                {user.avatar && (
+                  <button type="button" onClick={() => updateProfile({ avatar: null })} className="px-3.5 py-2 rounded-xl text-sm text-ds-muted hover:text-ds-danger cursor-pointer">
+                    Olib tashlash
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="text-[13px] font-semibold text-ds-fg mt-5 mb-2">Bosh harflar rangi</div>
+            <div className="flex flex-wrap gap-2.5">
+              {AVATAR_COLORS.map((c, i) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => updateProfile({ color: i })}
+                  aria-label={`Rang ${i + 1}`}
+                  aria-pressed={user.color === i}
+                  className={`w-9 h-9 rounded-full bg-gradient-to-br ${c} cursor-pointer transition-transform hover:scale-110 ${user.color === i ? 'ring-4 ring-ds-accent/50 scale-110' : ''}`}
+                />
+              ))}
+            </div>
+          </Card>
+
+          <Card title="Sozlamalar" icon={Settings2} delay={0.15}>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-ds-fg">Mavzu</div>
+                  <div className="text-xs text-ds-muted">Interfeys ko‘rinishi</div>
+                </div>
+                <div className="grid grid-cols-2 p-1 rounded-xl bg-ds-bg border border-ds-border">
+                  {(['light', 'dark'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => applyTheme(t)}
+                      aria-pressed={theme === t}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${theme === t ? 'bg-ds-primary text-white' : 'text-ds-muted hover:text-ds-fg'}`}
+                    >
+                      {t === 'light' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                      {t === 'light' ? 'Yorug‘' : 'Qorong‘i'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-ds-fg">Ovoz effektlari</div>
+                  <div className="text-xs text-ds-muted">Sirena, xato va topilma ovozlari</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!muted}
+                  onClick={() => {
+                    setMuted(!muted);
+                    setMutedState(!muted);
+                  }}
+                  className={`relative w-14 h-8 rounded-full transition-colors cursor-pointer ${muted ? 'bg-ds-border' : 'bg-ds-success'}`}
+                >
+                  <motion.span layout className={`absolute top-1 w-6 h-6 rounded-full bg-white flex items-center justify-center ${muted ? 'left-1' : 'left-7'}`}>
+                    {muted ? <VolumeX className="w-3.5 h-3.5 text-slate-500" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-600" />}
+                  </motion.span>
+                </button>
+              </div>
+            </div>
+          </Card>
+
+          <Card title="Hisob" icon={Trophy} delay={0.2}>
+            <div className="space-y-2">
+              <button type="button" onClick={logout} className="w-full inline-flex items-center gap-3 px-4 py-3 rounded-2xl border border-ds-border text-sm font-semibold text-ds-fg hover:bg-ds-surface-2 cursor-pointer">
+                <LogOut className="w-4 h-4 text-ds-accent" /> Tizimdan chiqish
+              </button>
+              <button type="button" onClick={() => setConfirm('reset')} className="w-full inline-flex items-center gap-3 px-4 py-3 rounded-2xl border border-ds-border text-sm font-semibold text-ds-fg hover:bg-ds-surface-2 cursor-pointer">
+                <AlertTriangle className="w-4 h-4 text-ds-warning" /> Natijalarni nolga tushirish
+              </button>
+              <button type="button" onClick={() => setConfirm('delete')} className="w-full inline-flex items-center gap-3 px-4 py-3 rounded-2xl border border-ds-danger/30 text-sm font-semibold text-ds-danger hover:bg-ds-danger/10 cursor-pointer">
+                <Trash2 className="w-4 h-4" /> Hisobni o‘chirish
+              </button>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* Saqlash paneli */}
+      <AnimatePresence>
+        {dirty && (
+          <motion.div
+            initial={{ y: 90, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 90, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 pl-5 pr-2 py-2 rounded-2xl bg-ds-surface border border-ds-border shadow-2xl"
+          >
+            <span className="text-sm text-ds-fg">Saqlanmagan o‘zgarishlar bor</span>
+            <button type="button" onClick={() => setForm(pick(user))} className="px-3 py-2 rounded-xl text-sm text-ds-muted hover:text-ds-fg cursor-pointer">
+              Bekor qilish
+            </button>
+            <button type="button" onClick={save} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-ds-primary hover:bg-ds-primary-hover text-white text-sm font-bold cursor-pointer">
+              <Save className="w-4 h-4" /> Saqlash
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bildirishnoma */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20 }}
+            className={`fixed top-20 right-5 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-semibold shadow-2xl ${toast.kind === 'ok' ? 'bg-ds-success text-white' : 'bg-ds-danger text-white'}`}
+            role="status"
+          >
+            {toast.kind === 'ok' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+            {toast.text}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Tasdiqlash */}
+      <AnimatePresence>
+        {confirm && (
+          <motion.div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true">
+            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} className="w-full max-w-sm rounded-[28px] bg-ds-surface border border-ds-border p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="font-bold text-ds-fg text-lg">{confirm === 'delete' ? 'Hisobni o‘chirasizmi?' : 'Natijalarni o‘chirasizmi?'}</div>
+                <button type="button" onClick={() => setConfirm(null)} aria-label="Yopish" className="text-ds-muted hover:text-ds-fg cursor-pointer">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <p className="text-sm text-ds-muted">
+                {confirm === 'delete'
+                  ? 'Profil shu qurilmadan butunlay o‘chiriladi va siz tizimdan chiqasiz. Buni qaytarib bo‘lmaydi.'
+                  : 'Ish yo‘li, amaliyot va tergov ishidagi barcha natijalar, ball va xatolar o‘chiriladi. Profil saqlanib qoladi.'}
+              </p>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setConfirm(null)} className="px-4 py-2 rounded-xl border border-ds-border text-ds-fg text-sm cursor-pointer">
+                  Bekor qilish
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm === 'delete') {
+                      onResetProgress();
+                      deleteAccount();
+                    } else {
+                      onResetProgress();
+                      show({ kind: 'ok', text: 'Natijalar tozalandi' });
+                    }
+                    setConfirm(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-ds-danger text-white text-sm font-semibold cursor-pointer"
+                >
+                  {confirm === 'delete' ? 'Ha, o‘chirish' : 'Ha, tozalash'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};

@@ -155,6 +155,12 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
   const update = (id: string, patch: Partial<Seized>) => setSeized((s) => s.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   const choosePkg = (id: string, pkg: PackageKind) => {
+    // Qayta bosish — qadoq tanlovini bekor qiladi (muhrlanmagan bo'lsa)
+    const curItem = s2.seized.find((x) => x.id === id);
+    if (curItem && !curItem.sealed && curItem.pkg === pkg) {
+      update(id, { pkg: undefined });
+      return;
+    }
     const ev = evById(id);
     if (!ev.distractor && ev.pkg !== pkg) {
       addViolation({ id: `pkg-${id}`, text: `«${ev.title}» noto‘g‘ri qadoqlandi. ${ev.pkgWhy ?? ''}`, law: 'JPK 137-modda' });
@@ -303,7 +309,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                       type="button"
                       onPointerUp={(ev) => ev.stopPropagation()}
                       onPointerDown={(ev) => ev.stopPropagation()}
-                      onClick={() => setSelected(s.id)}
+                      onClick={() => setSelected((cur) => (cur === s.id ? null : s.id))}
                       className={`absolute -translate-x-1/2 -translate-y-full origin-bottom flex flex-col items-center cursor-pointer ${selected === s.id ? 'z-10' : ''}`}
                       style={{ left: `${e.x}%`, top: `${e.y}%` }}
                       aria-label={`${s.no}-dalil: ${e.title}`}

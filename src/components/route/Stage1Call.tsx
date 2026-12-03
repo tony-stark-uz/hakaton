@@ -58,6 +58,8 @@ const KIT_ICONS: Record<KitId, { icon: LucideIcon; tone: IconTone }> = {
   polietilen: { icon: ShoppingBag, tone: 'warning' },
 };
 import { CALL_TRANSCRIPT, CASE_164, FIRST_ACTIONS, KIT, TEAM } from './stage1Data';
+import { IncomingCall } from './IncomingCall';
+import { playBlip } from './sfx';
 
 const Block: React.FC<{
   n: number;
@@ -115,7 +117,11 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
   ].filter(Boolean) as string[];
 
   const clickPriority = (id: string) => {
-    if (route.priority.includes(id)) return;
+    // Qayta bosish — tanlovni bekor qiladi (keyingilari bir pog'ona yuqoriga suriladi)
+    if (route.priority.includes(id)) {
+      patch({ priority: route.priority.filter((x) => x !== id) });
+      return;
+    }
     const next = [...route.priority, id];
     if (next.length === 1 && id !== 'tezyordam') {
       addViolation({ id: 's1-life', stage: 1, cost: 10, text: 'Birinchi harakat tez tibbiy yordam emas: jarohatlangan jabrlanuvchining hayoti hamma narsadan ustun.', law: 'Inson hayoti — oliy qadriyat' });
@@ -181,23 +187,93 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
 
   const stage1Errors = route.violations.filter((v) => v.stage === 1);
 
+  // 102 qo'ng'irog'i: yangi boshlangan ishda — jiringlaydi, so'ng suhbat birin-ketin ochiladi
+  const fresh = !route.registered && route.priority.length === 0;
+  const [phase, setPhase] = useState<'ringing' | 'talking' | 'done'>(fresh ? 'ringing' : 'done');
+  const [shown, setShown] = useState(fresh ? 0 : CALL_TRANSCRIPT.length);
+  const [secs, setSecs] = useState(0);
+  const logRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (phase !== 'talking') return;
+    if (shown >= CALL_TRANSCRIPT.length) {
+      setPhase('done');
+      return;
+    }
+    const prev = shown > 0 ? CALL_TRANSCRIPT[shown - 1].text.length : 0;
+    const t = window.setTimeout(() => {
+      setShown((n) => n + 1);
+      playBlip();
+    }, shown === 0 ? 500 : Math.min(2600, 700 + prev * 18));
+    return () => window.clearTimeout(t);
+  }, [phase, shown]);
+
+  React.useEffect(() => {
+    if (phase !== 'talking') return;
+    const t = window.setInterval(() => setSecs((x) => x + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [phase]);
+
+  React.useEffect(() => {
+    const el = logRef.current;
+    if (el && phase === 'talking') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  }, [shown, phase]);
+
+  const mmss = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+
   return (
     <div className="space-y-4">
       {/* Qo'ng'iroq */}
       <Block n={1} title="102 ga qo‘ng‘iroq" icon={Phone} done={route.registered}>
         <div className="grid lg:grid-cols-[1fr_280px] gap-5">
-          <div className="rounded-xl bg-ds-bg/60 border border-ds-border p-4 space-y-2.5 max-h-[340px] overflow-y-auto" aria-label="Qo‘ng‘iroq yozuvi">
-            <div className="flex items-center gap-2 text-[11px] font-mono text-ds-danger mb-1">
-              <span className="w-2 h-2 rounded-full bg-ds-danger animate-pulse" /> KIRUVCHI QO‘NG‘IROQ · {CASE_164.time}
+          <div ref={logRef} className="rounded-xl bg-ds-bg/60 border border-ds-border p-4 space-y-2.5 max-h-[340px] overflow-y-auto" aria-label="Qo‘ng‘iroq yozuvi" aria-live="polite">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
+              <span className={`flex items-center gap-2 ${phase === 'done' ? 'text-ds-muted' : 'text-ds-danger'}`}>
+                <span className={`w-2 h-2 rounded-full ${phase === 'done' ? 'bg-ds-muted' : 'bg-ds-danger animate-pulse'}`} />
+                {phase === 'done' ? 'QO‘NG‘IROQ YAKUNLANDI' : 'JONLI QO‘NG‘IROQ'} · {CASE_164.time}
+              </span>
+              {phase === 'talking' && (
+                <span className="flex items-center gap-2">
+                  <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+                    {[0, 1, 2, 3, 4].map((k) => (
+                      <motion.span key={k} className="w-[3px] rounded-full bg-ds-danger" animate={{ height: ['30%', '100%', '45%', '80%', '30%'] }} transition={{ duration: 0.9, repeat: Infinity, delay: k * 0.12 }} />
+                    ))}
+                  </span>
+                  <span className="text-ds-fg tabular-nums">{mmss}</span>
+                  <button type="button" onClick={() => setShown(CALL_TRANSCRIPT.length)} className="text-ds-link hover:underline cursor-pointer">
+                    To‘liq ko‘rsatish
+                  </button>
+                </span>
+              )}
             </div>
-            {CALL_TRANSCRIPT.map((l, i) => (
-              <div key={i} className={`flex ${l.who === 'op' ? 'justify-start' : 'justify-end'}`}>
+            {phase === 'ringing' && (
+              <div className="py-10 text-center text-sm text-ds-muted">Qo‘ng‘iroq kutilmoqda…</div>
+            )}
+            <AnimatePresence initial={false}>
+            {CALL_TRANSCRIPT.slice(0, shown).map((l, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                className={`flex ${l.who === 'op' ? 'justify-start' : 'justify-end'}`}
+              >
                 <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${l.who === 'op' ? 'bg-ds-surface-2 text-ds-fg rounded-tl-sm' : 'bg-ds-primary/20 border border-ds-primary/30 text-ds-fg rounded-tr-sm'}`}>
                   <div className="text-[10px] font-semibold text-ds-muted mb-0.5">{l.who === 'op' ? 'Operator' : 'Qo‘shni (arizachi)'}</div>
                   {l.text}
                 </div>
-              </div>
+              </motion.div>
             ))}
+            </AnimatePresence>
+            {phase === 'talking' && shown < CALL_TRANSCRIPT.length && (
+              <div className={`flex ${CALL_TRANSCRIPT[shown].who === 'op' ? 'justify-start' : 'justify-end'}`}>
+                <div className="rounded-2xl px-3.5 py-3 bg-ds-surface-2 flex gap-1" aria-label="Gapirmoqda">
+                  {[0, 1, 2].map((k) => (
+                    <motion.span key={k} className="w-1.5 h-1.5 rounded-full bg-ds-muted" animate={{ y: [0, -4, 0], opacity: [0.4, 1, 0.4] }} transition={{ duration: 0.8, repeat: Infinity, delay: k * 0.15 }} />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <div className="space-y-3">
             <div className="rounded-xl border border-ds-border p-3 text-sm">
@@ -225,7 +301,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
 
       {/* Birinchi harakatlar */}
       <Block n={2} title="Birinchi harakatlar tartibi" icon={ListOrdered} done={priorityDone}>
-        <p className="text-sm text-ds-muted mb-3">Harakatlarni bajarilish tartibida bosing: avval eng muhimi.</p>
+        <p className="text-sm text-ds-muted mb-3">Harakatlarni bajarilish tartibida bosing: avval eng muhimi. Tanlanganni qayta bossangiz — bekor qilinadi.</p>
         <div className="grid sm:grid-cols-2 gap-2.5">
           {FIRST_ACTIONS.map((a) => {
             const pos = route.priority.indexOf(a.id);
@@ -331,6 +407,13 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
           <Car className="w-4 h-4" /> Voqea joyiga chiqish <ArrowRight className="w-4 h-4" />
         </button>
       </section>
+      <IncomingCall
+        show={phase === 'ringing'}
+        time={CASE_164.time}
+        district="Yunusobod tumani"
+        onAccept={() => setPhase('talking')}
+      />
+
       {createPortal(
       <AnimatePresence>
         {debrief && (
