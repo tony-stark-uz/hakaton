@@ -1,0 +1,296 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif-editorial: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+
+/* ===== Virtual Investigator · Hybrid Premium Intelligence — dizayn tokenlari =====
+   Mavzu konteynerga data-theme="dark" | "light" bilan beriladi (Layout ekran bo'yicha tanlaydi).
+   Komponentlarda: bg-ds-bg, bg-ds-surface, text-ds-fg, text-ds-muted, border-ds-border,
+   bg-ds-primary, text-ds-accent, text-ds-accent-2, text-ds-success ... */
+:root,
+[data-theme="dark"] {
+  --ds-bg: #090E18;
+  --ds-sidebar: #151F30;
+  --ds-surface: #1E2C40;
+  --ds-surface-2: #253650;
+  --ds-border: rgba(148, 163, 184, 0.16);
+  --ds-border-strong: rgba(148, 163, 184, 0.3);
+  --ds-primary: #2563EB;
+  --ds-primary-hover: #3B82F6;
+  --ds-accent: #00C2FF;
+  --ds-accent-2: #7C3AED;
+  --ds-success: #10B981;
+  --ds-warning: #F59E0B;
+  --ds-danger: #F43F5E;
+  --ds-fg: #F1F5F9;
+  --ds-muted: #94A3B8;
+  --ds-on-primary: #FFFFFF;
+  --ds-link: #60A5FA;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --ds-bg: #F5F7FA;
+  --ds-sidebar: #FFFFFF;
+  --ds-surface: #FFFFFF;
+  --ds-surface-2: #F1F5F9;
+  --ds-border: #E2E8F0;
+  --ds-border-strong: #CBD5E1;
+  --ds-primary: #1D4ED8;
+  --ds-primary-hover: #2563EB;
+  --ds-accent: #0891B2;
+  --ds-accent-2: #7C3AED;
+  --ds-success: #059669;
+  --ds-warning: #D97706;
+  --ds-danger: #DC2626;
+  --ds-fg: #1E293B;
+  --ds-muted: #64748B;
+  --ds-on-primary: #FFFFFF;
+  --ds-link: #1D4ED8;
+  color-scheme: light;
+}
+
+/* base qatlamida: ichki panellarning o'z bg-klasslari ustun bo'lishi uchun */
+@layer base {
+  [data-theme] {
+    color: var(--ds-fg);
+  }
+}
+
+@theme inline {
+  --color-ds-bg: var(--ds-bg);
+  --color-ds-sidebar: var(--ds-sidebar);
+  --color-ds-surface: var(--ds-surface);
+  --color-ds-surface-2: var(--ds-surface-2);
+  --color-ds-border: var(--ds-border);
+  --color-ds-border-strong: var(--ds-border-strong);
+  --color-ds-primary: var(--ds-primary);
+  --color-ds-primary-hover: var(--ds-primary-hover);
+  --color-ds-accent: var(--ds-accent);
+  --color-ds-accent-2: var(--ds-accent-2);
+  --color-ds-success: var(--ds-success);
+  --color-ds-warning: var(--ds-warning);
+  --color-ds-danger: var(--ds-danger);
+  --color-ds-fg: var(--ds-fg);
+  --color-ds-muted: var(--ds-muted);
+  --color-ds-on-primary: var(--ds-on-primary);
+  --color-ds-link: var(--ds-link);
+}
+
+.font-editorial {
+  font-family: var(--font-serif-editorial);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  html {
+    background-color: #090E18;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #090E18;
+    color: #F1F5F9;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  button, a, select, input, textarea {
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kartalar: dizayn tokenlari, og'ir soya o'rniga yupqa chegara */
+.forensic-glass {
+  background: color-mix(in srgb, var(--ds-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--ds-border);
+  color: var(--ds-fg);
+}
+
+.forensic-glass:hover {
+  border-color: var(--ds-border-strong);
+}
+
+.surface-card {
+  background-color: var(--ds-surface);
+  color: var(--ds-fg);
+  border: 1px solid var(--ds-border);
+}
+
+.surface-card-interactive {
+  background-color: var(--ds-surface);
+  color: var(--ds-fg);
+  border: 1px solid var(--ds-border);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.surface-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-accent) 25%, transparent);
+}
+
+/* Yumshoq paydo bo'lish (mikroanimatsiya) */
+.ds-rise { animation: dsRise 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes dsRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== Jonli logotip (EPoligonLogo) ===== */
+.ep-logo { position: relative; border-radius: 26%; }
+.ep-logo--live { animation: epGlow 4s ease-in-out infinite; }
+.ep-logo--live .ep-orbit {
+  transform-box: view-box;
+  transform-origin: 96px 93.5px;
+  animation: epOrbit 9s linear infinite;
+}
+.ep-logo--live .ep-sheen { animation: epSheen 5.5s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.ep-logo--live .ep-spark-halo {
+  transform-box: view-box;
+  transform-origin: 124px 96px;
+  animation: epSpark 1.8s ease-out infinite;
+}
+.ep-logo:not(.ep-logo--live) .ep-spark-halo { display: none; }
+
+@keyframes epOrbit { to { transform: rotate(360deg); } }
+@keyframes epSheen {
+  0%, 55% { transform: translateX(0); }
+  85%, 100% { transform: translateX(380px); }
+}
+@keyframes epSpark {
+  0% { transform: scale(1); opacity: 0.75; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+@keyframes epGlow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(0, 194, 255, 0)); }
+  50% { filter: drop-shadow(0 0 10px rgba(0, 194, 255, 0.45)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ep-logo--live, .ep-logo--live * { animation: none !important; }
+  .ep-logo--live .ep-spark-halo { display: none; }
+}
+
+@keyframes uvLaserScan {
+  0% { top: 4%; opacity: 0.25; }
+  12% { opacity: 0.95; }
+  88% { opacity: 0.95; }
+  100% { top: 94%; opacity: 0.25; }
+}
+
+.animate-uv-laser {
+  animation: uvLaserScan 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes flowDash {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.animate-flow-dash {
+  stroke-dasharray: 6 4;
+  animation: flowDash 1.15s linear infinite;
+}
+
+@keyframes eqWave {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+.animate-eq-bar {
+  transform-origin: bottom center;
+  animation: eqWave 0.65s ease-in-out infinite;
+}
+
+@keyframes stampDrop {
+  0% { opacity: 0; transform: scale(1.65) rotate(-14deg); }
+  70% { opacity: 1; transform: scale(0.95) rotate(-6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-5deg); }
+}
+
+.animate-stamp-drop {
+  animation: stampDrop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  html, body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+
+/* ===== Oddiy va o'qiladigan ko'rinish =====
+   Mayda (10–12px) yozuvlarni kattalashtiradi, texnik "mono" shriftni oddiy shriftga
+   almashtiradi. «Virtual amaliyot» bo'limi (data-view=practice) o'zgarmaydi. */
+.simple-ui :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]):not(main[data-view="practice"] *):not(.no-simplify *) {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+.simple-ui :is(.text-\[12px\], .text-xs):not(main[data-view="practice"] *):not(.no-simplify *) {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+.simple-ui .text-sm:not(main[data-view="practice"] *):not(.no-simplify *) {
+  font-size: 15px !important;
+}
+.simple-ui .font-mono:not(main[data-view="practice"] *):not(.no-simplify *):not(input):not(textarea) {
+  font-family: inherit !important;
+  letter-spacing: normal !important;
+}
+.simple-ui :is(.uppercase, .tracking-wider, .tracking-widest):not(main[data-view="practice"] *):not(.no-simplify *) {
+  letter-spacing: 0.02em !important;
+}

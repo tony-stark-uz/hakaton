@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Poligon — Xato narxi: pora ishi</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--dark:#0E2A27;--dark2:#163A36;--line:#2F5E57;--gold:#D4B26A;--teal:#0F766E;--soft:#BFD8D5;--white:#F2F4F3;--red:#E5484D;--green:#2FB37A}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--dark);color:var(--white);font-family:"Plus Jakarta Sans",system-ui,sans-serif;overflow:hidden}
+body::before{content:"";position:fixed;inset:-20%;background:radial-gradient(40% 35% at 15% 15%,#14786B44,transparent 70%),radial-gradient(35% 30% at 90% 90%,#D4B26A22,transparent 70%);pointer-events:none}
+.wrap{position:relative;height:100%;display:grid;grid-template-columns:1fr 470px;gap:30px;padding:30px 40px}
+.k{font:600 18px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+/* left */
+.main{display:flex;flex-direction:column;gap:14px;min-height:0}
+.head h1{font-size:42px;font-weight:800;letter-spacing:-.02em;margin-top:6px}
+.head p{color:var(--soft);font-size:22px;margin-top:6px;max-width:900px}
+.prog{display:flex;gap:8px}
+.prog i{flex:1;height:12px;border-radius:6px;background:#ffffff18;transition:background .4s}
+.prog i.ok{background:var(--green)} .prog i.bad{background:var(--red)} .prog i.cur{background:var(--gold)}
+.card{flex:1;min-height:0;background:var(--dark2);border:1px solid var(--line);border-radius:22px;padding:24px 32px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.step-n{font:600 20px "JetBrains Mono",monospace;color:var(--gold)}
+.sit{font-size:31px;font-weight:700;line-height:1.35}
+.sit small{display:block;font-size:22px;font-weight:500;color:var(--soft);margin-top:8px;line-height:1.5}
+.opts{display:grid;gap:10px}
+.opt{all:unset;cursor:pointer;display:flex;gap:18px;align-items:center;padding:16px 24px;border-radius:18px;background:#0B211E;border:3px solid var(--line);font-size:25px;font-weight:600;line-height:1.4;transition:transform .15s,border-color .2s,background .2s}
+.opt:hover{border-color:var(--gold);transform:translateX(4px)}
+.opt b{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font:700 22px "JetBrains Mono",monospace;color:var(--gold)}
+.opt.right{border-color:var(--green);background:#123B2C}
+.opt.wrong{border-color:var(--red);background:#3A1A1C}
+.opt.dim{opacity:.45;pointer-events:none}
+.fb{display:none;border-radius:18px;padding:16px 24px;font-size:22px;line-height:1.5;animation:in .4s ease}
+.fb.show{display:block}
+.fb.g{background:#123B2C;border:1px solid var(--green)} .fb.r{background:#3A1A1C;border:1px solid var(--red)}
+.fb .t{font-weight:800;font-size:28px;margin-bottom:6px}
+.fb.g .t{color:#7BE3B0} .fb.r .t{color:#FF9A9C}
+.fb .court{margin-top:8px;font-size:22px;color:#FFD2D3}
+.fb .court b{color:#fff}
+.nextb{all:unset;cursor:pointer;align-self:flex-start;background:var(--gold);color:var(--dark);font-weight:800;font-size:24px;padding:16px 32px;border-radius:14px;display:none}
+.nextb.show{display:inline-block}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* right: case file + risk */
+.side{display:flex;flex-direction:column;gap:18px;min-height:0}
+.box{background:var(--dark2);border:1px solid var(--line);border-radius:22px;padding:24px 26px}
+.light{width:190px;height:190px;border-radius:50%;margin:6px auto 12px;background:#2a3a38;box-shadow:inset 0 0 0 6px #0B211E;transition:background .3s,box-shadow .3s}
+.light.g{background:var(--green);box-shadow:0 0 50px #2FB37A99,inset 0 0 0 6px #0B211E}
+.light.r{background:var(--red);box-shadow:0 0 50px #E5484D99,inset 0 0 0 6px #0B211E}
+.lt{text-align:center;font-weight:800;font-size:26px;color:var(--soft)}
+.risk .bar{height:22px;border-radius:8px;background:#ffffff14;overflow:hidden;margin:12px 0 8px}
+.risk .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .7s cubic-bezier(.2,.7,.2,1)}
+.risk .v{font-size:20px;color:var(--soft)}
+.risk .money{font-size:40px;font-weight:800;color:var(--white);margin-top:4px}
+.risk .money small{display:block;font-size:17px;color:var(--soft);font-weight:500}
+.log{flex:1;min-height:0;overflow:auto}
+.log ul{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.log li{font-size:19px;line-height:1.4;padding-left:22px;position:relative;color:var(--soft)}
+.log li::before{content:"";position:absolute;left:0;top:6px;width:10px;height:10px;border-radius:50%;background:var(--green)}
+.log li.x::before{background:var(--red)}
+/* end */
+.end{display:none;flex-direction:column;gap:18px}
+.end.show{display:flex;animation:in .5s ease}
+.end h2{font-size:52px;font-weight:800;line-height:1.15}
+.end .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.end .c{border-radius:18px;padding:22px 24px;background:#0B211E;border:1px solid var(--line)}
+.end .c .n{font-size:64px;font-weight:800}
+.end .real{border-left:6px solid var(--gold);padding:20px 26px;background:#0B211E;border-radius:12px;font-size:25px;line-height:1.5;color:var(--soft)}
+.end .real b{color:var(--white)}
+.again{all:unset;cursor:pointer;align-self:flex-start;background:var(--white);color:var(--dark);font-weight:800;font-size:24px;padding:14px 26px;border-radius:14px}
+.note{font-size:13px;color:#7FA39E}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="main">
+    <div class="head">
+      <p class="k">O'quv kazusi · Tergovchi · Pora olish</p>
+      <h1>Xato narxi: har bir qarorning oqibati</h1>
+      <p>Bojxona postida pora haqida ariza keldi. Ishni siz yuritasiz: har qadamda bitta qaror.</p>
+    </div>
+    <div class="prog" id="prog"></div>
+    <div class="card" id="card">
+      <div id="q">
+        <div class="step-n" id="sn"></div>
+        <div class="sit" id="sit"></div>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <button class="nextb" id="nextb">Keyingi qadam →</button>
+      <div class="end" id="end"></div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="box"><p class="k">Qaror nazorati</p><div class="light" id="light"></div><div class="lt" id="lt">Qaroringizni tanlang</div></div>
+    <div class="box risk"><p class="k">Nohaq ish xavfi</p><div class="bar"><i id="riskbar"></i></div><div class="v" id="riskv">Xavf yo'q</div><div class="money" id="money">0 <small>so'm taxminiy zarar (o'quv hisobi)</small></div></div>
+    <div class="box log"><p class="k">Ish jildi</p><ul id="log"></ul></div>
+    <p class="note">O'quv maqsadidagi kazus. Huquqiy tafsilotlar o'qituvchi bilan tekshiriladi.</p>
+  </div>
+</div>
+<script>
+var S=[
+ {t:"Tadbirkor kelib, bojxona postidagi inspektor yukini o'tkazish uchun pul talab qilayotganini aytdi. Birinchi qadamingiz?",
+  s:"Hozircha faqat bir kishining og'zaki gapi bor.",
+  o:[["Arizani yozma qabul qilib, qonun tartibida ro'yxatga olaman va tekshiruvni boshlayman",1,"To'g'ri. Ish qonuniy asosda boshlandi","Ariza ro'yxatga olingani uchun keyingi barcha harakatlarning qonuniy asosi bor.","Arizani yozma ro'yxatga olish"],
+     ["Darhol postga borib, inspektorni ushlayman",0,"Asossiz ushlash","Hali hech qanday dalil yo'q. Faqat og'zaki gap asosida ushlash odam huquqini buzadi.","Sudda: ushlash qonunsiz deb topiladi, ish boshidanoq zaiflashadi.",250],
+     ["Hujjatsiz, o'zim kuzatib yuraman",0,"Hujjatsiz harakat","Ro'yxatga olinmagan ariza asosida qilingan har bir harakatning qonuniy asosi bo'lmaydi.","Sudda: to'plangan materiallar dalil sifatida tan olinmasligi mumkin.",150]]},
+ {t:"Tadbirkor pulni nazorat ostida berishga rozi bo'ldi. Pul bilan nima qilasiz?",
+  s:"Keyin aynan shu pul inspektordan topilishi kerak.",
+  o:[["Xolislar ishtirokida pullarni ko'zdan kechiraman, seriya raqamlarini bayonnomaga yozaman va maxsus modda bilan belgilayman",1,"To'g'ri. Pul va ish bog'landi","Seriya raqamlari va belgilar keyin topilgan pul aynan shu pul ekanini isbotlaydi.","Pullar ko'zdan kechirildi va belgilandi"],
+     ["Pulni belgilamasdan, shunchaki beraman",0,"Bog'liqlik isbotlanmaydi","Inspektordan pul topilsa ham, uning aynan tadbirkor bergan pul ekanini isbotlab bo'lmaydi.","Sudda: «bu mening shaxsiy pulim» degan gapni rad etib bo'lmaydi.",300],
+     ["Faqat telefonda suratga olib qo'yaman",0,"Rasmiylashtirilmagan","Telefondagi surat bayonnoma o'rnini bosmaydi va xolislar tasdig'i yo'q.","Sudda: dalilning kelib chiqishi shubha ostida qoladi.",200]]},
+ {t:"Pul berildi. Inspektorni ushlash va pulni olib qo'yish qanday bo'ladi?",
+  s:"Bu ishdagi eng muhim lahza.",
+  o:[["Xolislar ishtirokida, video bilan olib qo'yaman va hammasini joyida bayonnomaga yozaman",1,"To'g'ri. Dalil mustahkam","Xolislar, video va joyida yozilgan bayonnoma dalilni sudda shubhasiz qiladi.","Olib qo'yish bayonnomasi xolislar bilan"],
+     ["Avval pulni olib qo'yaman, bayonnomani keyin bo'limda yozaman",0,"Bayonnoma kechikdi","Joyida yozilmagan bayonnoma pul qayerdan va qanday topilganini isbotlamaydi.","Sudda: himoya «pulni keyin qo'yishgan» deydi, dalil maqbul emas deb topilishi mumkin.",350],
+     ["Xolis topilmadi, ularsiz davom etaman",0,"Xolislarsiz","Xolislar bo'lmasa, olib qo'yish qonuniyligini tasdiqlaydigan mustaqil shaxs yo'q.","Sudda: olib qo'yish natijasi dalillar qatoridan chiqarilishi mumkin.",350]]},
+ {t:"Inspektor «pulni men olmadim» deyapti. Keyingi qadam?",
+  s:"Pul uning stolidan topildi.",
+  o:[["Uning qo'llari va pullardagi modda izlarini ekspertizaga yuboraman",1,"To'g'ri. Ilmiy dalil","Ekspertiza pulni aynan kim ushlaganini xolis isbotlaydi.","Ekspertiza tayinlandi"],
+     ["Ekspertiza shart emas, tadbirkorning gapi yetarli",0,"Bitta guvohga tayanish","Faqat manfaatdor bitta kishining gapiga asoslangan ayblov sudda yetarli bo'lmasligi mumkin.","Sudda: ayblov bitta ko'rsatuvga qolib ketadi.",200]]},
+ {t:"Inspektorni so'roq qilasiz. Qanday boshlaysiz?",
+  s:"U advokat talab qilyapti.",
+  o:[["Huquqlarini tushuntiraman va advokat ishtirokida so'roq qilaman",1,"To'g'ri. Himoya huquqi ta'minlandi","Shunday olingan ko'rsatuv sudda dalil bo'ladi.","So'roq advokat ishtirokida"],
+     ["«Tan olsang yengil bo'ladi» deb, advokatsiz gaplashaman",0,"Bosim va himoya huquqi buzildi","Bosim ostida, advokatsiz olingan ko'rsatuv qonunga zid.","Sudda: ko'rsatuv dalil sifatida chiqarib tashlanadi.",300]]},
+ {t:"Tergov davom etyapti. Inspektorning ishi bilan nima bo'ladi?",
+  s:"Hali sud hukmi yo'q.",
+  o:[["Faqat qonunda belgilangan tartibda, asosli iltimosnoma bilan lavozimdan vaqtincha chetlatishni so'rayman",1,"To'g'ri. Aybsizlik prezumpsiyasi","Hukmgacha odam aybdor emas. Har bir cheklov qonuniy asosda bo'lishi kerak.","Chetlatish qonuniy tartibda"],
+     ["Ishdan butunlay bo'shatilishini so'rayman, baribir aybdor",0,"Hukmgacha xulosa","Sud hukmidan oldin odamni aybdor deb ishdan bo'shatish qonunga zid.","Haqiqiy hayotda: xuddi shunday chetlatish keyin qonunga zid deb topilgan va xodim ishga tiklangan.",450]]}
+];
+var i=0,ok=0,bad=0,risk=0,money=0,answered=false;
+var $=function(id){return document.getElementById(id)};
+function prog(){var p=$('prog');p.innerHTML='';S.forEach(function(_,k){var e=document.createElement('i');e.className=k<i?(hist[k]?'ok':'bad'):(k===i?'cur':'');p.appendChild(e)})}
+var hist=[];
+function show(){answered=false;var s=S[i];$('sn').textContent=(i+1)+'-qadam / '+S.length;$('sit').innerHTML=s.t+'<small>'+s.s+'</small>';
+  var o=$('opts');o.innerHTML='';var order=s.o.map(function(x,k){return k});
+  order.forEach(function(k,n){var x=s.o[k];var b=document.createElement('button');b.className='opt';b.innerHTML='<b>'+'ABC'[n]+'</b><span>'+x[0]+'</span>';b.onclick=function(){pick(b,x)};o.appendChild(b)});
+  $('fb').className='fb';$('nextb').className='nextb';$('light').className='light';$('lt').textContent='Qaroringizni tanlang';prog()}
+function pick(btn,x){if(answered)return;answered=true;var good=x[1]===1;
+  [].forEach.call($('opts').children,function(c){if(c!==btn)c.classList.add('dim')});btn.classList.add(good?'right':'wrong');
+  var fb=$('fb');fb.className='fb show '+(good?'g':'r');
+  fb.innerHTML='<div class="t">'+(good?'🟢 ':'🔴 ')+x[2]+'</div>'+x[3]+(good?'':'<div class="court"><b>Oqibat.</b> '+x[4]+'</div>');
+  $('light').className='light '+(good?'g':'r');$('lt').textContent=good?'Qonuniy qaror':'Xato: JPK talabi buzildi';
+  var li=document.createElement('li');li.textContent=good?x[4]:x[2];if(!good)li.className='x';$('log').appendChild(li);
+  hist[i]=good;if(good)ok++;else{bad++;risk=Math.min(100,risk+(x[5]/14));money+=x[5]*1e6}
+  $('riskbar').style.width=risk+'%';$('riskv').textContent=risk<1?'Xavf yo\'q':risk<35?'Ayblov zaiflashdi':risk<70?'Ish sudda yiqilishi mumkin':'Nohaq ish xavfi juda yuqori';
+  countTo(money);$('nextb').textContent=i<S.length-1?'Keyingi qadam →':'Natijani ko\'rish →';$('nextb').className='nextb show';prog()}
+var shown=0;function countTo(v){var from=shown,t0=null;function f(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/800);shown=Math.round(from+(v-from)*p);$('money').innerHTML=shown.toLocaleString('ru-RU').replace(/ /g,' ')+' <small>so\'m taxminiy zarar (o\'quv hisobi)</small>';if(p<1)requestAnimationFrame(f)}requestAnimationFrame(f)}
+$('nextb').onclick=function(){if(i<S.length-1){i++;show()}else end()};
+function end(){$('q').style.display='none';$('opts').style.display='none';$('fb').className='fb';$('nextb').className='nextb';
+  var e=$('end');e.className='end show';var clean=bad===0;
+  e.innerHTML='<p class="k">Natija</p><h2>'+(clean?'Ish sudga mustahkam dalillar bilan yuborildi':'Ish sudda yiqilishi mumkin: '+bad+' ta protsessual xato')+'</h2>'+
+  '<div class="row"><div class="c"><div class="n" style="color:#7BE3B0">'+ok+'</div>to\'g\'ri qaror</div><div class="c"><div class="n" style="color:#FF9A9C">'+bad+'</div>xato qaror</div></div>'+
+  '<div class="real">Haqiqiy hayotda shunga o\'xshash ishda bojxona inspektori <b>10 yil 6 oyga</b> hukm qilingan va jazoni o\'tagan. <b>12 yildan keyin</b> Oliy sud uni oqladi, davlat <b>941,7 mln so\'m</b> to\'ladi. E-Poligon shunday xatolar real ishda emas, mashqda qilinishi uchun yaratilgan.</div>'+
+  '<button class="again" id="again">↺ Qaytadan boshlash</button>';
+  $('again').onclick=reset;$('light').className='light '+(clean?'g':'r');$('lt').textContent=clean?'Ish qonuniy':'Ish xavf ostida';prog()}
+function reset(){i=0;ok=0;bad=0;risk=0;money=0;hist=[];$('log').innerHTML='';$('riskbar').style.width='0';$('riskv').textContent='Xavf yo\'q';countTo(0);
+  $('q').style.display='';$('opts').style.display='';$('end').className='end';show()}
+addEventListener('keydown',function(e){if(e.key==='Escape'&&window.parent!==window)window.parent.postMessage('epoligon-close','*');
+  if(!answered&&/^[1-3abcABC]$/.test(e.key)){var n='1aA'.indexOf(e.key)>=0?0:'2bB'.indexOf(e.key)>=0?1:2;var b=$('opts').children[n];if(b)b.click()}
+  else if(answered&&(e.key==='Enter'||e.key==='ArrowRight'))$('nextb').click()});
+show();
+</script>
+</body>
+</html>

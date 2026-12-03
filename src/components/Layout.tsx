@@ -1,0 +1,297 @@
+import React, { useState } from 'react';
+import {
+  RotateCcw,
+  Radio,
+  Route,
+  Briefcase,
+  Trophy,
+  Menu,
+  X,
+  Search,
+  FileSignature,
+} from 'lucide-react';
+import { ComputedMetrics, NavView, SimulationState } from '../types/simulation';
+import { OfflineIndicator } from './PWAInstallButton';
+import { EPoligonLogo } from './EPoligonLogo';
+
+interface LayoutProps {
+  state: SimulationState;
+  metrics: ComputedMetrics;
+  onNavigate: (view: NavView) => void;
+  onResetDemo: () => void;
+  children: React.ReactNode;
+}
+
+const NAV_ITEMS: Array<{
+  id: NavView;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'dashboard', label: 'Bosh sahifa', icon: Radio },
+  { id: 'route', label: 'Ish yo‘li', icon: Route },
+  { id: 'practice', label: 'Virtual amaliyot', icon: FileSignature },
+  { id: 'investigation', label: 'Tergov ishi', icon: Briefcase },
+  { id: 'leaderboard', label: 'Reyting', icon: Trophy },
+];
+
+// Qidiruvda bo'limlardan tashqari topiladigan narsalar
+const SEARCH_EXTRA: Array<{ key: string; label: string; hint: string; view: NavView }> = [
+  { key: 's-102', label: '102 xabari va guruhni yig‘ish', hint: 'Ish yo‘li · 1-bosqich', view: 'route' },
+  { key: 's-joy', label: 'Voqea joyini ko‘zdan kechirish', hint: 'Ish yo‘li · 2-bosqich', view: 'route' },
+  { key: 's-hujjat', label: '16 ta tergov harakati hujjatlari', hint: 'Virtual amaliyot', view: 'practice' },
+  { key: 's-3d', label: '3D xona (eski)', hint: 'Voqea joyi', view: 'crime_scene_3d' },
+];
+
+// Dizayn tizimi (Virtual Investigator): har ekran o'z mavzusida.
+// Dark — boshqaruv/obzor ekranlari; Light — protsessual hujjatlar. Hujjat varaqlari
+// (protokol, rasmiy hujjat oynalari) dark ekran ichida ham data-theme="light" bilan oq varaq bo'lib chiqadi.
+const VIEW_THEME: Record<NavView, 'dark' | 'light'> = {
+  dashboard: 'dark',
+  route: 'dark',
+  investigation: 'dark',
+  crime_scene_3d: 'dark',
+  leaderboard: 'dark',
+  analytics: 'dark',
+  presentation: 'dark',
+  practice: 'light',
+};
+
+export const Layout: React.FC<LayoutProps> = ({
+  state,
+  metrics,
+  onNavigate,
+  onResetDemo,
+  children,
+}) => {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
+  const handleSelectNav = (view: NavView) => {
+    onNavigate(view);
+    setMobileNavOpen(false);
+  };
+
+  const initials = state.studentName
+    .split(' ')
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('');
+  const activeLabel = NAV_ITEMS.find((n) => n.id === state.activeView)?.label ?? 'E-Poligon';
+  const q = query.trim().toLowerCase();
+  const results = q
+    ? [
+        ...NAV_ITEMS.map((n) => ({ key: n.id, label: n.label, hint: 'Bo‘lim', view: n.id })),
+        ...SEARCH_EXTRA,
+      ].filter((r) => r.label.toLowerCase().includes(q) || r.hint.toLowerCase().includes(q))
+    : [];
+
+  return (
+    <div data-theme="dark" className="simple-ui min-h-screen flex text-ds-fg overflow-x-hidden bg-ds-bg">
+      {/* Ikonkali tor menyu (desktop) */}
+      <aside className="no-print hidden lg:flex w-[88px] shrink-0 flex-col items-center gap-2 py-5 bg-ds-sidebar border-r border-ds-border sticky top-0 h-screen">
+        <button type="button" onClick={() => handleSelectNav('dashboard')} className="mb-4 cursor-pointer" aria-label="Bosh sahifa">
+          <EPoligonLogo size="md" />
+        </button>
+        <nav className="flex-1 flex flex-col items-center gap-1.5 w-full px-2" aria-label="Asosiy menyu">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = state.activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectNav(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`group relative w-full flex flex-col items-center gap-1 py-2.5 rounded-2xl transition-all cursor-pointer ${
+                  isActive ? 'text-white' : 'text-ds-muted hover:text-white hover:bg-white/5'
+                }`}
+              >
+                {isActive && <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full bg-ds-accent" />}
+                <span
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${
+                    isActive ? 'bg-gradient-to-br from-ds-primary to-[#3B82F6] shadow-[0_8px_24px_-8px_rgba(37,99,235,0.9)]' : ''
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </span>
+                <span className="text-[10.5px] font-medium leading-tight text-center px-1">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <button
+          type="button"
+          onClick={() => setConfirmResetOpen(true)}
+          title="Qayta boshlash"
+          aria-label="Qayta boshlash"
+          className="w-11 h-11 rounded-2xl flex items-center justify-center text-ds-muted hover:text-white hover:bg-white/5 cursor-pointer"
+        >
+          <RotateCcw className="w-4.5 h-4.5" />
+        </button>
+      </aside>
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Yuqori qator: sarlavha, qidiruv, kursant */}
+        <header className="no-print sticky top-0 z-30 bg-ds-bg/80 backdrop-blur-md">
+          <div className="h-[72px] px-4 sm:px-6 lg:px-8 flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="lg:hidden p-2 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white cursor-pointer"
+              aria-label="Menyuni ochish"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="lg:hidden"><EPoligonLogo size="sm" /></div>
+            <div className="min-w-0 hidden sm:block">
+              <div className="text-[11px] text-ds-muted">E-Poligon · HMQA</div>
+              <div className="text-lg font-bold text-ds-fg leading-tight truncate">{activeLabel}</div>
+            </div>
+
+            <div className="relative flex-1 max-w-md mx-auto">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-ds-muted pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && results[0]) {
+                    handleSelectNav(results[0].view);
+                    setQuery('');
+                  }
+                  if (e.key === 'Escape') setQuery('');
+                }}
+                placeholder="Bo‘lim yoki bosqichni qidiring…"
+                aria-label="Qidiruv"
+                className="w-full h-11 pl-11 pr-4 rounded-full bg-ds-surface border border-ds-border text-sm text-ds-fg placeholder:text-ds-muted focus:outline-none focus:border-ds-accent/60 focus:ring-4 focus:ring-ds-accent/10"
+              />
+              {results.length > 0 && (
+                <ul className="absolute left-0 right-0 top-[calc(100%+6px)] rounded-2xl bg-ds-surface border border-ds-border shadow-2xl overflow-hidden z-40">
+                  {results.slice(0, 6).map((r) => (
+                    <li key={r.key}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleSelectNav(r.view);
+                          setQuery('');
+                        }}
+                        className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-ds-surface-2 cursor-pointer"
+                      >
+                        <span className="text-ds-fg">{r.label}</span>
+                        <span className="text-[11px] text-ds-muted">{r.hint}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="text-right leading-tight hidden md:block">
+                <div className="text-sm font-semibold text-ds-fg">{state.studentName}</div>
+                <div className="text-[11px] text-ds-muted font-mono">{state.studentGroup}</div>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-ds-primary to-ds-accent-2 flex items-center justify-center text-xs font-bold text-white ring-2 ring-ds-border">
+                {initials}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Mobil menyu */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden flex">
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
+            <aside className="relative z-50 w-72 max-w-[85vw] bg-ds-sidebar text-ds-fg flex flex-col h-full border-r border-ds-border">
+              <div className="p-4 flex items-center justify-between">
+                <EPoligonLogo size="sm" />
+                <button type="button" onClick={() => setMobileNavOpen(false)} className="p-2 rounded-xl text-slate-300 hover:bg-white/10 cursor-pointer" aria-label="Yopish">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
+                {NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = state.activeView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectNav(item.id)}
+                      className={`w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left cursor-pointer ${isActive ? 'bg-ds-primary text-white' : 'text-slate-300 hover:bg-white/5'}`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="text-sm font-medium">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+              <div className="p-4 border-t border-ds-border space-y-2">
+                <button type="button" onClick={() => setConfirmResetOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-muted hover:text-white cursor-pointer">
+                  <RotateCcw className="w-3.5 h-3.5" /> Qayta boshlash
+                </button>
+                <p className="text-[11px] text-ds-muted leading-snug">O‘quv trenajyori: barcha ishlar o‘ylab topilgan, real tizimlarga ulanmagan.</p>
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {/* Asosiy maydon */}
+        <div data-theme={VIEW_THEME[state.activeView]} className="flex-1 min-w-0 flex bg-ds-bg text-ds-fg transition-colors duration-300">
+          <main
+            data-view={state.activeView}
+            className={
+              state.activeView === 'crime_scene_3d'
+                ? 'flex-1 min-w-0 px-3 sm:px-4 lg:px-8 pb-8 pt-2 w-full'
+                : state.activeView === 'presentation'
+                  ? 'flex-1 min-w-0 px-3 sm:px-5 lg:px-8 pb-8 pt-2 max-w-[1440px] mx-auto w-full'
+                  : 'flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pb-10 pt-2 max-w-[1360px] mx-auto w-full'
+            }
+          >
+            {children}
+          </main>
+        </div>
+        <p className="no-print px-8 pb-4 text-[11px] text-ds-muted hidden lg:block">
+          O‘quv trenajyori: barcha ishlar o‘ylab topilgan, real tizimlarga ulanmagan.
+        </p>
+      </div>
+
+      {/* Offline Connectivity Indicator */}
+      <OfflineIndicator />
+
+      {/* Reset Demo Confirmation Modal */}
+      {confirmResetOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-ds-surface border border-ds-border rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-ds-fg">
+              Simulyatsiyani qayta boshlaysizmi?
+            </h3>
+            <p className="mt-2 text-sm text-ds-muted leading-relaxed">
+              Barcha natijalar o‘chadi va ish eng boshidan boshlanadi.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="px-4 py-2 text-sm font-medium text-slate-300 bg-white/5 border border-ds-border rounded-lg hover:bg-white/10 cursor-pointer"
+              >
+                Bekor qilish
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetDemo();
+                  setConfirmResetOpen(false);
+                }}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg cursor-pointer"
+              >
+                Ha, qayta boshlash
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

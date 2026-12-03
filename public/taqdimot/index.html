@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Poligon — taqdimot</title>
+<link rel="icon" href="img/emblema.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--dark:#0E2A27;--dark2:#163A36;--line:#2F5E57;--gold:#D4B26A;--teal:#0F766E;--light:#ECEFEB;--card:#F7F8F6;--ink:#1E293B;--muted:#475569;--soft:#BFD8D5;--white:#F2F4F3}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#071715;overflow:hidden;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:100px 128px;justify-content:center;opacity:0;pointer-events:none;transition:opacity .45s ease;display:flex;flex-direction:column;gap:36px;overflow:hidden}
+.slide.on{opacity:1;pointer-events:auto}
+.dark{background:var(--dark);color:var(--white)}
+.light{background:var(--light)}
+.k{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:26px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+.dark .k{color:var(--gold)}
+h1{font-size:170px;font-weight:800;letter-spacing:-.04em;line-height:1}
+h2{font-size:76px;font-weight:800;letter-spacing:-.025em;line-height:1.07}
+h3{font-size:40px;font-weight:700;line-height:1.15}
+.acc{color:var(--teal)} .dark .acc{color:var(--gold)}
+p{font-size:32px;line-height:1.35}
+/* stagger animations: elements with .a appear when slide is on */
+.a{opacity:0;transform:translateY(28px)}
+.on .a{animation:up .6s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--d,0) * 1s)}
+@keyframes up{to{opacity:1;transform:none}}
+.on .pop{animation-name:pop}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+/* cover */
+.cover{flex-direction:row;align-items:center;justify-content:space-between}
+.cover .sub{font-size:46px;color:#E3F4EF;width:980px;line-height:1.25;margin-top:30px}
+.cover .who{margin-top:56px;padding-top:28px;border-top:1px solid var(--line);font-size:30px;color:var(--soft);width:900px}
+.cover .who b{color:var(--white)}
+.halo{position:relative;width:620px;height:620px;display:grid;place-items:center}
+.halo::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#14786B88,transparent 70%)}
+.halo::after{content:"";position:absolute;inset:24px;border-radius:50%;border:2px solid #D4B26A55}
+.halo img{position:relative;width:430px}
+.on .halo img{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-14px)}}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.stat{background:var(--card);border-radius:26px;padding:40px;border-top:8px solid var(--teal)}
+.stat .n{font-size:120px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--dark)}
+.stat p{color:var(--muted);margin-top:16px}
+.stat.hl{background:var(--dark);border-top-color:var(--gold)} .stat.hl .n{color:var(--gold)} .stat.hl p{color:var(--soft)}
+.src{position:absolute;left:128px;bottom:52px;font-size:24px;color:#64748B}
+.src a{color:var(--teal)}
+.say{font-size:44px;font-weight:700;line-height:1.3;border-left:8px solid var(--teal);padding-left:32px}
+.dark .say{border-color:var(--gold)}
+/* analogy */
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.tc{border-radius:28px;padding:46px 44px;background:var(--card)}
+.tc h3{font-size:48px}.tc p{font-size:34px}.tc .ic{font-size:90px}
+.tc .ic{font-size:76px;line-height:1}
+.tc h3{margin:20px 0 10px}
+.tc p{color:var(--muted)}
+.tc.bad{background:#3A1F1A;color:#F6E7E2} .tc.bad p{color:#F0C9BE}
+/* problem -> solution */
+.ps{display:flex;flex-direction:column;gap:26px}
+.psr{display:grid;grid-template-columns:1fr 100px 1fr;gap:30px;align-items:center;background:var(--dark2);border-radius:26px;padding:38px 48px;border-left:8px solid var(--gold)}
+.psr img{width:420px;height:200px;object-fit:cover;object-position:center top;border-radius:12px;border:1px solid #ffffff22}
+.psr .t{font-size:40px;font-weight:600;line-height:1.3}
+.psr .m{font-family:"JetBrains Mono",monospace;font-size:24px;margin-bottom:6px}
+.psr .pp .m{color:#8FB3AE} .psr .pp .t{color:var(--soft)}
+.psr .ss .m{color:var(--gold)} .psr .ss b{color:var(--gold)}
+.arrow{font-size:64px;color:var(--gold);text-align:center}
+/* roles */
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.role{border-radius:28px;padding:30px 36px;display:flex;flex-direction:column;gap:18px}
+.role.p{background:var(--dark);color:var(--white)}
+.role.t{background:var(--card)}
+.role .who2{font-family:"JetBrains Mono",monospace;font-size:26px;font-weight:600}
+.role.p .who2{color:var(--gold)} .role.t .who2{color:var(--teal)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+.st{display:flex;gap:22px;align-items:center}
+.st i{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:28px}
+.role.p .st i{background:var(--gold);color:var(--dark)} .role.t .st i{background:var(--teal);color:#fff}
+.st p{font-size:28px;line-height:1.25}
+.role.p .st p{color:var(--soft)} .role.p .st b{color:var(--white)}
+.role.t .st p{color:var(--muted)} .role.t .st b{color:var(--dark)}
+/* live */
+.live{padding:56px 72px 40px;gap:22px}
+.livebar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.livebar h2{font-size:56px;margin-right:auto}
+.tab{font:600 26px "Plus Jakarta Sans",sans-serif;padding:14px 24px;border-radius:14px;border:2px solid var(--line);background:var(--dark2);color:var(--soft);cursor:pointer}
+.tab.sel{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+.frame{flex:1;border-radius:20px;overflow:hidden;border:2px solid var(--line);background:#fff;position:relative}
+.frame iframe{position:absolute;left:0;top:0;width:1600px;height:900px;border:0;transform-origin:0 0}
+.frame .ph{position:absolute;inset:0;display:grid;place-items:center;background:var(--dark2);color:var(--soft);font-size:34px;text-align:center;padding:40px}
+.hint{font-size:24px;color:#8FB3AE}
+/* cabinets */
+.cabs{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.cab{background:var(--dark2);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.cab img{width:100%;height:420px;object-fit:cover;border-radius:14px}
+.cab .who2{font-family:"JetBrains Mono",monospace;font-size:26px;color:var(--gold)}
+.cab p{color:var(--soft);font-size:30px}
+/* benefits */
+.ben{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.bc{background:var(--card);border-radius:26px;padding:34px 38px;border-top:8px solid var(--teal)}
+.bc .ic{font-size:58px}
+.bc h3{margin:18px 0 12px;font-size:46px}
+.bc p{color:var(--muted)}
+.bc.k2{background:var(--dark);border-top-color:var(--gold)} .bc.k2 h3{color:var(--white)} .bc.k2 p{color:var(--soft)}
+/* plan */
+.plan{display:grid;grid-template-columns:repeat(5,1fr);gap:20px}
+.pc{background:var(--dark2);border-radius:20px;padding:28px 26px}
+.pc .h{font-family:"JetBrains Mono",monospace;font-size:24px;color:var(--gold)}
+.pc h3{font-size:32px;margin:10px 0 8px;color:var(--white)}
+.pc p{font-size:26px;color:var(--soft)}
+.pc.f{background:var(--gold)} .pc.f .h,.pc.f h3,.pc.f p{color:var(--dark)}
+.team{display:flex;align-items:center;gap:40px;margin-top:10px}
+.team img{width:140px}
+.team p{font-size:30px;color:var(--soft)} .team b{color:var(--white)}
+/* reserve: case */
+.tl{display:flex;flex-direction:column;gap:18px}
+.tr{display:grid;grid-template-columns:260px 1fr;gap:30px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.tr .d{font-family:"JetBrains Mono",monospace;font-size:28px;color:var(--gold)}
+.tr p{color:var(--soft)}
+.doc{display:grid;grid-template-columns:600px 1fr;gap:60px;align-items:start}
+.doc img{width:600px;border-radius:6px;box-shadow:0 30px 70px #0006;cursor:zoom-in}
+.chk{display:flex;flex-direction:column;gap:16px}
+.chk div{display:flex;gap:18px;align-items:center;font-size:32px;color:var(--muted)}
+.chk i{flex:none;width:48px;height:48px;border-radius:50%;background:var(--gold);color:var(--dark);font-style:normal;font-weight:800;display:grid;place-items:center;font-size:26px}
+.chk b{color:var(--dark)}
+
+/* ===== rich backgrounds ===== */
+.slide::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index:0;
+ background:radial-gradient(40% 35% at 15% 20%,#14786B40,transparent 70%),radial-gradient(35% 30% at 85% 80%,#D4B26A22,transparent 70%);
+ animation:drift 18s ease-in-out infinite alternate}
+.light::before{background:radial-gradient(40% 35% at 85% 15%,#0F766E1f,transparent 70%),radial-gradient(35% 30% at 10% 90%,#D4B26A26,transparent 70%)}
+.slide::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.5;
+ background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:64px 64px;
+ -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%)}
+.light::after{background-image:linear-gradient(#0E2A270a 1px,transparent 1px),linear-gradient(90deg,#0E2A270a 1px,transparent 1px)}
+.slide>*{position:relative;z-index:1}
+.slide>.src{position:absolute}
+@keyframes drift{to{transform:translate(4%,3%) rotate(6deg)}}
+.slide{transform:scale(1.03);transition:opacity .5s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.slide.on{transform:none}
+/* device mockup */
+.laptop{position:relative;width:820px;filter:drop-shadow(0 40px 60px #0009)}
+.laptop .scr{border:14px solid #0b1514;border-bottom-width:18px;border-radius:22px 22px 0 0;overflow:hidden;background:#000;aspect-ratio:16/9}
+.laptop .scr img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}
+.laptop .base{height:22px;background:linear-gradient(#2a3a38,#122220);border-radius:0 0 26px 26px;margin:0 -40px}
+.on .laptop .scr img{animation:pan 14s ease-in-out infinite alternate}
+@keyframes pan{to{object-position:bottom left}}
+.cover .right{position:relative;width:860px;height:720px}
+.cover .right .laptop{position:absolute;right:0;top:60px}
+.cover .right .halo{position:absolute;left:-60px;bottom:-30px;width:360px;height:360px}
+.cover .right .halo img{width:250px}
+.glow{box-shadow:0 0 0 1px #D4B26A44,0 30px 80px #0008}
+.shot{border-radius:16px;overflow:hidden;border:1px solid #ffffff22;background:#0b1514;padding-top:34px;position:relative;box-shadow:0 30px 70px #0007}
+.shot::before{content:"";position:absolute;left:16px;top:12px;width:11px;height:11px;border-radius:50%;background:#F26B5B;box-shadow:18px 0 #F2C14E,36px 0 #57C26A}
+.shot::after{content:"localhost:3000 · E-Poligon";position:absolute;left:84px;top:7px;font:500 15px "JetBrains Mono",monospace;color:#8FB3AE;background:#ffffff10;border-radius:6px;padding:3px 12px}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.light .shot{box-shadow:0 24px 60px #0E2A2740}
+.shine{position:relative;overflow:hidden}
+.shine::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,#ffffff22 50%,transparent 60%);transform:translateX(-100%)}
+.on .shine::after{animation:sh 2.4s ease .8s}
+@keyframes sh{to{transform:translateX(100%)}}
+.pulse{animation:pl 2.2s ease-in-out infinite}
+@keyframes pl{50%{box-shadow:0 0 0 14px #D4B26A00}0%{box-shadow:0 0 0 0 #D4B26A66}}
+.twoc{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.live-off{position:absolute;inset:0;display:grid;grid-template-columns:1.4fr 1fr;gap:0}
+.launch{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:24px}
+.lc-main{grid-row:span 2!important;grid-template-columns:1fr!important;align-content:center;background:linear-gradient(160deg,#1c4842,#163A36)!important;border-color:var(--gold)!important}
+.lc-main .li{grid-row:auto!important;font-size:110px!important;text-align:left!important;margin-bottom:14px}
+.lc-main b{font-size:52px!important;color:var(--gold)!important}
+.lc-sm{opacity:.85}
+.lc{all:unset;cursor:pointer;text-decoration:none;color:inherit;display:grid;grid-template-columns:110px 1fr;grid-template-rows:auto auto;column-gap:26px;align-items:center;background:var(--dark2);border:2px solid var(--line);border-radius:28px;padding:38px 42px;transition:transform .2s,border-color .2s,background .2s}
+.lc:hover{transform:translateY(-6px);border-color:var(--gold);background:#1c4842}
+.lc .li{grid-row:1/3;font-size:84px;line-height:1;text-align:center}
+.lc b{font-size:46px;color:var(--white)}
+.lc span:last-child{font-size:30px;color:var(--soft);margin-top:6px}
+.flow3{display:grid;grid-template-columns:1fr 70px 1fr 70px 1fr;gap:14px;align-items:center}
+.f3{border-radius:22px;padding:26px 30px;background:var(--card);border:2px solid #CAD4CF}
+.f3 .h{font-family:"JetBrains Mono",monospace;font-size:24px;color:var(--teal)}
+.f3 b{display:block;font-size:36px;margin:6px 0 4px;color:var(--dark)}
+.f3 p{font-size:28px;color:var(--muted)}
+.f3.end{background:var(--dark);border-color:var(--dark)} .f3.end .h{color:var(--gold)} .f3.end b{color:var(--white)} .f3.end p{color:var(--soft)}
+.ar{font-size:54px;color:var(--teal);text-align:center}
+#app{position:fixed;inset:0;z-index:20;background:#071715;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .35s ease}
+#app.show{opacity:1;pointer-events:auto}
+#app .top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#0E2A27;border-bottom:1px solid #2F5E57}
+#app .top button{font:600 16px "Plus Jakarta Sans",sans-serif;padding:9px 16px;border-radius:10px;border:1px solid #2F5E57;background:#163A36;color:#BFD8D5;cursor:pointer}
+#app .top button.sel{background:#D4B26A;border-color:#D4B26A;color:#0E2A27}
+#app .top .back{background:#F2F4F3;color:#0E2A27;border-color:#F2F4F3;margin-right:10px}
+#app .top .hk{margin-left:auto;font:500 13px "JetBrains Mono",monospace;color:#8FB3AE}
+#app iframe{flex:1;width:100%;border:0;background:#fff}
+/* ===== bosqichma-bosqich ochilish ===== */
+[data-step]{opacity:0;transform:translateY(22px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+[data-step].shown{opacity:1;transform:none}
+.psr .ss[data-step]{transform:translateX(30px)} .psr .ss[data-step].shown{transform:none}
+.psr .arrow[data-step]{transform:translateX(-20px)} .psr .arrow[data-step].shown{transform:none}
+/* trenajyor: qizil -> yashil */
+.tcw{position:relative}
+.tcw .tc{height:100%}
+.tc.good{position:absolute;inset:0;background:var(--teal);color:#fff;transform:rotateY(90deg) scale(.95)!important;transition:opacity .4s,transform .7s cubic-bezier(.2,.7,.2,1)!important}
+.tc.good.shown{transform:none!important}
+.tc.good p{color:#DDF3EE}
+/* 12 yil vaqt chizig'i */
+.tlbar{margin-top:22px;height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden}
+.tlbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#F0D58F);border-radius:5px}
+.on .tlbar i{animation:tl 2.4s cubic-bezier(.3,.6,.2,1) 1s forwards}
+@keyframes tl{to{width:100%}}
+.tly{display:flex;justify-content:space-between;margin-top:8px;font:600 22px "JetBrains Mono",monospace;color:var(--gold)}
+/* muqova: kinematografik kirish */
+.on .halo img{animation:emb 1.6s cubic-bezier(.2,.7,.2,1) .2s both,float 6s ease-in-out 2s infinite}
+@keyframes emb{0%{opacity:0;transform:scale(.55) rotate(-8deg);filter:blur(14px) brightness(2)}60%{opacity:1;filter:blur(0) brightness(1.4)}100%{opacity:1;transform:none;filter:none}}
+.on .halo::after{animation:ring 1.8s cubic-bezier(.2,.7,.2,1) .1s both}
+@keyframes ring{from{transform:scale(.4) rotate(-90deg);opacity:0}to{transform:none;opacity:1}}
+.on .halo::before{animation:glowp 4s ease-in-out 1.5s infinite alternate}
+@keyframes glowp{to{opacity:.55;transform:scale(1.08)}}
+/* yakun: emblema nuri */
+.endglow{position:absolute;right:120px;top:50%;width:560px;height:560px;transform:translateY(-50%);opacity:.18;pointer-events:none;z-index:0}
+.endglow img{width:100%;filter:blur(2px)}
+.on .endglow{animation:eg 6s ease-in-out infinite alternate}
+@keyframes eg{to{opacity:.3}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}[data-step],.a{opacity:1!important;transform:none!important}}
+/* overlays */
+#bar{position:fixed;left:0;bottom:0;height:5px;background:var(--gold);transition:width .4s}
+#num{position:fixed;right:18px;bottom:14px;font:600 15px "JetBrains Mono",monospace;color:#8FB3AE;opacity:.7}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:#000d;color:#fff;font-size:22px;line-height:1.5;padding:18px 28px 28px;display:none}
+#notes.show{display:block}
+#notes .tm{float:right;font:600 20px "JetBrains Mono",monospace;color:var(--gold)}
+#zoom{position:fixed;inset:0;background:#000e;display:none;place-items:center;cursor:zoom-out;z-index:9}
+#zoom img{max-height:96vh;max-width:96vw}
+#zoom.show{display:grid}
+#help{position:fixed;top:12px;right:16px;font:500 14px "JetBrains Mono",monospace;color:#8FB3AE;opacity:0;transition:opacity .4s}
+body:hover #help{opacity:.6}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. Muqova -->
+<section class="slide dark cover" data-note="Assalomu alaykum. Biz E-Poligon jamoasimiz. Bu bo'lajak tergovchi va prokurorlar uchun mashq maydoni. G'oya oddiy: talaba xatoni haqiqiy odamning ishida emas, virtual ishda qilsin va shu yerda o'rgansin.">
+  <div>
+    <p class="k a" style="--d:.1">HMQA · virtual amaliyot</p>
+    <h1 class="a" style="--d:.25;margin-top:20px">E-Poligon</h1>
+    <p class="sub a" style="--d:.5">Bo'lajak tergovchi va prokurorlar uchun mashq maydoni. Xato haqiqiy odamda emas, virtual ishda qilinadi.</p>
+    <p class="who a" style="--d:.8">Guruh sardori: <b>Abdullayev Aziz</b> · <b>+998 97 668 77 11</b></p>
+  </div>
+  <div class="halo a pop" style="--d:.3"><img src="img/emblema.png" alt="E-Poligon emblemasi"></div>
+</section>
+
+<!-- 2. Muammo -->
+<section class="slide light" data-note="Avval muammo. Tergovdagi xato juda qimmatga tushadi. O'tgan yili 422 kishi oqlandi, ularga davlat byudjetidan 24 milliard so'mdan ko'proq to'lanadi. Bu raqamlar ortida odamlar bor. Keyingi slaydda bizni ruhlantirgan bitta ish.">
+  <p class="k a" style="--d:.05">Muammo</p>
+  <h2 class="a" style="--d:.15">Tergovdagi xato <span class="acc">qimmatga tushadi</span></h2>
+  <div class="stats">
+    <div class="stat a" style="--d:.35"><div class="n" data-to="422">422</div><p>kishi 2025-yilda oqlandi. Byudjetdan 24 mlrd so'mdan ortiq to'lanadi</p></div>
+    <div class="stat a" style="--d:.5"><div class="n" data-to="15992">15 992</div><p>kishiga qo'yilgan ayblovning bir qismi asossiz deb topildi (2025)</p></div>
+    <div class="stat hl a shine" style="--d:.65"><div class="n" data-to="8085">8 085</div><p>kishi 2025-yilda sud zalidan ozod qilindi</p></div>
+  </div>
+  <p class="say" data-step="1">Har bir xatoning ortida haqiqiy odam turadi.</p>
+  <p class="src">Manbalar: <a href="https://qalampir.uz/news/2025-yilda-k-ariyb-422-nafar-shakhs-ok-landi-video-131353">qalampir.uz</a>, <a href="https://anhor.uz/uzl/news/2025-yil-sud/">anhor.uz</a>, <a href="https://sud.uz/news-2026-07-08-1/">sud.uz</a></p>
+</section>
+
+<!-- 3. Bizni ruhlantirgan ish -->
+<section class="slide dark" data-note="Bizni aynan shu ish ruhlantirdi. Bojxona inspektori 2014-yilda 10 yil 6 oyga hukm qilindi va jazoni o'tadi. 12 yildan keyin, 2026-yil yanvarida Oliy sud uni oqladi. Davlat unga 941 million so'mdan ko'proq to'ladi. Ayblov isbotlanmadi, lekin odam yillarini yo'qotdi. Biz shuni ko'rib, tergovchi har bir qadamni qonun bo'yicha to'g'ri qilishni avval virtual mashq qilsin deb E-Poligonni yaratishga qaror qildik.">
+  <p class="k a" style="--d:.05">Bizni ruhlantirgan ish · sud.uz</p>
+  <h2 class="a" style="--d:.15">Bitta nohaq ishning narxi: <span class="acc">12 yil</span></h2>
+  <div class="tl a" style="--d:.35">
+    <div class="tr"><div class="d">2014</div><p>Bojxona inspektori 10 yil 6 oyga ozodlikdan mahrum qilindi</p></div>
+    <div class="tr"><div class="d">2016</div><p>Apellyatsiya hukmni o'zgartirmadi</p></div>
+    <div class="tr"><div class="d">2017</div><p>Jazoni o'tab chiqdi</p></div>
+    <div class="tr"><div class="d">Yanvar 2026</div><p>Oliy sud hukmni bekor qildi va oqladi</p></div>
+    <div class="tr"><div class="d">2026</div><p>941,7 mln so'm zarar undirildi, ishga tiklandi</p></div>
+  </div>
+  <p class="say" data-step="1">Shu ishni ko'rib, biz E-Poligonni yaratishga qaror qildik.</p>
+</section>
+
+<!-- 3. Nega -->
+<section class="slide light" data-note="Nega shunday bo'ladi? Uchuvchi avval trenajyorda uchadi. Jarroh avval mulyajda mashq qiladi. Tergovchi esa birinchi ishini to'g'ridan-to'g'ri haqiqiy odamning taqdiri ustida qiladi. Bizda tergovchi uchun trenajyor yo'q edi. E-Poligon shu bo'shliqni to'ldiradi.">
+  <p class="k a" style="--d:.05">Nega shunday bo'ladi?</p>
+  <h2 class="a" style="--d:.15">Uchuvchida trenajyor bor. <span class="acc">Tergovchida yo'q.</span></h2>
+  <div class="trio">
+    <div class="tc a" style="--d:.35"><div class="ic">✈️</div><h3>Uchuvchi</h3><p>Avval trenajyorda uchadi, keyin yo'lovchi bilan</p></div>
+    <div class="tc a" style="--d:.5"><div class="ic">🩺</div><h3>Jarroh</h3><p>Avval mulyajda mashq qiladi, keyin bemorda</p></div>
+    <div class="tcw a" style="--d:.7"><div class="tc bad"><div class="ic">⚖️</div><h3>Tergovchi</h3><p>Birinchi ishini darhol haqiqiy odamning taqdiri ustida qiladi</p></div><div class="tc good" data-step="1"><div class="ic">✅</div><h3>E-Poligon bilan</h3><p>Avval virtual ishda mashq qiladi, keyin haqiqiy ishga chiqadi</p></div></div>
+  </div>
+  <p class="say" data-step="2" style="font-size:56px">E-Poligon — tergovchi va prokuror uchun <span class="acc">trenajyor</span>.</p>
+</section>
+
+<!-- 4. Muammo -> yechim -->
+<section class="slide dark" data-note="Uchta oddiy misol. Talaba hujjatni noto'g'ri yozsa, haqiqiy hayotda ish suddan qaytadi. Bizda esa dastur nima yetishmayotganini darhol ko'rsatadi. So'roqda bosim qilish odam huquqini buzadi. Bizda talaba virtual gumonlanuvchi bilan gaplashadi, noto'g'ri savolga qizil chiroq yonadi. Dalil qoidaga zid yig'ilsa, ish sudda yiqiladi. Bizda talaba har bir qarorining sudda qanday oqibatga olib kelishini darhol ko'radi.">
+  <p class="k a" style="--d:.05">Qanday yordam beradi</p>
+  <h2 class="a" style="--d:.15">Muammo → <span class="acc">yechim</span></h2>
+  <div class="ps">
+    <div class="psr a" style="--d:.35"><div class="pp"><div class="m">Muammo</div><div class="t">Hujjat noto'g'ri yoziladi, ish suddan qaytadi</div></div><div class="arrow" data-step="1">→</div><div class="ss" data-step="1"><div class="m">Yechim</div><div class="t">Dastur nima yetishmayotganini <b>darhol ko'rsatadi</b></div></div></div>
+    <div class="psr a" style="--d:.6"><div class="pp"><div class="m">Muammo</div><div class="t">So'roqda bosim qilinadi, odam huquqi buziladi</div></div><div class="arrow" data-step="2">→</div><div class="ss" data-step="2"><div class="m">Yechim</div><div class="t">Virtual so'roq: noto'g'ri savolga <b>qizil chiroq</b> yonadi</div></div></div>
+    <div class="psr a" style="--d:.85"><div class="pp"><div class="m">Muammo</div><div class="t">Dalil qoidaga zid yig\'iladi, ish sudda yiqiladi</div></div><div class="arrow" data-step="3">→</div><div class="ss" data-step="3"><div class="m">Yechim</div><div class="t">Har qarorning sudda <b>oqibatini darhol ko\'radi</b></div></div></div>
+  </div>
+</section>
+
+<!-- 5. Ikki rol -->
+<section class="slide light" data-note="Talaba tizimga o'z roli bilan kiradi. Prokuror yordamchisi bo'lsa, faqat o'z ishini ko'radi: korxona yoki idorada qonun bajarilayotganini tekshiradi, buzilish topsa, hujjat yozadi. Tergovchi bo'lsa, ish kelib tushganidan sudga yuborgunigacha hammasini o'zi qiladi. Ikkalasida ham ish boshidan oxirigacha talabaning qo'lida.">
+  <p class="k a" style="--d:.05">G'oya</p>
+  <h2 class="a" style="--d:.15">Ishni boshidan oxirigacha <span class="acc">talabaning o'zi</span> yuritadi</h2>
+  <div class="roles">
+    <div class="role p a" style="--d:.35">
+      <div class="who2">🔒 Prokuror yordamchisi</div>
+      <div class="steps">
+        <div class="st"><i>1</i><p><b>Topshiriq oladi</b>: shikoyat yoki reja bo'yicha</p></div>
+        <div class="st"><i>2</i><p><b>Tekshiradi</b>: qonun bajarilyaptimi</p></div>
+        <div class="st"><i>3</i><p><b>Hujjat yozadi</b>: buzilishni to'xtatish uchun</p></div>
+        <div class="st"><i>4</i><p><b>Jinoyat bo'lsa</b>, ish qo'zg'atadi</p></div>
+      </div>
+      <div class="shot" style="height:250px"><img src="img/kp_c.jpg" alt="Prokuror yordamchisi kabineti"></div>
+    </div>
+    <div class="role t a" style="--d:.6">
+      <div class="who2">🔒 Tergovchi</div>
+      <div class="steps">
+        <div class="st"><i>1</i><p><b>Ish keladi</b>: jinoyat haqida xabar</p></div>
+        <div class="st"><i>2</i><p><b>Dalil yig'adi</b>: hodisa joyi, ko'zdan kechirish</p></div>
+        <div class="st"><i>3</i><p><b>So'roq qiladi</b>: guvoh, gumonlanuvchi</p></div>
+        <div class="st"><i>4</i><p><b>Sudga yuboradi</b>: yakuniy hujjat bilan</p></div>
+      </div>
+      <div class="shot" style="height:250px"><img src="img/ki_c.jpg" alt="Tergovchi kabineti"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Jonli platforma -->
+<section class="slide dark" id="live" data-note="Endi platformaning o'zini ko'rsataman. Har bir kartani bosganimda platformaning shu bo'limi ochiladi. Amaliyot bo'limida talaba hujjatni o'zi yozadi. Tergov jarayonida virtual so'roq bor. 3D bo'limda hodisa joyini aylanib chiqamiz. O'qituvchi panelida esa guruhning xatolari ko'rinadi. Ko'rsatib bo'lgach, Esc bilan taqdimotga qaytaman.">
+  <p class="k a" style="--d:.05">Platforma</p>
+  <h2 class="a" style="--d:.15">Endi <span class="acc">jonli</span> ko'rsatamiz</h2>
+  <div class="launch">
+    <a class="lc lc-main a" style="--d:.25" data-view="pora" href="pora.html"><span class="li">⚖️</span><b>Xato narxi: pora ishi</b><span>Har bir qarorning sudda oqibati. Asosiy mashq</span></a>
+    <a class="lc a" style="--d:.3" data-view="practice" href="https://tergovlabai.netlify.app/" target="_blank" rel="noopener"><span class="li">📝</span><b>Hujjat yozish</b><span>Prokuror yordamchisi va tergovchi kabineti</span></a>
+    <a class="lc a" style="--d:.4" data-view="investigation" href="https://tergovlabai.netlify.app/" target="_blank" rel="noopener"><span class="li">🎙️</span><b>Virtual so'roq</b><span>Noto'g'ri savolga qizil chiroq</span></a>
+    
+    <a class="lc lc-sm a" style="--d:.7" data-view="crime_scene_3d" href="#"><span class="li">🧊</span><b>3D hodisa joyi</b><span>Qo'shimcha modul</span></a>
+    <a class="lc a" style="--d:.6" data-view="analytics" href="https://tergovlabai.netlify.app/" target="_blank" rel="noopener"><span class="li">📊</span><b>O'qituvchi paneli</b><span>Guruh xatolari va yangi vazifa</span></a>
+  </div>
+  <p class="hint a" style="--d:.8">Kartani bosing: platforma shu yerning o'zida ochiladi. Qaytish: Esc yoki «← Taqdimotga qaytish».</p>
+</section>
+
+<!-- 7. Foyda -->
+<section class="slide light" data-note="Kim nima oladi? Talaba ishga kelguncha hujjat yozish, so'roq va dalil yig'ishni mashq qilib bo'ladi. O'qituvchi har bir talabaning xatosini ko'radi va yangi vazifani o'zi qo'shadi. Jamiyat uchun eng muhimi: nohaq ayblovlar va byudjetdan to'lanadigan pul kamayadi. Natijani oddiy tekshiramiz: talaba bir vazifani mashqdan oldin va keyin bajaradi.">
+  <p class="k a" style="--d:.05">Kim nima oladi</p>
+  <h2 class="a" style="--d:.15">Uch tomonga <span class="acc">aniq foyda</span></h2>
+  <div class="ben">
+    <div class="bc a" style="--d:.35"><div class="ic">🎓</div><h3>Talaba</h3><p>Ishga kelguncha hujjat, so'roq va dalil yig'ishni mashq qilib bo'ladi</p></div>
+    <div class="bc a" style="--d:.5"><div class="ic">📊</div><h3>O'qituvchi</h3><p>Har bir talabaning xatosini ko'radi, yangi vazifani o'zi qo'shadi</p></div>
+    <div class="bc k2 a" style="--d:.65"><div class="ic">🤝</div><h3>Jamiyat</h3><p>Nohaq ayblov va byudjetdan to'lanadigan zarar kamayadi</p></div>
+  </div>
+  <p class="k" data-step="1" style="margin-top:10px">Natijani qanday bilamiz</p>
+  <div class="flow3">
+    <div class="f3" data-step="1"><div class="h">1</div><b>Birinchi urinish</b><p>Talaba vazifani mashqsiz bajaradi</p></div>
+    <div class="ar" data-step="2">→</div>
+    <div class="f3" data-step="2"><div class="h">2</div><b>Mashq</b><p>Platformada xatolarini tuzatadi</p></div>
+    <div class="ar" data-step="3">→</div>
+    <div class="f3 end" data-step="3"><div class="h">3</div><b>Qayta urinish</b><p>Xatolar soni farqi — natija</p></div>
+  </div>
+</section>
+
+<!-- 8. Reja va yakun -->
+<section class="slide dark" data-note="Platformaning ishlaydigan nusxasi bor. Xakaton davomida uni yanada rivojlantiramiz: alohida loginlar, prokuror va tergovchi kabinetlari, yangi jinoyat turlari, talabalar bilan sinov. Oxirgi fikrimiz: talaba birinchi bayonnomasini haqiqiy ishda emas, virtual poligonda yozsin. E'tiboringiz uchun rahmat.">
+  <div class="endglow"><img src="img/emblema.png" alt=""></div>
+  <p class="k a" style="--d:.05">Ishlaydigan nusxa bor · xakatonda rivojlantiramiz</p>
+  <div class="plan">
+    <div class="pc a" style="--d:.2"><div class="h">1-qadam</div><h3>Loginlar</h3><p>Har bir rol uchun alohida kirish</p></div>
+    <div class="pc a" style="--d:.3"><div class="h">2-qadam</div><h3>Prokuror kabineti</h3><p>Tekshiruv va hujjatlar</p></div>
+    <div class="pc a" style="--d:.4"><div class="h">3-qadam</div><h3>Tergovchi kabineti</h3><p>Barcha tergov harakatlari</p></div>
+    <div class="pc a" style="--d:.5"><div class="h">4-qadam</div><h3>Yangi ishlar</h3><p>Turli jinoyat turlari</p></div>
+    <div class="pc f a pulse" style="--d:.6"><div class="h">5-qadam</div><h3>Sinov</h3><p>Talabalar bilan, jonli demo</p></div>
+  </div>
+  <h2 class="a" style="--d:.8;font-size:84px;margin-top:20px">Talaba birinchi bayonnomasini haqiqiy ishda emas, <span class="acc">virtual poligonda</span> yozsin.</h2>
+  <div class="team a" style="--d:1.1"><img src="img/emblema.png" alt=""><p><b>E-Poligon jamoasi</b><br>Abdullayev Aziz, guruh sardori · +998 97 668 77 11<br>[A'zolar va mentor ismlari]</p></div>
+</section>
+
+
+
+<!-- Zaxira 2: hujjat -->
+<section class="slide light" data-reserve="1" data-note="Zaxira slayd mutaxassislar uchun. Talaba yozadigan haqiqiy hujjat namunasi. Rasmga bossangiz kattalashadi. Dastur hujjatning har bir qismini tekshiradi.">
+  <p class="k">Zaxira · test emas, haqiqiy hujjat</p>
+  <div class="doc">
+    <img src="img/qaror.jpg" alt="Jinoyat ishini qo'zg'atish haqida qaror namunasi" class="zoomable">
+    <div>
+      <h2 style="margin-bottom:30px">Talaba shu hujjatni <span class="acc">o'zi yozadi</span></h2>
+      <div class="chk">
+        <div><i>1</i><p><b>Kirish</b>: sana, joy, kim yozdi</p></div>
+        <div><i>2</i><p><b>Nima bo'lgan</b>: vaqt, joy, shaxslar</p></div>
+        <div><i>3</i><p><b>Dalillar</b>: ekspertiza, tekshiruv</p></div>
+        <div><i>4</i><p><b>Qonuniy asos</b>: JPK moddalari</p></div>
+        <div><i>5</i><p><b>Qaror</b>: ish qo'zg'atiladi</p></div>
+        <div><i>6</i><p><b>Imzo</b>: lavozim, F.I.Sh.</p></div>
+      </div>
+      <p style="margin-top:28px;color:var(--muted)">Rasmga bosing, kattalashadi.</p>
+    </div>
+  </div>
+</section>
+
+</div>
+<div id="bar"></div><div id="num"></div>
+<div id="notes"><span class="tm" id="tm">00:00</span><div id="nt"></div></div>
+<div id="app"><div class="top"><button class="back" id="appback">← Taqdimotga qaytish</button><button data-v="practice">Hujjat yozish</button><button data-v="investigation">Virtual so'roq</button><button data-v="pora">Xato narxi</button><button data-v="crime_scene_3d">3D joy</button><button data-v="analytics">O'qituvchi paneli</button><span class="hk">Esc — taqdimotga qaytish</span></div><iframe id="appframe" title="E-Poligon platformasi" allow="fullscreen; microphone; autoplay"></iframe></div>
+<div id="zoom"><img alt=""></div>
+<div id="help">← → slayd · F to'liq ekran · N nutq · T taymer · Z zaxira</div>
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var all=[].slice.call(document.querySelectorAll('.slide'));
+  var showReserve=false, i=0;
+  function list(){return all.filter(function(s){return showReserve||!s.dataset.reserve})}
+  function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate(-50%,-50%) scale('+s+')';fitFrame()}
+  function steps(sl){return [].slice.call(sl.querySelectorAll('[data-step]'))}
+  function next(){go(i+1)}
+  function prev(){go(i-1)}
+  function go(n,showAll){var L=list();i=Math.max(0,Math.min(L.length-1,n));
+    all.forEach(function(s){s.classList.remove('on');steps(s).forEach(function(x){x.classList.remove('shown');x.style.transitionDelay=''})});
+    var cur=L[i];void cur.offsetWidth;cur.classList.add('on');
+    // hamma qism birdaniga, lekin ketma-ket animatsiya bilan chiqadi
+    var last=0;[].forEach.call(cur.querySelectorAll('.a'),function(a){var d=parseFloat(a.style.getPropertyValue('--d'))||0;if(d>last)last=d});
+    steps(cur).forEach(function(x){x.style.transitionDelay=(last+0.35+(+x.dataset.step-1)*0.3)+'s';x.classList.add('shown')});
+    document.getElementById('bar').style.width=((i+1)/L.length*100)+'%';
+    document.getElementById('num').textContent=(i+1)+' / '+L.length+(cur.dataset.reserve?' · zaxira':'');
+    document.getElementById('nt').textContent=cur.dataset.note||'';
+    if(cur.id==='live')loadFrame();
+    [].forEach.call(cur.querySelectorAll('[data-to]'),function(el){var to=+el.dataset.to,t0=null;function f(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/1400),v=Math.round(to*(1-Math.pow(1-p,3)));el.textContent=v.toLocaleString('ru-RU').replace(/\u00a0/g,' ');if(p<1)requestAnimationFrame(f)}setTimeout(function(){requestAnimationFrame(f)},400)});
+    try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+  // platforma: shu sahifaning o'zida, oldindan yuklab qo'yilgan oynada ochiladi
+  var links=[].slice.call(document.querySelectorAll('.lc'));
+  var appEl=document.getElementById('app'),appF=document.getElementById('appframe');
+  var origin=location.protocol==='file:'?'http://localhost:3000':location.origin, cur=null, sameOrigin=location.protocol!=='file:';
+  function warm(){if(!appF.src){appF.src=origin+'/?view=practice';cur='practice'}}
+  function navTo(v){
+    if(v==='pora'){if(cur!=='pora'){appF.src=(location.protocol==='file:'?'pora.html':origin+'/taqdimot/pora.html');cur='pora'}return}
+    try{ if(sameOrigin&&appF.contentWindow&&appF.contentWindow.__epoligonNavigate){appF.contentWindow.__epoligonNavigate(v,v==='investigation'?4:undefined);cur=v;return} }catch(e){}
+    if(cur!==v){appF.src=origin+'/?view='+v+(v==='investigation'?'&step=4':'');cur=v}
+  }
+  function openApp(v){warm();navTo(v);appEl.classList.add('show');
+    [].forEach.call(appEl.querySelectorAll('[data-v]'),function(b){b.classList.toggle('sel',b.dataset.v===v)});setTimeout(function(){appF.focus()},350)}
+  function closeApp(){appEl.classList.remove('show');window.focus()}
+  links.forEach(function(a){a.href=a.dataset.view==='pora'?'pora.html':origin+'/?view='+a.dataset.view;a.removeAttribute('target');a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openApp(a.dataset.view)})});
+  [].forEach.call(appEl.querySelectorAll('[data-v]'),function(b){b.addEventListener('click',function(){openApp(b.dataset.v)})});
+  document.getElementById('appback').addEventListener('click',closeApp);
+  setTimeout(warm,1500);
+  addEventListener('message',function(e){if(e.data==='epoligon-close')closeApp()});
+  function loadFrame(){} function fitFrame(){}
+  // keys
+  addEventListener('keydown',function(e){
+    if(appEl.classList.contains('show')){if(e.key==='Escape')closeApp();return}
+    if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();next()}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev()}
+    else if(k==='Home')go(0); else if(k==='End')go(list().length-1);
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(function(){})}
+    else if(k==='n'||k==='N')document.getElementById('notes').classList.toggle('show');
+    else if(k==='t'||k==='T'){t0=Date.now()}
+    else if(k==='z'||k==='Z'){var cur=list()[i];showReserve=!showReserve;var L=list();go(Math.max(0,L.indexOf(cur)),true)}
+    else if(k==='Escape'){document.getElementById('zoom').classList.remove('show');if(document.activeElement&&document.activeElement.tagName==='IFRAME')document.activeElement.blur()}
+  });
+  // click to advance (not on live/frame/buttons)
+  stage.addEventListener('click',function(e){if(e.target.closest('button,a,.frame,.zoomable'))return;var r=innerWidth/2;if(e.clientX>r/3)next();else prev()});
+  // zoom
+  [].forEach.call(document.querySelectorAll('.zoomable'),function(im){im.addEventListener('click',function(){var z=document.getElementById('zoom');z.querySelector('img').src=im.src;z.classList.add('show')})});
+  document.getElementById('zoom').addEventListener('click',function(){this.classList.remove('show')});
+  // timer
+  var t0=Date.now();setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);document.getElementById('tm').textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2)},500);
+  addEventListener('resize',fit);fit();
+  var h=parseInt(location.hash.slice(1),10);go(h>0?h-1:0);
+})();
+</script>
+</body>
+</html>

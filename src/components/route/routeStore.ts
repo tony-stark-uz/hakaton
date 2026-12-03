@@ -1,0 +1,93 @@
+// "Ish yo'li" — kursantning bitta jinoyat ishi (JK 164) bo'yicha yagona marshruti.
+// Holat localStorage'da saqlanadi: sahifa yangilansa ham kursant o'z bosqichida qoladi.
+import { useCallback, useEffect, useState } from 'react';
+
+export type KitId = 'chamadon' | 'video' | 'uv' | 'belgilar' | 'qadoq' | 'himoya' | 'telefon' | 'polietilen';
+export type TeamId = 'tezkor' | 'kriminalist' | 'kinolog' | 'uchastka' | 'sudtibbiyot' | 'yongin' | 'advokat' | 'jurnalist';
+
+export interface RouteViolation {
+  id: string;
+  stage: number;
+  text: string;
+  law: string;
+  /** Jarima (ball) */
+  cost: number;
+}
+
+export interface RouteState {
+  stage: number;
+  maxStage: number;
+  /** 1-bosqich */
+  registered: boolean;
+  priority: string[];
+  team: TeamId[];
+  kit: KitId[];
+  departedAt: number | null;
+  /** O'yin ichidagi daqiqalar: 102 qabul qilingandan beri */
+  minutes: number;
+  violations: RouteViolation[];
+  stage2Done: boolean;
+  /** 2-bosqichda topilgan haqiqiy dalillar soni */
+  stage2Found: number;
+}
+
+const KEY = 'epoligon-route-164-v1';
+
+export const INITIAL_ROUTE: RouteState = {
+  stage: 1,
+  maxStage: 1,
+  registered: false,
+  priority: [],
+  team: [],
+  kit: [],
+  departedAt: null,
+  minutes: 0,
+  violations: [],
+  stage2Done: false,
+  stage2Found: 0,
+};
+
+function load(): RouteState {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...INITIAL_ROUTE, ...JSON.parse(raw) };
+  } catch {
+    /* localStorage yo'q bo'lishi mumkin */
+  }
+  return INITIAL_ROUTE;
+}
+
+export function useRouteStore() {
+  const [route, setRoute] = useState<RouteState>(load);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(route));
+    } catch {
+      /* e'tiborsiz */
+    }
+  }, [route]);
+
+  const patch = useCallback((p: Partial<RouteState> | ((r: RouteState) => Partial<RouteState>)) => {
+    setRoute((r) => ({ ...r, ...(typeof p === 'function' ? p(r) : p) }));
+  }, []);
+
+  const addViolation = useCallback((v: RouteViolation) => {
+    setRoute((r) => (r.violations.some((x) => x.id === v.id) ? r : { ...r, violations: [...r.violations, v] }));
+  }, []);
+
+  const goStage = useCallback((stage: number) => {
+    setRoute((r) => ({ ...r, stage, maxStage: Math.max(r.maxStage, stage) }));
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      /* e'tiborsiz */
+    }
+  }, []);
+
+  const reset = useCallback(() => setRoute(INITIAL_ROUTE), []);
+
+  return { route, patch, addViolation, goStage, reset };
+}
+
+export type RouteStore = ReturnType<typeof useRouteStore>;
