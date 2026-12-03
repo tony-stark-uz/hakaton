@@ -66,12 +66,12 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
 
   const send = () => {
     if (!s3.decision) {
-      addViolation({ id: 's3-decision', stage: 3, cost: 5, text: 'Ekspertiza tergovchining qarorisiz tayinlandi — xulosa dalil sifatida shubha ostida.', law: 'JPK: ekspertiza tayinlash tartibi' });
+      addViolation({ silent: true, id: 's3-decision', stage: 3, cost: 5, text: 'Ekspertiza tergovchining qarorisiz tayinlandi — xulosa dalil sifatida shubha ostida.', law: 'JPK: ekspertiza tayinlash tartibi' });
     }
     rows.filter((r) => r.usable).forEach((r) => {
       const chosen = s3.assigned[r.id] ?? [];
       if (r.distractor) {
-        if (chosen.length) addViolation({ id: `s3-dis-${r.id}`, stage: 3, cost: 2, text: `«${r.title}»: ${DISTRACTOR_NOTE}`, law: 'JPK 81-modda' });
+        if (chosen.length) addViolation({ silent: true, id: `s3-dis-${r.id}`, stage: 3, cost: 2, text: `«${r.title}»: ${DISTRACTOR_NOTE}`, law: 'JPK 81-modda' });
         return;
       }
       const plan = PLANS[r.id];
@@ -88,7 +88,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
       chosen
         .filter((c) => !plan.needed.includes(c) && !(plan.optional ?? []).includes(c))
         .forEach((c) =>
-          addViolation({ id: `s3-extra-${r.id}-${c}`, stage: 3, cost: 2, text: `«${r.title}» uchun ${expName(c).toLowerCase()} ekspertiza mantiqsiz — vaqt behuda ketdi.`, law: 'Tergov samaradorligi' })
+          addViolation({ silent: true, id: `s3-extra-${r.id}-${c}`, stage: 3, cost: 2, text: `«${r.title}» uchun ${expName(c).toLowerCase()} ekspertiza mantiqsiz — vaqt behuda ketdi.`, law: 'Tergov samaradorligi' })
         );
     });
     setS3({ sentAt: Date.now(), done: true });

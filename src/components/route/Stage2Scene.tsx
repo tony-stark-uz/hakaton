@@ -19,6 +19,8 @@ import { PACKAGES, PackageKind, SCENE_CASE, SCENE_ZONES } from './stage2Data';
 import { Mail, Package as PackageIcon, ShoppingBag, WifiOff, type LucideIcon } from 'lucide-react';
 import { RouteStore, SeizedItem, Stage2State } from './routeStore';
 import { ChoiceIcon, IconTone } from './ChoiceIcon';
+import { motion } from 'motion/react';
+import { playSuccess } from './sfx';
 
 const PKG_ICONS: Record<PackageKind, { icon: LucideIcon; tone: IconTone }> = {
   qogoz: { icon: Mail, tone: 'warning' },
@@ -144,6 +146,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
     if (hit.distractor) {
       addViolation({ id: `dis-${hit.id}`, text: `«${hit.title}» ishga aloqasiz predmet sifatida olib qo‘yildi.`, law: 'JPK 81-modda' });
     }
+    if (!hit.distractor) playSuccess();
     const no = seized.length + 1;
     setSeized((s) => [...s, { id: hit.id, zoneId: zone.id, no, photographed: false, sealed: false }]);
     setSelected(hit.id);
@@ -292,19 +295,22 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 {seized.filter((s) => s.zoneId === zone.id).map((s) => {
                   const e = evById(s.id);
                   return (
-                    <button
+                    <motion.button
                       key={s.id}
+                      initial={{ y: -40, scale: 0, opacity: 0 }}
+                      animate={{ y: 0, scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 16 }}
                       type="button"
                       onPointerUp={(ev) => ev.stopPropagation()}
                       onPointerDown={(ev) => ev.stopPropagation()}
                       onClick={() => setSelected(s.id)}
-                      className={`absolute -translate-x-1/2 -translate-y-full flex flex-col items-center cursor-pointer ${selected === s.id ? 'scale-110' : ''}`}
+                      className={`absolute -translate-x-1/2 -translate-y-full origin-bottom flex flex-col items-center cursor-pointer ${selected === s.id ? 'z-10' : ''}`}
                       style={{ left: `${e.x}%`, top: `${e.y}%` }}
                       aria-label={`${s.no}-dalil: ${e.title}`}
                     >
                       <span className="px-1.5 py-0.5 rounded-t-md bg-amber-400 text-[#1F1300] text-xs font-black font-mono shadow-lg">{s.no}</span>
                       <span className="w-0 h-0 border-x-[7px] border-x-transparent border-t-[7px] border-t-amber-500" />
-                    </button>
+                    </motion.button>
                   );
                 })}
                 {ping && (

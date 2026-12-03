@@ -1,6 +1,9 @@
 // "Ish yo'li" — kursant-tergovchining 102 xabaridan sud hukmigacha bo'lgan yagona marshruti (JK 164 bo'yicha ish).
-import React, { useState } from 'react';
-import { ArrowRight, Lock, RotateCcw, ShieldAlert, Timer } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { ArrowRight, Lock, RotateCcw, Timer, Volume2, VolumeX } from 'lucide-react';
+import { AnimatedScore, StageErrors, StageTransition, ViolationToaster } from './RouteFx';
+import { isMuted, setMuted } from './sfx';
 import { useRouteStore } from './routeStore';
 import { Stage1Call } from './Stage1Call';
 import { Stage2Scene } from './Stage2Scene';
@@ -24,12 +27,33 @@ export const RouteView: React.FC = () => {
   const store = useRouteStore();
   const { route, goStage, reset } = store;
   const [confirmReset, setConfirmReset] = useState(false);
+  const [muted, setMutedState] = useState(isMuted);
+  // Bosqich oshganda — o'tish ekrani
+  const prevStage = useRef(route.stage);
+  const [transition, setTransition] = useState<number | null>(null);
+  useEffect(() => {
+    if (route.stage > prevStage.current) setTransition(route.stage);
+    prevStage.current = route.stage;
+  }, [route.stage]);
+  const endTransition = useCallback(() => setTransition(null), []);
   const penalty = route.violations.reduce((s, v) => s + v.cost, 0);
   const score = Math.max(0, 100 - penalty);
   const current = ROUTE_STAGES.find((s) => s.n === route.stage)!;
 
+  const tr = transition ? ROUTE_STAGES.find((x) => x.n === transition) : null;
+
   return (
+    <MotionConfig reducedMotion="user">
     <div className="space-y-5">
+      <ViolationToaster violations={route.violations} />
+      <StageTransition
+        show={Boolean(tr)}
+        n={tr?.n ?? 0}
+        title={tr?.title ?? ''}
+        note={tr?.n === 2 ? `Tergov-tezkor guruh yo‘lda · 102 dan +${route.minutes} daqiqa` : undefined}
+        drive={tr?.n === 2}
+        onDone={endTransition}
+      />
       {/* Sarlavha va shkala */}
       <section className="rounded-[28px] bg-ds-surface p-5 space-y-4 ds-rise">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
@@ -40,9 +64,19 @@ export const RouteView: React.FC = () => {
             </h1>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ds-bg border border-ds-border text-ds-fg font-mono">
-              <ShieldAlert className="w-3.5 h-3.5 text-ds-warning" /> Ball: {score}
-            </span>
+            <AnimatedScore value={score} />
+            <button
+              type="button"
+              onClick={() => {
+                setMuted(!muted);
+                setMutedState(!muted);
+              }}
+              aria-label={muted ? 'Ovozni yoqish' : 'Ovozni o‘chirish'}
+              title={muted ? 'Ovozni yoqish' : 'Ovozni o‘chirish'}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-ds-border text-ds-muted hover:text-ds-fg cursor-pointer"
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
             {route.departedAt && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ds-bg border border-ds-border text-ds-fg font-mono">
                 <Timer className="w-3.5 h-3.5 text-ds-accent" /> 102 dan +{route.minutes} daq
@@ -87,23 +121,34 @@ export const RouteView: React.FC = () => {
         </ol>
       </section>
 
-      {route.stage === 1 && <Stage1Call store={store} />}
-      {route.stage === 2 && <Stage2Scene store={store} />}
-      {route.stage === 3 && <Stage3Experts store={store} />}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={route.stage}
+          initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'none' }}
+          exit={{ opacity: 0, y: -16, filter: 'blur(6px)' }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="space-y-5"
+        >
+          {route.stage === 1 && <Stage1Call store={store} />}
+          {route.stage === 2 && <Stage2Scene store={store} />}
+          {route.stage === 3 && <Stage3Experts store={store} />}
+          {/* 2-bosqich xatolari voqea joyining o'ng panelida ko'rsatiladi */}
+          <StageErrors
+            violations={route.stage === 2 ? [] : route.violations.filter((v) => v.stage === route.stage)}
+            title={`${route.stage}-bosqichdagi protsessual xatolar`}
+          />
+        </motion.div>
+      </AnimatePresence>
 
-      {/* 1-bosqich xatolari voqea joyida ham ko'rinadi */}
       {route.stage === 2 && route.violations.some((v) => v.stage === 1) && (
         <details className="rounded-[28px] bg-ds-surface p-4">
           <summary className="cursor-pointer text-sm font-semibold text-ds-fg">
             1-bosqichdagi xatolar ({route.violations.filter((v) => v.stage === 1).length}) — ular voqea joyidagi imkoniyatlaringizga ta’sir qildi
           </summary>
-          <ul className="mt-3 space-y-1.5">
-            {route.violations.filter((v) => v.stage === 1).map((v) => (
-              <li key={v.id} className="text-[13px] text-ds-fg/90">
-                {v.text} <span className="font-mono text-[11px] text-ds-danger">{v.law} · −{v.cost}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-3">
+            <StageErrors violations={route.violations.filter((v) => v.stage === 1)} title="1-bosqich xatolari" />
+          </div>
         </details>
       )}
 
@@ -136,5 +181,6 @@ export const RouteView: React.FC = () => {
         </div>
       )}
     </div>
+    </MotionConfig>
   );
 };

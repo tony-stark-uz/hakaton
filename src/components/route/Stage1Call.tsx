@@ -1,5 +1,7 @@
 // 1-bosqich: 102 xabarini qabul qilish va tergov-tezkor guruh bilan voqea joyiga chiqish.
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Car, CheckCircle2, ClipboardCheck, Headphones, ListOrdered, Phone, Siren, Users, Wrench } from 'lucide-react';
 import {
   Ambulance,
@@ -80,6 +82,26 @@ const Block: React.FC<{
   </section>
 );
 
+const ScoreCount: React.FC<{ from: number; to: number }> = ({ from, to }) => {
+  const [v, setV] = useState(from);
+  React.useEffect(() => {
+    if (from === to) return;
+    let cur = from;
+    const t = setInterval(() => {
+      cur -= 1;
+      setV(cur);
+      if (cur <= to) clearInterval(t);
+    }, Math.max(25, 900 / Math.max(1, from - to)));
+    return () => clearInterval(t);
+  }, [from, to]);
+  return (
+    <div className="text-right">
+      <div className={`text-5xl font-black tabular-nums ${to < from ? 'text-ds-danger' : 'text-ds-success'}`}>{v}</div>
+      <div className="text-xs text-ds-muted">ball{to < from ? ` · −${from - to}` : ''}</div>
+    </div>
+  );
+};
+
 export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
   const { route, patch, addViolation, goStage } = store;
 
@@ -118,26 +140,46 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
     return { teamMissing, teamExtra, kitMissing, kitExtra };
   }, [route.team, route.kit]);
 
+  const [debrief, setDebrief] = useState<null | { before: number; after: number; good: string[] }>(null);
+
   const depart = () => {
+    const before = Math.max(0, 100 - route.violations.reduce((sum, v) => sum + v.cost, 0));
+    const add: Parameters<typeof addViolation>[0][] = [];
     if (!route.registered) {
-      addViolation({ id: 's1-reg', stage: 1, cost: 10, text: '102 xabari ro‘yxatga olinmasdan guruh yo‘lga chiqdi — xabar hujjatlashtirilmagan.', law: 'JPK 322-modda' });
+      add.push({ id: 's1-reg', stage: 1, cost: 10, text: '102 xabari ro‘yxatga olinmasdan guruh yo‘lga chiqdi — xabar hujjatlashtirilmagan.', law: 'JPK 322-modda' });
     }
     review.teamMissing.forEach((t) =>
-      addViolation({ id: `s1-team-${t.id}`, stage: 1, cost: 5, text: `Guruhda yo‘q: ${t.title}. ${t.why}`, law: 'JPK 135–141' })
+      add.push({ id: `s1-team-${t.id}`, stage: 1, cost: 5, text: `Guruhda yo‘q: ${t.title}. ${t.why}`, law: 'JPK 135–141' })
     );
     review.teamExtra.forEach((t) =>
-      addViolation({ id: `s1-extra-${t.id}`, stage: 1, cost: 3, text: `Guruhga ortiqcha qo‘shildi: ${t.title}. ${t.why}`, law: 'JPK 135–141' })
+      add.push({ id: `s1-extra-${t.id}`, stage: 1, cost: 3, text: `Guruhga ortiqcha qo‘shildi: ${t.title}. ${t.why}`, law: 'JPK 135–141' })
     );
     review.kitMissing.forEach((k) =>
-      addViolation({ id: `s1-kitm-${k.id}`, stage: 1, cost: 3, text: `Olinmadi: ${k.title}. ${k.why}`, law: 'JPK 135–141' })
+      add.push({ id: `s1-kitm-${k.id}`, stage: 1, cost: 3, text: `Olinmadi: ${k.title}. ${k.why}`, law: 'JPK 135–141' })
     );
     review.kitExtra.forEach((k) =>
-      addViolation({ id: `s1-kitx-${k.id}`, stage: 1, cost: 3, text: `${k.title}: ${k.why}`, law: 'JPK 135–141' })
+      add.push({ id: `s1-kitx-${k.id}`, stage: 1, cost: 3, text: `${k.title}: ${k.why}`, law: 'JPK 135–141' })
     );
-    const mistakes = review.teamMissing.length + review.teamExtra.length + review.kitExtra.length + review.kitMissing.length + (route.registered ? 0 : 1);
+    const fresh = add.filter((v) => !route.violations.some((x) => x.id === v.id));
+    fresh.forEach((v) => addViolation({ ...v, silent: true }));
+    const after = Math.max(0, before - fresh.reduce((sum, v) => sum + v.cost, 0));
+    const good = [
+      route.registered && 'Xabar ro‘yxatga olindi',
+      route.priority[0] === 'tezyordam' && 'Birinchi — tez tibbiy yordam',
+      ...TEAM.filter((t) => t.needed && route.team.includes(t.id)).map((t) => `Guruhda: ${t.title}`),
+      ...KIT.filter((k) => k.needed && route.kit.includes(k.id)).map((k) => `Olindi: ${k.title}`),
+    ].filter(Boolean) as string[];
+    setDebrief({ before, after, good });
+  };
+
+  const goToScene = () => {
+    const mistakes = route.violations.filter((v) => v.stage === 1).length;
     patch({ departedAt: Date.now(), minutes: 2 + 6 + 14 + mistakes * 3 });
+    setDebrief(null);
     goStage(2);
   };
+
+  const stage1Errors = route.violations.filter((v) => v.stage === 1);
 
   return (
     <div className="space-y-4">
@@ -289,6 +331,85 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
           <Car className="w-4 h-4" /> Voqea joyiga chiqish <ArrowRight className="w-4 h-4" />
         </button>
       </section>
+      {createPortal(
+      <AnimatePresence>
+        {debrief && (
+          <motion.div
+            className="fixed inset-0 z-[75] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="1-bosqich yakuni"
+          >
+            <motion.div
+              className="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-[28px] bg-ds-surface border border-ds-border p-6 sm:p-8"
+              initial={{ y: 40, scale: 0.94, opacity: 0 }}
+              animate={{ y: 0, scale: 1, opacity: 1 }}
+              exit={{ y: 20, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 22 }}
+            >
+              <div className="text-xs font-mono tracking-widest text-ds-accent">1-BOSQICH YAKUNI</div>
+              <div className="flex items-end justify-between gap-4 mt-1">
+                <h2 className="text-2xl font-extrabold text-ds-fg">Guruh yo‘lga tayyor</h2>
+                <ScoreCount from={debrief.before} to={debrief.after} />
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4 mt-6">
+                <div>
+                  <div className="text-sm font-semibold text-ds-success mb-2">To‘g‘ri qilindi ({debrief.good.length})</div>
+                  <ul className="space-y-1.5">
+                    {debrief.good.map((g, i) => (
+                      <motion.li
+                        key={g}
+                        initial={{ opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.25 + i * 0.07 }}
+                        className="flex items-start gap-2 text-sm text-ds-fg"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-ds-success shrink-0 mt-0.5" /> {g}
+                      </motion.li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-ds-danger mb-2">Xatolar ({stage1Errors.length})</div>
+                  {stage1Errors.length === 0 && (
+                    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4 }} className="text-sm text-ds-success">
+                      Xato yo‘q — a’lo!
+                    </motion.div>
+                  )}
+                  <ul className="space-y-2">
+                    {stage1Errors.map((v, i) => (
+                      <motion.li
+                        key={v.id}
+                        initial={{ opacity: 0, x: 16, scale: 0.97 }}
+                        animate={{ opacity: 1, x: [16, -4, 0], scale: 1 }}
+                        transition={{ delay: 0.5 + i * 0.12, duration: 0.45 }}
+                        className="flex gap-2 rounded-xl border border-ds-danger/30 bg-ds-danger/10 p-2.5"
+                      >
+                        <span className="shrink-0 text-[11px] font-mono font-bold text-white bg-ds-danger rounded-md px-1.5 py-0.5 self-start">−{v.cost}</span>
+                        <span className="text-[13px] text-ds-fg leading-snug">{v.text}</span>
+                      </motion.li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={goToScene}
+                className="mt-7 w-full inline-flex items-center justify-center gap-2 py-4 rounded-2xl bg-ds-primary hover:bg-ds-primary-hover text-white font-bold cursor-pointer"
+              >
+                <Car className="w-5 h-5" /> Voqea joyiga jo‘nash <ArrowRight className="w-4 h-4" />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>,
+      document.body
+      )}
     </div>
   );
 };

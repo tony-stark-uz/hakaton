@@ -42,6 +42,8 @@ export interface RouteViolation {
   law: string;
   /** Jarima (ball) */
   cost: number;
+  /** true — yakuniy oynada ko'rsatiladi, toast chiqmaydi */
+  silent?: boolean;
 }
 
 export interface RouteState {
