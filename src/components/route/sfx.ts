@@ -2,15 +2,22 @@
 const KEY = 'epoligon-sfx-muted';
 let ctx: AudioContext | null = null;
 
+// Har tovushda localStorage o'qilmasin — qiymat bir marta o'qilib, xotirada saqlanadi
+// (vercel-react-best-practices: js-cache-storage)
+let mutedCache: boolean | null = null;
+
 export function isMuted(): boolean {
+  if (mutedCache !== null) return mutedCache;
   try {
-    return localStorage.getItem(KEY) === '1';
+    mutedCache = localStorage.getItem(KEY) === '1';
   } catch {
-    return false;
+    mutedCache = false;
   }
+  return mutedCache;
 }
 
 export function setMuted(m: boolean) {
+  mutedCache = m;
   try {
     localStorage.setItem(KEY, m ? '1' : '0');
   } catch {
@@ -126,4 +133,10 @@ export function playPickup() {
 /** Yangi xabar (chat) */
 export function playBlip() {
   tone(1046, 0, 0.07, 'sine', 0.025);
+}
+
+/** Fotoapparat zatvori (umumiy surat) */
+export function playShutter() {
+  tone(2400, 0, 0.025, 'square', 0.03);
+  tone(1200, 0.05, 0.04, 'square', 0.025);
 }

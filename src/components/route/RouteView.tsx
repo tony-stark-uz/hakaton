@@ -184,7 +184,7 @@ export const RouteView: React.FC = () => {
       )}
 
       {confirmReset && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overscroll-contain" role="dialog" aria-modal="true" aria-label="Jinoyat tanlash ekraniga qaytish">
           <div className="w-full max-w-sm rounded-[28px] bg-ds-surface p-5 space-y-4">
             <div className="font-bold text-ds-fg">Jinoyat tanlash ekraniga qaytasizmi?</div>
             <p className="text-sm text-ds-muted">Shu jinoyat bo‘yicha barcha tanlovlar, topilgan dalillar va xatolar o‘chiriladi. Keyin istalgan jinoyatni qaytadan ko‘rib chiqishingiz mumkin.</p>

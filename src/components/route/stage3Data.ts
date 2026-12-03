@@ -49,6 +49,15 @@ export const PLANS: Record<string, ExpertPlan> = {
     },
     clue: { kompyuter: 'Sherik ehtimoli: “Javlon”, voqeadan keyin qo‘ng‘iroq' },
   },
+  deraza: {
+    needed: ['trasologik'],
+    optional: ['daktilo'],
+    result: {
+      trasologik: 'Romda kengligi 8 mm yassi asbob (montirovka yoki katta otvertka) izi. Deraza tashqaridan, hovli tomondan qisib ochilgan.',
+      daktilo: 'Barmoq izi yo‘q — mato qo‘lqop izlari.',
+    },
+    clue: { trasologik: 'Asbob: 8 mm yassi montirovka' },
+  },
   zargarlik: {
     needed: ['daktilo'],
     result: { daktilo: 'Barmoq izi yo‘q — mato qo‘lqop izlari. Bosqinchi bir qismida qo‘lqopda ishlagan.' },
@@ -80,7 +89,7 @@ export const PLANS: Record<string, ExpertPlan> = {
   kiyim: {
     needed: ['biologik'],
     biologicalSensitive: true,
-    result: { biologik: 'Ko‘ylakda jabrlanuvchining qoni va noma’lum erkakning ter izlari (DNK profili №1).' },
+    result: { biologik: 'Lattada jabrlanuvchining qoni hamda noma’lum erkakning qoni va ter izlari (DNK profili №1).' },
     clue: { biologik: 'DNK profili №1 (erkak)' },
   },
   qolqop: {

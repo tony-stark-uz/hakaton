@@ -3,19 +3,32 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { Layout } from './components/Layout';
 import { DashboardView } from './components/DashboardView';
-import { InvestigationWorkspace } from './components/InvestigationWorkspace';
-import { LeaderboardView } from './components/LeaderboardView';
-import { InstructorAnalyticsView } from './components/InstructorAnalyticsView';
-import { PresentationTabletView } from './components/PresentationTabletView';
-import { ThreeDSceneViewer } from './components/ThreeDSceneViewer';
-import { PracticeView } from './components/practice/PracticeView';
-import { RouteView } from './components/route/RouteView';
 import { AuthScreen } from './components/auth/AuthScreen';
-import { ProfileView } from './components/auth/ProfileView';
 import { displayName, loginDemo, useCurrentUser } from './auth/authStore';
+
+// Og'ir bo'limlar faqat ochilganda yuklanadi (three.js, hujjatlar, taqdimot) —
+// kirish sahifasi va bosh sahifa tezroq ochiladi. (vercel-react-best-practices: bundle-dynamic-imports)
+const InvestigationWorkspace = lazy(() => import('./components/InvestigationWorkspace').then((m) => ({ default: m.InvestigationWorkspace })));
+const LeaderboardView = lazy(() => import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView })));
+const InstructorAnalyticsView = lazy(() => import('./components/InstructorAnalyticsView').then((m) => ({ default: m.InstructorAnalyticsView })));
+const PresentationTabletView = lazy(() => import('./components/PresentationTabletView').then((m) => ({ default: m.PresentationTabletView })));
+const ThreeDSceneViewer = lazy(() => import('./components/ThreeDSceneViewer').then((m) => ({ default: m.ThreeDSceneViewer })));
+const PracticeView = lazy(() => import('./components/practice/PracticeView').then((m) => ({ default: m.PracticeView })));
+const RouteView = lazy(() => import('./components/route/RouteView').then((m) => ({ default: m.RouteView })));
+const ProfileView = lazy(() => import('./components/auth/ProfileView').then((m) => ({ default: m.ProfileView })));
+
+const ViewFallback: React.FC = () => (
+  <div className="min-h-[50vh] flex items-center justify-center gap-2 text-sm text-ds-muted" role="status" aria-live="polite">
+    <Loader2 className="w-4 h-4 animate-spin" /> Yuklanmoqda…
+  </div>
+);
+
+const VIEWS: SimulationState['activeView'][] = ['dashboard', 'route', 'profile', 'practice', 'investigation', 'crime_scene_3d', 'leaderboard', 'presentation', 'analytics'];
 import {
   computeMetrics,
   formatSimTime,
@@ -64,7 +77,7 @@ export default function App() {
     const linkedView = (() => {
       try {
         const v = new URLSearchParams(window.location.search).get('view');
-        const allowed = ['dashboard', 'route', 'profile', 'practice', 'investigation', 'crime_scene_3d', 'leaderboard', 'presentation', 'analytics'];
+        const allowed: string[] = VIEWS;
         return v && allowed.includes(v) ? (v as SimulationState['activeView']) : null;
       } catch {
         return null;
@@ -106,13 +119,38 @@ export default function App() {
 
   const metrics = computeMetrics(state);
 
-  // Kursant hisobi: ismi va guruhi butun ilovaga uzatiladi
+  // Kursant hisobi: ismi va guruhi render paytida hisoblanadi — effekt orqali sinxronlash shart emas
+  // (vercel-react-best-practices: rerender-derived-state-no-effect)
   const user = useCurrentUser();
+  const view = useMemo<SimulationState>(
+    () => (user ? { ...state, studentName: displayName(user), studentGroup: user.group } : state),
+    [state, user]
+  );
+  const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
-    if (!user) return;
-    const name = displayName(user);
-    setState((prev) => (prev.studentName === name && prev.studentGroup === user.group ? prev : { ...prev, studentName: name, studentGroup: user.group }));
-  }, [user, state.studentName]);
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 2800);
+    return () => window.clearTimeout(t);
+  }, [notice]);
+
+  // URL joriy bo'limni aks ettiradi: yangilanganda o'sha joyda qoladi, «Orqaga» tugmasi ishlaydi
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('view') === state.activeView) return;
+    const first = !url.searchParams.has('view');
+    url.searchParams.set('view', state.activeView);
+    if (state.activeView !== 'investigation') url.searchParams.delete('step');
+    // Birinchi ochilishda tarixga ortiqcha yozuv qo'shilmaydi
+    window.history[first ? 'replaceState' : 'pushState']({ view: state.activeView }, '', url);
+  }, [state.activeView]);
+  useEffect(() => {
+    const onPop = () => {
+      const v = new URLSearchParams(window.location.search).get('view');
+      if (v && (VIEWS as string[]).includes(v)) setState((prev) => ({ ...prev, activeView: v as SimulationState['activeView'] }));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   // Taqdimot ichida (iframe) — login so'ralmaydi, demo-hisob bilan kiriladi
   useEffect(() => {
     if (!user && window.parent !== window) void loginDemo();
@@ -880,13 +918,19 @@ export default function App() {
     }));
   };
 
-  if (!user) return <AuthScreen />;
+  if (!user)
+    return (
+      <MotionConfig reducedMotion="user">
+        <AuthScreen />
+      </MotionConfig>
+    );
 
   return (
-    <Layout state={state} user={user} metrics={metrics} onNavigate={handleNavigate} onResetDemo={handleResetDemo}>
+    <MotionConfig reducedMotion="user">
+    <Layout state={view} user={user} metrics={metrics} onNavigate={handleNavigate} onResetDemo={handleResetDemo}>
       {state.activeView === 'dashboard' && (
         <DashboardView
-          state={state}
+          state={view}
           metrics={metrics}
           onStartInvestigation={handleStartInvestigation}
           onNavigate={handleNavigate}
@@ -894,11 +938,19 @@ export default function App() {
         />
       )}
 
+      <Suspense fallback={<ViewFallback />}>
       {state.activeView === 'route' && <RouteView />}
 
       {state.activeView === 'profile' && (
         <ProfileView
+          key={user.id}
           user={user}
+          onSaved={() => {
+            setNotice('Profil saqlandi');
+            handleNavigate('dashboard');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onClose={() => handleNavigate('dashboard')}
           onResetProgress={() => {
             handleResetDemo();
             try {
@@ -912,12 +964,12 @@ export default function App() {
       )}
 
       {state.activeView === 'practice' && (
-        <PracticeView studentName={state.studentName} aiEngine={state.aiEngine} />
+        <PracticeView studentName={view.studentName} aiEngine={state.aiEngine} />
       )}
 
       {state.activeView === 'investigation' && (
         <InvestigationWorkspace
-          state={state}
+          state={view}
           metrics={metrics}
           isSendingInterrogation={isSendingInterrogation}
           isLoadingCourtChallenge={isLoadingCourtChallenge}
@@ -957,13 +1009,13 @@ export default function App() {
           pinnedClues={state.pinnedClueIds}
           onTogglePinClue={handleToggleEvidenceClue}
           chainBroken={state.step1ChoiceId === 'informal_call'}
-          investigatorName={state.studentName}
+          investigatorName={view.studentName}
         />
       )}
 
       {state.activeView === 'leaderboard' && (
         <LeaderboardView
-          state={state}
+          state={view}
           metrics={metrics}
           onJoinDuel={handleJoinDuel}
           onRecordDuelVictory={handleRecordDuelVictory}
@@ -972,7 +1024,7 @@ export default function App() {
 
       {state.activeView === 'presentation' && (
         <PresentationTabletView
-          state={state}
+          state={view}
           onNavigate={handleNavigate}
           onStartInvestigation={handleStartInvestigation}
         />
@@ -980,12 +1032,28 @@ export default function App() {
 
       {state.activeView === 'analytics' && (
         <InstructorAnalyticsView
-          state={state}
+          state={view}
           onAddCustomCase={handleAddCustomCase}
           onActivateCase={handleActivateCase}
         />
       )}
+      </Suspense>
     </Layout>
+    <AnimatePresence>
+      {notice && (
+        <motion.div
+          initial={{ opacity: 0, y: -16, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -16 }}
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-[60] inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-ds-success text-white text-sm font-semibold shadow-2xl"
+          role="status"
+          aria-live="polite"
+        >
+          <CheckCircle2 className="w-4 h-4" /> {notice}
+        </motion.div>
+      )}
+    </AnimatePresence>
+    </MotionConfig>
   );
 }
 

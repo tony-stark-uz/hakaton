@@ -310,7 +310,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                 key={a.id}
                 type="button"
                 onClick={() => clickPriority(a.id)}
-                className={`group text-left rounded-2xl border p-3.5 transition-all cursor-pointer ${pos >= 0 ? 'border-ds-accent/50 bg-ds-accent/10' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
+                className={`group text-left rounded-2xl border p-3.5 transition-[color,background-color,border-color,box-shadow,transform,opacity] cursor-pointer ${pos >= 0 ? 'border-ds-accent/50 bg-ds-accent/10' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
               >
                 <div className="flex items-center gap-3">
                   <ChoiceIcon icon={ACTION_ICONS[a.id].icon} tone={ACTION_ICONS[a.id].tone} active={pos >= 0} />
@@ -345,7 +345,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle('team', t.id)}
-                className={`group relative text-left rounded-2xl border p-3.5 transition-all cursor-pointer flex gap-3 ${on ? 'border-ds-primary bg-ds-primary/15' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
+                className={`group relative text-left rounded-2xl border p-3.5 transition-[color,background-color,border-color,box-shadow,transform,opacity] cursor-pointer flex gap-3 ${on ? 'border-ds-primary bg-ds-primary/15' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
               >
                 <ChoiceIcon icon={TEAM_ICONS[t.id].icon} tone={TEAM_ICONS[t.id].tone} active={on} />
                 <div className="min-w-0 flex-1 pr-4">
@@ -371,7 +371,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle('kit', k.id)}
-                className={`group relative text-left rounded-2xl border p-3.5 transition-all cursor-pointer flex gap-3 ${on ? 'border-ds-primary bg-ds-primary/15' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
+                className={`group relative text-left rounded-2xl border p-3.5 transition-[color,background-color,border-color,box-shadow,transform,opacity] cursor-pointer flex gap-3 ${on ? 'border-ds-primary bg-ds-primary/15' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
               >
                 <ChoiceIcon icon={KIT_ICONS[k.id].icon} tone={KIT_ICONS[k.id].tone} active={on} />
                 <div className="min-w-0 flex-1 pr-4">

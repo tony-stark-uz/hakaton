@@ -186,7 +186,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
                         aria-pressed={on}
                         title={x.what}
                         onClick={() => toggle(r.id, x.id)}
-                        className={`inline-flex items-center gap-1.5 pl-2 pr-3 py-1.5 rounded-full text-[12.5px] font-medium border transition-all cursor-pointer disabled:cursor-default ${on ? 'bg-gradient-to-r from-ds-primary to-[#3B82F6] border-transparent text-white shadow-[0_6px_16px_-8px_rgba(0,194,255,0.8)]' : 'border-ds-border text-ds-fg/85 hover:border-ds-border-strong'}`}
+                        className={`inline-flex items-center gap-1.5 pl-2 pr-3 py-1.5 rounded-full text-[12.5px] font-medium border transition-[color,background-color,border-color,box-shadow,transform,opacity] cursor-pointer disabled:cursor-default ${on ? 'bg-gradient-to-r from-ds-primary to-[#3B82F6] border-transparent text-white shadow-[0_6px_16px_-8px_rgba(0,194,255,0.8)]' : 'border-ds-border text-ds-fg/85 hover:border-ds-border-strong'}`}
                       >
                         <XIcon className={`w-3.5 h-3.5 ${on ? 'text-white' : 'text-ds-accent'}`} strokeWidth={2} />
                         {x.title}

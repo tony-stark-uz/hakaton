@@ -1,6 +1,6 @@
 // Kirish va ro'yxatdan o'tish sahifasi.
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
@@ -152,7 +152,7 @@ export const AuthScreen: React.FC = () => {
             className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-2xl border border-ds-border bg-ds-surface hover:border-ds-accent/60 text-sm font-semibold cursor-pointer disabled:opacity-60"
           >
             {demoBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-ds-accent" />}
-            Demo-hisob bilan kirish
+            {demoBusy ? 'Kirilmoqda…' : 'Demo-hisob bilan kirish'}
           </button>
           <p className="text-[11px] text-ds-muted text-center mt-3 leading-snug">
             Hisoblar faqat shu qurilmadagi brauzerda saqlanadi — bu o‘quv trenajyori.
@@ -184,6 +184,7 @@ const Field: React.FC<{
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
           className="flex items-center gap-1 text-xs text-ds-danger mt-1"
+          aria-live="polite"
         >
           <AlertCircle className="w-3.5 h-3.5" /> {error}
         </motion.span>
@@ -198,17 +199,23 @@ const inputCls = (hasIcon: boolean, error?: string) =>
   }`;
 
 const PasswordInput: React.FC<{
+  name: string;
+  inputRef?: React.Ref<HTMLInputElement>;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   error?: string;
   autoComplete: string;
-}> = ({ value, onChange, placeholder, error, autoComplete }) => {
+}> = ({ name, inputRef, value, onChange, placeholder, error, autoComplete }) => {
   const [show, setShow] = useState(false);
   return (
     <>
       <input
+        ref={inputRef}
+        name={name}
         type={show ? 'text' : 'password'}
+        spellCheck={false}
+        aria-invalid={Boolean(error)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -245,36 +252,42 @@ const LoginForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   const [pw, setPw] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [shake, setShake] = useState(0);
+  // Xatoda forma silkinadi — qayta yaratilmaydi, shuning uchun fokus saqlanadi
+  const controls = useAnimationControls();
+  const shake = () => void controls.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.4 } });
   const [forgot, setForgot] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const pwRef = useRef<HTMLInputElement>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !pw) {
       setError('Email va parolni kiriting.');
-      setShake((s) => s + 1);
+      (email.trim() ? pwRef : emailRef).current?.focus();
+      shake();
       return;
     }
     setBusy(true);
     const r = await login(email, pw);
     if (!r.ok) {
       setBusy(false);
-      setError(r.error);
-      setShake((s) => s + 1);
+      setError(`${r.error} Tekshirib qayta kiriting yoki «Ro‘yxatdan o‘tish» orqali yangi hisob oching.`);
+      shake();
+      pwRef.current?.select();
     }
   };
 
   return (
-    <motion.form onSubmit={submit} key={shake} animate={shake ? { x: [0, -10, 10, -6, 6, 0] } : undefined} transition={{ duration: 0.4 }} className="space-y-4" noValidate>
+    <motion.form onSubmit={submit} animate={controls} className="space-y-4" noValidate>
       <div>
         <h2 className="text-3xl font-black tracking-tight">Xush kelibsiz</h2>
         <p className="text-sm text-ds-muted mt-1">Kursant hisobingizga kiring va tergovni davom ettiring.</p>
       </div>
       <Field label="Email" icon={Mail}>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ism@hmqa.uz" autoComplete="username" className={inputCls(true)} />
+        <input ref={emailRef} type="email" name="email" inputMode="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ism@hmqa.uz…" autoComplete="username" className={inputCls(true)} />
       </Field>
       <Field label="Parol" icon={Lock}>
-        <PasswordInput value={pw} onChange={setPw} placeholder="••••••••" autoComplete="current-password" />
+        <PasswordInput inputRef={pwRef} name="password" value={pw} onChange={setPw} placeholder="Parolingiz…" autoComplete="current-password" />
       </Field>
       <div className="flex justify-end -mt-1">
         <button type="button" onClick={() => setForgot((f) => !f)} className="text-xs text-ds-link hover:underline cursor-pointer">
@@ -332,6 +345,13 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Xato chiqqanda — birinchi xatoli maydonga fokus
+  const focusFirstError = (e: Record<string, string>) => {
+    const first = Object.keys(e).find((k) => e[k]);
+    if (!first) return;
+    window.requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus());
+  };
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => {
     setF((p) => ({ ...p, [k]: v }));
     setErrors((e) => ({ ...e, [k]: '' }));
@@ -344,6 +364,7 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
     if (f.firstName.trim().length < 2) e.firstName = 'Ismni kiriting';
     if (!f.group.trim()) e.group = 'Guruhni kiriting (masalan, HMQA-302)';
     setErrors(e);
+    focusFirstError(e);
     return Object.keys(e).length === 0;
   };
 
@@ -354,22 +375,26 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
       return;
     }
     const e: Record<string, string> = {};
-    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) e.email = 'To‘g‘ri email kiriting';
-    if (f.password.length < 8) e.password = 'Kamida 8 ta belgi';
-    if (f.confirm !== f.password) e.confirm = 'Parollar mos emas';
+    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) e.email = 'Email noto‘g‘ri — masalan: ism@hmqa.uz';
+    if (f.password.length < 8) e.password = 'Kamida 8 ta belgi kiriting — harf va raqam aralashtiring';
+    if (f.confirm !== f.password) e.confirm = 'Parollar mos emas — ikkala maydonga bir xil parol yozing';
     if (!f.agree) e.agree = 'Qoidalarga rozilik bering';
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) {
+      focusFirstError(e);
+      return;
+    }
     setBusy(true);
     const r = await register(f);
     if (!r.ok) {
       setBusy(false);
       setErrors({ [r.field]: r.error });
+      focusFirstError({ [r.field]: r.error });
     }
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form ref={formRef} onSubmit={submit} className="space-y-4" noValidate>
       <div>
         <h2 className="text-3xl font-black tracking-tight">Yangi kursant</h2>
         <p className="text-sm text-ds-muted mt-1">Hisob yarating — natijalaringiz va reytingingiz saqlanadi.</p>
@@ -402,21 +427,21 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
           <motion.div key="s1" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Familiya" error={errors.lastName}>
-                <input value={f.lastName} onChange={(e) => set('lastName', e.target.value)} placeholder="Qodirov" autoComplete="family-name" className={inputCls(false, errors.lastName)} />
+                <input name="lastName" value={f.lastName} onChange={(e) => set('lastName', e.target.value)} placeholder="Qodirov…" aria-invalid={Boolean(errors.lastName)} autoComplete="family-name" className={inputCls(false, errors.lastName)} />
               </Field>
               <Field label="Ism" error={errors.firstName}>
-                <input value={f.firstName} onChange={(e) => set('firstName', e.target.value)} placeholder="Temur" autoComplete="given-name" className={inputCls(false, errors.firstName)} />
+                <input name="firstName" value={f.firstName} onChange={(e) => set('firstName', e.target.value)} placeholder="Temur…" aria-invalid={Boolean(errors.firstName)} autoComplete="given-name" className={inputCls(false, errors.firstName)} />
               </Field>
             </div>
             <Field label="Otasining ismi (ixtiyoriy)">
-              <input value={f.middleName} onChange={(e) => set('middleName', e.target.value)} placeholder="Baxtiyorovich" autoComplete="additional-name" className={inputCls(false)} />
+              <input name="middleName" value={f.middleName} onChange={(e) => set('middleName', e.target.value)} placeholder="Baxtiyorovich…" autoComplete="additional-name" className={inputCls(false)} />
             </Field>
             <div className="grid grid-cols-[1fr_120px] gap-3">
               <Field label="Guruh" icon={Users} error={errors.group}>
-                <input value={f.group} onChange={(e) => set('group', e.target.value)} placeholder="HMQA-302" className={`${inputCls(true, errors.group)} uppercase`} />
+                <input name="group" autoComplete="off" spellCheck={false} aria-invalid={Boolean(errors.group)} value={f.group} onChange={(e) => set('group', e.target.value)} placeholder="HMQA-302…" className={`${inputCls(true, errors.group)} uppercase`} />
               </Field>
               <Field label="Kurs">
-                <select value={f.course} onChange={(e) => set('course', Number(e.target.value))} className={`${inputCls(false)} cursor-pointer`}>
+                <select name="course" value={f.course} onChange={(e) => set('course', Number(e.target.value))} className={`${inputCls(false)} cursor-pointer`}>
                   {[1, 2, 3, 4, 5].map((c) => (
                     <option key={c} value={c}>{c}-kurs</option>
                   ))}
@@ -424,7 +449,7 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
               </Field>
             </div>
             <Field label="Fakultet" icon={GraduationCap}>
-              <select value={f.faculty} onChange={(e) => set('faculty', e.target.value)} className={`${inputCls(true)} cursor-pointer`}>
+              <select name="faculty" value={f.faculty} onChange={(e) => set('faculty', e.target.value)} className={`${inputCls(true)} cursor-pointer`}>
                 {FACULTIES.map((x) => (
                   <option key={x}>{x}</option>
                 ))}
@@ -437,10 +462,10 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
         ) : (
           <motion.div key="s2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-4">
             <Field label="Email" icon={Mail} error={errors.email}>
-              <input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} placeholder="ism@hmqa.uz" autoComplete="email" className={inputCls(true, errors.email)} />
+              <input type="email" name="email" inputMode="email" spellCheck={false} aria-invalid={Boolean(errors.email)} value={f.email} onChange={(e) => set('email', e.target.value)} placeholder="ism@hmqa.uz…" autoComplete="email" className={inputCls(true, errors.email)} />
             </Field>
             <Field label="Parol" icon={Lock} error={errors.password}>
-              <PasswordInput value={f.password} onChange={(v) => set('password', v)} placeholder="Kamida 8 ta belgi" error={errors.password} autoComplete="new-password" />
+              <PasswordInput name="password" value={f.password} onChange={(v) => set('password', v)} placeholder="Kamida 8 ta belgi…" error={errors.password} autoComplete="new-password" />
             </Field>
             {f.password && (
               <div className="-mt-2">
@@ -458,10 +483,10 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
               </div>
             )}
             <Field label="Parolni tasdiqlang" icon={ShieldCheck} error={errors.confirm}>
-              <PasswordInput value={f.confirm} onChange={(v) => set('confirm', v)} placeholder="Parolni qayta kiriting" error={errors.confirm} autoComplete="new-password" />
+              <PasswordInput name="confirm" value={f.confirm} onChange={(v) => set('confirm', v)} placeholder="Parolni qayta kiriting…" error={errors.confirm} autoComplete="new-password" />
             </Field>
             <label className="flex items-start gap-2.5 text-sm text-ds-muted cursor-pointer">
-              <input type="checkbox" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} className="mt-0.5 w-4 h-4 accent-[var(--ds-primary)] cursor-pointer" />
+              <input type="checkbox" name="agree" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} className="mt-0.5 w-4 h-4 accent-[var(--ds-primary)] cursor-pointer" />
               <span>
                 O‘quv trenajyori qoidalariga roziman: barcha ishlar o‘ylab topilgan va faqat ta’lim maqsadida.
                 {errors.agree && <span className="block text-xs text-ds-danger mt-0.5">{errors.agree}</span>}

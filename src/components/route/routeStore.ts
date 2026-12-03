@@ -1,6 +1,7 @@
 // "Ish yo'li" — kursantning bitta jinoyat ishi (JK 164) bo'yicha yagona marshruti.
 // Holat localStorage'da saqlanadi: sahifa yangilansa ham kursant o'z bosqichida qoladi.
 import { useCallback, useEffect, useState } from 'react';
+import { SCENE_ZONES } from './stage2Data';
 
 export type KitId = 'chamadon' | 'video' | 'uv' | 'belgilar' | 'qadoq' | 'himoya' | 'telefon' | 'polietilen';
 export type TeamId = 'tezkor' | 'kriminalist' | 'kinolog' | 'uchastka' | 'sudtibbiyot' | 'yongin' | 'advokat' | 'jurnalist';
@@ -14,6 +15,8 @@ export interface SeizedItem {
   photographed: boolean;
   pkg?: PackageKind;
   sealed: boolean;
+  /** Sxemadagi joyi (sxema koordinatalarida) */
+  plan?: { x: number; y: number };
 }
 
 /** 2-bosqich: voqea joyini ko'zdan kechirish natijalari */
@@ -22,6 +25,8 @@ export interface Stage2State {
   cordon: boolean;
   recAt: number | null;
   seized: SeizedItem[];
+  /** Umumiy (statik) suratga olingan xonalar */
+  overview: string[];
 }
 
 export type ExpertiseId = 'daktilo' | 'biologik' | 'trasologik' | 'sovuqqurol' | 'kompyuter' | 'sudtibbiy' | 'xatshunoslik';
@@ -82,7 +87,7 @@ export const INITIAL_ROUTE: RouteState = {
   violations: [],
   stage2Done: false,
   stage2Found: 0,
-  s2: { visited: ['oshxona'], cordon: false, recAt: null, seized: [] },
+  s2: { visited: [SCENE_ZONES[0].id], cordon: false, recAt: null, seized: [], overview: [] },
   s3: { assigned: {}, decision: false, sentAt: null, done: false },
 };
 
@@ -93,7 +98,13 @@ function load(): RouteState {
       const saved = JSON.parse(raw);
       // Avvalgi versiyada ish tanlanmasdan boshlangan progress — JK 164 deb hisoblaymiz
       const caseId = saved.caseId ?? (saved.registered || saved.maxStage > 1 || saved.priority?.length ? 'jk164' : null);
-      return { ...INITIAL_ROUTE, ...saved, caseId, s2: { ...INITIAL_ROUTE.s2, ...saved.s2 }, s3: { ...INITIAL_ROUTE.s3, ...saved.s3 } };
+      const s2: Stage2State = { ...INITIAL_ROUTE.s2, ...saved.s2 };
+      // Voqea joyi qayta tuzilgan (zonalar/dalillar o'zgargan) bo'lsa — eski 2-bosqich natijalari tozalanadi
+      const zoneOf = new Map(SCENE_ZONES.flatMap((z) => z.evidence.map((e) => [e.id, z.id] as const)));
+      const zoneIds = SCENE_ZONES.map((z) => z.id);
+      const stale = s2.seized.some((i) => zoneOf.get(i.id) !== i.zoneId) || s2.visited.some((v) => !zoneIds.includes(v));
+      const base = { ...INITIAL_ROUTE, ...saved, caseId, s3: { ...INITIAL_ROUTE.s3, ...saved.s3 } };
+      return stale ? { ...base, s2: INITIAL_ROUTE.s2, stage2Done: false, stage2Found: 0 } : { ...base, s2 };
     }
   } catch {
     /* localStorage yo'q bo'lishi mumkin */

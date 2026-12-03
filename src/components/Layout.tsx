@@ -94,6 +94,8 @@ export const Layout: React.FC<LayoutProps> = ({
       /* e'tiborsiz */
     }
     document.documentElement.dataset.theme = theme;
+    // Brauzer paneli rangi sahifa foniga mos
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#090E18' : '#F5F7FA');
   }, [theme]);
   // Profil sahifasidan mavzuni almashtirish
   useEffect(() => {
@@ -105,6 +107,12 @@ export const Layout: React.FC<LayoutProps> = ({
   const handleSelectNav = (view: NavView) => {
     onNavigate(view);
     setMobileNavOpen(false);
+  };
+  // Menyu bandlari — haqiqiy havolalar: Ctrl/Cmd+bosish yoki o'rta tugma yangi tabda ochadi
+  const navClick = (view: NavView) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    handleSelectNav(view);
   };
 
   const activeLabel = state.activeView === 'profile' ? 'Profil' : NAV_ITEMS.find((n) => n.id === state.activeView)?.label ?? 'E-Poligon';
@@ -118,6 +126,12 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div data-theme={theme} className="simple-ui min-h-screen flex text-ds-fg overflow-x-hidden bg-ds-bg">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-ds-primary focus:text-white focus:font-semibold"
+      >
+        Asosiy kontentga o‘tish
+      </a>
       {/* Ikonkali tor menyu (desktop) */}
       <aside className="no-print hidden lg:flex w-[88px] shrink-0 flex-col items-center gap-2 py-5 bg-ds-sidebar border-r border-ds-border sticky top-0 h-screen">
         <button type="button" onClick={() => handleSelectNav('dashboard')} className="mb-4 cursor-pointer" aria-label="Bosh sahifa">
@@ -128,25 +142,25 @@ export const Layout: React.FC<LayoutProps> = ({
             const Icon = item.icon;
             const isActive = state.activeView === item.id;
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => handleSelectNav(item.id)}
+                href={`?view=${item.id}`}
+                onClick={navClick(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group relative w-full flex flex-col items-center gap-1 py-2.5 rounded-2xl transition-all cursor-pointer ${
+                className={`group relative w-full flex flex-col items-center gap-1 py-2.5 rounded-2xl transition-colors cursor-pointer ${
                   isActive ? 'text-ds-fg' : 'text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2'
                 }`}
               >
                 {isActive && <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full bg-ds-accent" />}
                 <span
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-[background-color,box-shadow,color] ${
                     isActive ? 'bg-gradient-to-br from-ds-primary to-[#3B82F6] text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.9)]' : ''
                   }`}
                 >
                   <Icon className="w-5 h-5" />
                 </span>
                 <span className="text-[10.5px] font-medium leading-tight text-center px-1">{item.label}</span>
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -194,6 +208,9 @@ export const Layout: React.FC<LayoutProps> = ({
                 }}
                 placeholder="Bo‘lim yoki bosqichni qidiring…"
                 aria-label="Qidiruv"
+                name="search"
+                autoComplete="off"
+                spellCheck={false}
                 className="w-full h-11 pl-11 pr-4 rounded-full bg-ds-surface border border-ds-border text-sm text-ds-fg placeholder:text-ds-muted focus:outline-none focus:border-ds-accent/60 focus:ring-4 focus:ring-ds-accent/10"
               />
               {results.length > 0 && (
@@ -225,8 +242,8 @@ export const Layout: React.FC<LayoutProps> = ({
                 title={theme === 'dark' ? 'Yorug‘ mavzu' : 'Qorong‘i mavzu'}
                 className="relative w-11 h-11 rounded-full bg-ds-surface border border-ds-border flex items-center justify-center text-ds-fg hover:border-ds-accent/60 transition-colors cursor-pointer overflow-hidden"
               >
-                <Sun className={`absolute w-5 h-5 text-amber-500 transition-all duration-500 ${theme === 'light' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'}`} />
-                <Moon className={`absolute w-5 h-5 text-blue-300 transition-all duration-500 ${theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'}`} />
+                <Sun className={`absolute w-5 h-5 text-amber-500 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-500 ${theme === 'light' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'}`} />
+                <Moon className={`absolute w-5 h-5 text-blue-300 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-500 ${theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'}`} />
               </button>
               <div className="relative">
                 <button
@@ -298,7 +315,7 @@ export const Layout: React.FC<LayoutProps> = ({
         {mobileNavOpen && (
           <div className="fixed inset-0 z-40 lg:hidden flex">
             <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
-            <aside className="relative z-50 w-72 max-w-[85vw] bg-ds-sidebar text-ds-fg flex flex-col h-full border-r border-ds-border">
+            <aside className="relative z-50 w-72 max-w-[85vw] bg-ds-sidebar text-ds-fg flex flex-col h-full border-r border-ds-border overscroll-contain pt-[env(safe-area-inset-top)]" aria-label="Mobil menyu">
               <div className="p-4 flex items-center justify-between">
                 <EPoligonLogo size="sm" />
                 <button type="button" onClick={() => setMobileNavOpen(false)} className="p-2 rounded-xl text-ds-muted hover:bg-ds-surface-2 cursor-pointer" aria-label="Yopish">
@@ -310,15 +327,16 @@ export const Layout: React.FC<LayoutProps> = ({
                   const Icon = item.icon;
                   const isActive = state.activeView === item.id;
                   return (
-                    <button
+                    <a
                       key={item.id}
-                      type="button"
-                      onClick={() => handleSelectNav(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left cursor-pointer ${isActive ? 'bg-ds-primary text-white' : 'text-ds-muted hover:bg-ds-surface-2'}`}
+                      href={`?view=${item.id}`}
+                      onClick={navClick(item.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left cursor-pointer transition-colors ${isActive ? 'bg-ds-primary text-white' : 'text-ds-muted hover:bg-ds-surface-2 hover:text-ds-fg'}`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
                       <span className="text-sm font-medium">{item.label}</span>
-                    </button>
+                    </a>
                   );
                 })}
               </nav>
@@ -338,6 +356,8 @@ export const Layout: React.FC<LayoutProps> = ({
         {/* Asosiy maydon */}
         <div data-theme={theme === 'dark' ? VIEW_THEME[state.activeView] : 'light'} className="flex-1 min-w-0 flex bg-ds-bg text-ds-fg transition-colors duration-300">
           <main
+            id="main-content"
+            tabIndex={-1}
             data-view={state.activeView}
             className={
               state.activeView === 'crime_scene_3d'
@@ -360,9 +380,9 @@ export const Layout: React.FC<LayoutProps> = ({
 
       {/* Reset Demo Confirmation Modal */}
       {confirmResetOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="reset-title">
           <div className="bg-ds-surface border border-ds-border rounded-2xl max-w-md w-full p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-ds-fg">
+            <h3 id="reset-title" className="text-lg font-bold text-ds-fg">
               Simulyatsiyani qayta boshlaysizmi?
             </h3>
             <p className="mt-2 text-sm text-ds-muted leading-relaxed">

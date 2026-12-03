@@ -130,7 +130,7 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
         data-theme="dark"
         className="relative overflow-hidden rounded-[28px] min-h-[320px] flex"
       >
-        <img src="/scene/razboy/mehmonxona.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img src="/scene/razboy/v2/mehmonxona.jpg" alt="" width={1920} height={1280} fetchPriority="high" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(9,14,24,0.96)_0%,rgba(9,14,24,0.85)_45%,rgba(30,58,138,0.45)_100%)]" />
         <motion.div
           className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-ds-accent/25 blur-3xl"

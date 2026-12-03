@@ -25,7 +25,7 @@ export const ChoiceIcon: React.FC<{
   return (
     <span
       aria-hidden="true"
-      className={`relative shrink-0 inline-flex items-center justify-center ring-1 transition-all duration-300 group-hover:scale-105 group-hover:-rotate-3 ${box} ${
+      className={`relative shrink-0 inline-flex items-center justify-center ring-1 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-300 group-hover:scale-105 group-hover:-rotate-3 ${box} ${
         active
           ? 'bg-gradient-to-br from-ds-primary via-[#3B82F6] to-ds-accent text-white ring-white/20 shadow-[0_8px_22px_-8px_rgba(0,194,255,0.75)]'
           : TONES[tone]

@@ -64,7 +64,13 @@ const Lbl: React.FC<{ label: string; children: React.ReactNode; className?: stri
 
 type Toast = { kind: 'ok' | 'err'; text: string } | null;
 
-export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () => void }> = ({ user, onResetProgress }) => {
+export const ProfileView: React.FC<{
+  user: StudentProfile;
+  onResetProgress: () => void;
+  /** Saqlangandan keyin: sozlamalar yopiladi, bosh sahifaga o'tiladi */
+  onSaved: () => void;
+  onClose: () => void;
+}> = ({ user, onResetProgress, onSaved, onClose }) => {
   const { route } = useRouteStore();
   const [toast, setToast] = useState<Toast>(null);
   const show = (t: Toast) => {
@@ -85,17 +91,33 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
     bio: u.bio,
   });
   const [form, setForm] = useState(() => pick(user));
-  useEffect(() => setForm(pick(user)), [user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(form) !== JSON.stringify(pick(user));
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  // Saqlanmagan o'zgarishlar bilan sahifani yopishdan oldin ogohlantirish
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const lastNameRef = useRef<HTMLInputElement>(null);
+  const firstNameRef = useRef<HTMLInputElement>(null);
+  const [nameErr, setNameErr] = useState<{ last?: string; first?: string }>({});
   const save = () => {
-    if (form.lastName.trim().length < 2 || form.firstName.trim().length < 2) {
-      show({ kind: 'err', text: 'Familiya va ism kamida 2 harfdan iborat bo‘lsin.' });
+    const err = {
+      last: form.lastName.trim().length < 2 ? 'Familiyani kiriting — kamida 2 harf' : undefined,
+      first: form.firstName.trim().length < 2 ? 'Ismni kiriting — kamida 2 harf' : undefined,
+    };
+    setNameErr(err);
+    if (err.last || err.first) {
+      // Birinchi xatoli maydonga fokus
+      (err.last ? lastNameRef : firstNameRef).current?.focus();
       return;
     }
     updateProfile({ ...form, lastName: form.lastName.trim(), firstName: form.firstName.trim(), group: form.group.trim().toUpperCase() });
-    show({ kind: 'ok', text: 'Profil saqlandi' });
+    onSaved();
   };
 
   /* --- Avatar --- */
@@ -157,7 +179,16 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
         className="relative overflow-hidden rounded-[28px] p-6 sm:p-8 bg-[radial-gradient(ellipse_at_top_right,#1D4ED8_0%,#111C33_55%,#0B1220_100%)] text-white"
       >
         <motion.div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-ds-accent/25 blur-3xl" animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 6, repeat: Infinity }} />
-        <div className="relative flex flex-col sm:flex-row sm:items-center gap-6">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Sozlamalarni yopish"
+          title="Yopish"
+          className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center cursor-pointer transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        <div className="relative flex flex-col sm:flex-row sm:items-center gap-6 sm:pr-12">
           <div className="relative w-fit">
             <UserAvatar user={user} size="lg" className="ring-4 ring-white/15" />
             <button
@@ -209,22 +240,24 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
           <Card title="Shaxsiy ma’lumotlar" icon={User} delay={0.05}>
             <div className="grid sm:grid-cols-2 gap-4">
               <Lbl label="Familiya">
-                <input value={form.lastName} onChange={(e) => set('lastName', e.target.value)} className={inputCls} autoComplete="family-name" />
+                <input ref={lastNameRef} name="lastName" value={form.lastName} onChange={(e) => set('lastName', e.target.value)} className={inputCls} autoComplete="family-name" aria-invalid={Boolean(nameErr.last)} aria-describedby={nameErr.last ? 'err-last' : undefined} />
+                {nameErr.last && <span id="err-last" className="block text-xs text-ds-danger mt-1" aria-live="polite">{nameErr.last}</span>}
               </Lbl>
               <Lbl label="Ism">
-                <input value={form.firstName} onChange={(e) => set('firstName', e.target.value)} className={inputCls} autoComplete="given-name" />
+                <input ref={firstNameRef} name="firstName" value={form.firstName} onChange={(e) => set('firstName', e.target.value)} className={inputCls} autoComplete="given-name" aria-invalid={Boolean(nameErr.first)} aria-describedby={nameErr.first ? 'err-first' : undefined} />
+                {nameErr.first && <span id="err-first" className="block text-xs text-ds-danger mt-1" aria-live="polite">{nameErr.first}</span>}
               </Lbl>
               <Lbl label="Otasining ismi">
-                <input value={form.middleName} onChange={(e) => set('middleName', e.target.value)} className={inputCls} />
+                <input name="middleName" value={form.middleName} onChange={(e) => set('middleName', e.target.value)} className={inputCls} autoComplete="additional-name" />
               </Lbl>
               <Lbl label="Telefon">
                 <span className="relative block">
                   <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ds-muted" />
-                  <input value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+998 90 123 45 67" className={`${inputCls} pl-10`} autoComplete="tel" />
+                  <input type="tel" inputMode="tel" name="phone" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+998 90 123 45 67…" className={`${inputCls} pl-10`} autoComplete="tel" />
                 </span>
               </Lbl>
               <Lbl label="Email (aloqa uchun)" className="sm:col-span-2">
-                <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className={inputCls} />
+                <input type="email" name="email" value={form.email} onChange={(e) => set('email', e.target.value)} className={inputCls} autoComplete="email" spellCheck={false} />
                 <span className="block text-[11px] text-ds-muted mt-1">Kirish logini o‘zgarmaydi: {user.login}</span>
               </Lbl>
               <Lbl label="O‘zim haqimda" className="sm:col-span-2">
@@ -232,7 +265,9 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
                   value={form.bio}
                   onChange={(e) => set('bio', e.target.value.slice(0, 240))}
                   rows={3}
-                  placeholder="Masalan: kiberjinoyatlar tergoviga qiziqaman"
+                  name="bio"
+                  autoComplete="off"
+                  placeholder="Masalan: kiberjinoyatlar tergoviga qiziqaman…"
                   className={`${inputCls} h-auto py-2.5 resize-none`}
                 />
                 <span className="block text-[11px] text-ds-muted text-right mt-1">{form.bio.length}/240</span>
@@ -243,17 +278,17 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
           <Card title="O‘qish joyi" icon={GraduationCap} delay={0.1}>
             <div className="grid sm:grid-cols-[1fr_140px] gap-4">
               <Lbl label="Guruh">
-                <input value={form.group} onChange={(e) => set('group', e.target.value)} className={`${inputCls} uppercase font-mono`} />
+                <input name="group" value={form.group} onChange={(e) => set('group', e.target.value)} placeholder="HMQA-302…" autoComplete="off" spellCheck={false} className={`${inputCls} uppercase font-mono`} />
               </Lbl>
               <Lbl label="Kurs">
-                <select value={form.course} onChange={(e) => set('course', Number(e.target.value))} className={`${inputCls} cursor-pointer`}>
+                <select name="course" value={form.course} onChange={(e) => set('course', Number(e.target.value))} className={`${inputCls} cursor-pointer`}>
                   {[1, 2, 3, 4, 5].map((c) => (
                     <option key={c} value={c}>{c}-kurs</option>
                   ))}
                 </select>
               </Lbl>
               <Lbl label="Fakultet" className="sm:col-span-2">
-                <select value={form.faculty} onChange={(e) => set('faculty', e.target.value)} className={`${inputCls} cursor-pointer`}>
+                <select name="faculty" value={form.faculty} onChange={(e) => set('faculty', e.target.value)} className={`${inputCls} cursor-pointer`}>
                   {FACULTIES.map((x) => (
                     <option key={x}>{x}</option>
                   ))}
@@ -279,6 +314,7 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
                       setPw((p) => ({ ...p, [k]: e.target.value }));
                       setPwErr('');
                     }}
+                    name={k === 'old' ? 'current-password' : `new-password-${k}`}
                     autoComplete={ac}
                     className={inputCls}
                   />
@@ -408,14 +444,16 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 90, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 pl-5 pr-2 py-2 rounded-2xl bg-ds-surface border border-ds-border shadow-2xl"
+            role="region"
+            aria-label="Saqlanmagan o‘zgarishlar"
+            className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 pl-5 pr-2 py-2 rounded-2xl bg-ds-surface border border-ds-border shadow-2xl"
           >
             <span className="text-sm text-ds-fg">Saqlanmagan o‘zgarishlar bor</span>
             <button type="button" onClick={() => setForm(pick(user))} className="px-3 py-2 rounded-xl text-sm text-ds-muted hover:text-ds-fg cursor-pointer">
               Bekor qilish
             </button>
             <button type="button" onClick={save} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-ds-primary hover:bg-ds-primary-hover text-white text-sm font-bold cursor-pointer">
-              <Save className="w-4 h-4" /> Saqlash
+              <Save className="w-4 h-4" /> Profilni saqlash
             </button>
           </motion.div>
         )}
@@ -430,6 +468,7 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
             exit={{ opacity: 0, y: -20 }}
             className={`fixed top-20 right-5 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-semibold shadow-2xl ${toast.kind === 'ok' ? 'bg-ds-success text-white' : 'bg-ds-danger text-white'}`}
             role="status"
+            aria-live="polite"
           >
             {toast.kind === 'ok' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
             {toast.text}
@@ -440,7 +479,7 @@ export const ProfileView: React.FC<{ user: StudentProfile; onResetProgress: () =
       {/* Tasdiqlash */}
       <AnimatePresence>
         {confirm && (
-          <motion.div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true">
+          <motion.div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true">
             <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} className="w-full max-w-sm rounded-[28px] bg-ds-surface border border-ds-border p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="font-bold text-ds-fg text-lg">{confirm === 'delete' ? 'Hisobni o‘chirasizmi?' : 'Natijalarni o‘chirasizmi?'}</div>
