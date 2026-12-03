@@ -251,7 +251,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 onClick={() => setUv((v) => !v)}
                 disabled={!hasUV}
                 title={hasUV ? undefined : 'UV-fonar olinmagan'}
-                className={`disabled:opacity-40 disabled:cursor-not-allowed ${`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${uv ? 'border-violet-400/60 bg-ds-accent-2/25 text-violet-200' : 'border-ds-border-strong bg-ds-surface text-ds-fg hover:border-ds-accent'}`}`}
+                className={`disabled:opacity-40 disabled:cursor-not-allowed ${`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${uv ? 'border-violet-400/60 bg-ds-accent-2/25 text-violet-200 light:text-violet-700' : 'border-ds-border-strong bg-ds-surface text-ds-fg hover:border-ds-accent'}`}`}
               >
                 <Flashlight className="w-4 h-4" /> {hasUV ? 'UV-fonar' : 'UV-fonar yo‘q'}
               </button>
@@ -340,7 +340,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
           {sel && selEv && (
             <div className="rounded-[28px] border border-amber-400/40 bg-ds-surface p-4 space-y-3">
               <div>
-                <div className="text-[11px] font-mono text-amber-300">{sel.no}-raqamli dalil</div>
+                <div className="text-[11px] font-mono text-amber-300 light:text-amber-600">{sel.no}-raqamli dalil</div>
                 <div className="text-base font-bold text-ds-fg">{selEv.title}</div>
                 <div className="text-xs text-ds-muted mt-0.5">{selEv.detail}</div>
               </div>
@@ -391,7 +391,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 return (
                   <li key={s.id}>
                     <button type="button" onClick={() => { goZone(s.zoneId); setSelected(s.id); }} className="w-full flex items-center justify-between gap-2 text-sm py-1 text-left cursor-pointer hover:text-ds-accent">
-                      <span className="truncate"><b className="font-mono text-amber-300 mr-1.5">{s.no}</b>{e.title}</span>
+                      <span className="truncate"><b className="font-mono text-amber-300 light:text-amber-600 mr-1.5">{s.no}</b>{e.title}</span>
                       <span className="text-[11px] shrink-0 text-ds-muted">{s.sealed ? 'muhrlangan' : s.pkg ? 'qadoqlangan' : 'ochiq'}</span>
                     </button>
                   </li>

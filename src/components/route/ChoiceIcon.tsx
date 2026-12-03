@@ -6,12 +6,12 @@ import type { LucideIcon } from 'lucide-react';
 export type IconTone = 'primary' | 'accent' | 'danger' | 'violet' | 'warning' | 'success';
 
 const TONES: Record<IconTone, string> = {
-  primary: 'bg-ds-primary/12 text-blue-300 ring-ds-primary/25',
+  primary: 'bg-ds-primary/12 text-blue-300 light:text-blue-600 ring-ds-primary/25',
   accent: 'bg-ds-accent/10 text-ds-accent ring-ds-accent/25',
-  danger: 'bg-ds-danger/12 text-rose-300 ring-ds-danger/25',
-  violet: 'bg-ds-accent-2/15 text-violet-300 ring-ds-accent-2/30',
-  warning: 'bg-ds-warning/12 text-amber-300 ring-ds-warning/25',
-  success: 'bg-ds-success/12 text-emerald-300 ring-ds-success/25',
+  danger: 'bg-ds-danger/12 text-rose-300 light:text-rose-600 ring-ds-danger/25',
+  violet: 'bg-ds-accent-2/15 text-violet-300 light:text-violet-600 ring-ds-accent-2/30',
+  warning: 'bg-ds-warning/12 text-amber-300 light:text-amber-600 ring-ds-warning/25',
+  success: 'bg-ds-success/12 text-emerald-300 light:text-emerald-600 ring-ds-success/25',
 };
 
 export const ChoiceIcon: React.FC<{

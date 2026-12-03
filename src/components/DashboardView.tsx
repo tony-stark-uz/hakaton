@@ -224,14 +224,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
               </g>
             ))}
             {ROUTE_STAGES.map((s, i) => (
-              <text key={s.n} x={x(i + 1)} y={H - 8} textAnchor="middle" fontSize="11" fill={s.n === route.stage ? '#F1F5F9' : '#94A3B8'}>
+              <text key={s.n} x={x(i + 1)} y={H - 8} textAnchor="middle" fontSize="11" fill={s.n === route.stage ? 'var(--ds-fg)' : '#94A3B8'}>
                 {s.n}
               </text>
             ))}
             {donePts.length > 1 && <path d={`${smoothPath(donePts)} L ${last[0]} ${y(0)} L ${x(0)} ${y(0)} Z`} fill="url(#ds-area)" />}
             <path d={smoothPath(futurePts)} fill="none" stroke="rgba(148,163,184,0.35)" strokeWidth="2" strokeDasharray="5 7" />
             {donePts.length > 1 && <path d={smoothPath(donePts)} fill="none" stroke="url(#ds-line)" strokeWidth="3" strokeLinecap="round" filter="url(#ds-glow)" />}
-            <circle cx={last[0]} cy={last[1]} r="7" fill="#2563EB" stroke="#F1F5F9" strokeWidth="3" filter="url(#ds-glow)" />
+            <circle cx={last[0]} cy={last[1]} r="7" fill="#2563EB" stroke="var(--ds-surface)" strokeWidth="3" filter="url(#ds-glow)" />
             <g transform={`translate(${Math.min(Math.max(last[0], 40), W - 60)}, ${last[1] < 56 ? last[1] + 32 : last[1] - 30})`}>
               <rect x="-26" y="-14" width="52" height="24" rx="12" fill="#2563EB" />
               <text x="0" y="3" textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">{score}</text>

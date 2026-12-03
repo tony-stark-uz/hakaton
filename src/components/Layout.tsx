@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   RotateCcw,
   Radio,
@@ -8,6 +8,8 @@ import {
   Menu,
   X,
   Search,
+  Sun,
+  Moon,
   FileSignature,
 } from 'lucide-react';
 import { ComputedMetrics, NavView, SimulationState } from '../types/simulation';
@@ -66,6 +68,22 @@ export const Layout: React.FC<LayoutProps> = ({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [query, setQuery] = useState('');
+  // Mavzu: yorug' (standart) yoki qorong'i. Tanlov brauzerda eslab qolinadi.
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('epoligon-theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('epoligon-theme', theme);
+    } catch {
+      /* e'tiborsiz */
+    }
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   const handleSelectNav = (view: NavView) => {
     onNavigate(view);
@@ -87,7 +105,7 @@ export const Layout: React.FC<LayoutProps> = ({
     : [];
 
   return (
-    <div data-theme="dark" className="simple-ui min-h-screen flex text-ds-fg overflow-x-hidden bg-ds-bg">
+    <div data-theme={theme} className="simple-ui min-h-screen flex text-ds-fg overflow-x-hidden bg-ds-bg">
       {/* Ikonkali tor menyu (desktop) */}
       <aside className="no-print hidden lg:flex w-[88px] shrink-0 flex-col items-center gap-2 py-5 bg-ds-sidebar border-r border-ds-border sticky top-0 h-screen">
         <button type="button" onClick={() => handleSelectNav('dashboard')} className="mb-4 cursor-pointer" aria-label="Bosh sahifa">
@@ -104,13 +122,13 @@ export const Layout: React.FC<LayoutProps> = ({
                 onClick={() => handleSelectNav(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`group relative w-full flex flex-col items-center gap-1 py-2.5 rounded-2xl transition-all cursor-pointer ${
-                  isActive ? 'text-white' : 'text-ds-muted hover:text-white hover:bg-white/5'
+                  isActive ? 'text-ds-fg' : 'text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2'
                 }`}
               >
                 {isActive && <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full bg-ds-accent" />}
                 <span
                   className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${
-                    isActive ? 'bg-gradient-to-br from-ds-primary to-[#3B82F6] shadow-[0_8px_24px_-8px_rgba(37,99,235,0.9)]' : ''
+                    isActive ? 'bg-gradient-to-br from-ds-primary to-[#3B82F6] text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.9)]' : ''
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -125,7 +143,7 @@ export const Layout: React.FC<LayoutProps> = ({
           onClick={() => setConfirmResetOpen(true)}
           title="Qayta boshlash"
           aria-label="Qayta boshlash"
-          className="w-11 h-11 rounded-2xl flex items-center justify-center text-ds-muted hover:text-white hover:bg-white/5 cursor-pointer"
+          className="w-11 h-11 rounded-2xl flex items-center justify-center text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2 cursor-pointer"
         >
           <RotateCcw className="w-4.5 h-4.5" />
         </button>
@@ -138,7 +156,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-2 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white cursor-pointer"
+              className="lg:hidden p-2 rounded-xl text-ds-muted hover:bg-ds-surface-2 hover:text-ds-fg cursor-pointer"
               aria-label="Menyuni ochish"
             >
               <Menu className="w-5 h-5" />
@@ -188,6 +206,16 @@ export const Layout: React.FC<LayoutProps> = ({
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                aria-label={theme === 'dark' ? 'Yorug‘ mavzuga o‘tish' : 'Qorong‘i mavzuga o‘tish'}
+                title={theme === 'dark' ? 'Yorug‘ mavzu' : 'Qorong‘i mavzu'}
+                className="relative w-11 h-11 rounded-full bg-ds-surface border border-ds-border flex items-center justify-center text-ds-fg hover:border-ds-accent/60 transition-colors cursor-pointer overflow-hidden"
+              >
+                <Sun className={`absolute w-5 h-5 text-amber-500 transition-all duration-500 ${theme === 'light' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'}`} />
+                <Moon className={`absolute w-5 h-5 text-blue-300 transition-all duration-500 ${theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'}`} />
+              </button>
               <div className="text-right leading-tight hidden md:block">
                 <div className="text-sm font-semibold text-ds-fg">{state.studentName}</div>
                 <div className="text-[11px] text-ds-muted font-mono">{state.studentGroup}</div>
@@ -206,7 +234,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <aside className="relative z-50 w-72 max-w-[85vw] bg-ds-sidebar text-ds-fg flex flex-col h-full border-r border-ds-border">
               <div className="p-4 flex items-center justify-between">
                 <EPoligonLogo size="sm" />
-                <button type="button" onClick={() => setMobileNavOpen(false)} className="p-2 rounded-xl text-slate-300 hover:bg-white/10 cursor-pointer" aria-label="Yopish">
+                <button type="button" onClick={() => setMobileNavOpen(false)} className="p-2 rounded-xl text-ds-muted hover:bg-ds-surface-2 cursor-pointer" aria-label="Yopish">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -219,7 +247,7 @@ export const Layout: React.FC<LayoutProps> = ({
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectNav(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left cursor-pointer ${isActive ? 'bg-ds-primary text-white' : 'text-slate-300 hover:bg-white/5'}`}
+                      className={`w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left cursor-pointer ${isActive ? 'bg-ds-primary text-white' : 'text-ds-muted hover:bg-ds-surface-2'}`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
                       <span className="text-sm font-medium">{item.label}</span>
@@ -228,7 +256,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 })}
               </nav>
               <div className="p-4 border-t border-ds-border space-y-2">
-                <button type="button" onClick={() => setConfirmResetOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-muted hover:text-white cursor-pointer">
+                <button type="button" onClick={() => setConfirmResetOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-muted hover:text-ds-fg cursor-pointer">
                   <RotateCcw className="w-3.5 h-3.5" /> Qayta boshlash
                 </button>
                 <p className="text-[11px] text-ds-muted leading-snug">O‘quv trenajyori: barcha ishlar o‘ylab topilgan, real tizimlarga ulanmagan.</p>
@@ -238,7 +266,7 @@ export const Layout: React.FC<LayoutProps> = ({
         )}
 
         {/* Asosiy maydon */}
-        <div data-theme={VIEW_THEME[state.activeView]} className="flex-1 min-w-0 flex bg-ds-bg text-ds-fg transition-colors duration-300">
+        <div data-theme={theme === 'dark' ? VIEW_THEME[state.activeView] : 'light'} className="flex-1 min-w-0 flex bg-ds-bg text-ds-fg transition-colors duration-300">
           <main
             data-view={state.activeView}
             className={
@@ -274,7 +302,7 @@ export const Layout: React.FC<LayoutProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-300 bg-white/5 border border-ds-border rounded-lg hover:bg-white/10 cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-ds-muted bg-ds-surface-2 border border-ds-border rounded-lg hover:bg-ds-surface-2 cursor-pointer"
               >
                 Bekor qilish
               </button>

@@ -161,7 +161,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
           return (
             <section key={r.id} className={`rounded-[28px] bg-ds-surface p-5 space-y-3 ${!r.usable ? 'opacity-50' : ''}`}>
               <header className="flex items-start gap-3">
-                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-mono font-black text-sm ${r.id === VICTIM_ID ? 'bg-ds-accent-2/25 text-violet-200' : 'bg-amber-400 text-[#1F1300]'}`}>
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-mono font-black text-sm ${r.id === VICTIM_ID ? 'bg-ds-accent-2/25 text-violet-200 light:text-violet-700' : 'bg-amber-400 text-[#1F1300]'}`}>
                   {r.id === VICTIM_ID ? <UserRound className="w-4 h-4" /> : r.no}
                 </span>
                 <div className="min-w-0">
