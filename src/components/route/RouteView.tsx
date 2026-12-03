@@ -1,9 +1,10 @@
 // "Ish yo'li" — kursant-tergovchining 102 xabaridan sud hukmigacha bo'lgan yagona marshruti (JK 164 bo'yicha ish).
 import React, { useState } from 'react';
-import { Lock, RotateCcw, ShieldAlert, Timer } from 'lucide-react';
+import { ArrowRight, Lock, RotateCcw, ShieldAlert, Timer } from 'lucide-react';
 import { useRouteStore } from './routeStore';
 import { Stage1Call } from './Stage1Call';
 import { Stage2Scene } from './Stage2Scene';
+import { Stage3Experts } from './Stage3Experts';
 import { CASE_164 } from './stage1Data';
 
 export const ROUTE_STAGES = [
@@ -17,7 +18,7 @@ export const ROUTE_STAGES = [
   { n: 8, short: 'Natija', title: 'Natija, xatolar xaritasi va reyting' },
 ];
 
-const READY = [1, 2];
+const READY = [1, 2, 3];
 
 export const RouteView: React.FC = () => {
   const store = useRouteStore();
@@ -62,7 +63,7 @@ export const RouteView: React.FC = () => {
             const ready = READY.includes(s.n);
             const reachable = ready && s.n <= route.maxStage;
             const active = s.n === route.stage;
-            const done = s.n < route.maxStage || (s.n === 2 && route.stage2Done);
+            const done = s.n < route.maxStage || (s.n === 2 && route.stage2Done) || (s.n === 3 && route.s3.done);
             return (
               <li key={s.n}>
                 <button
@@ -88,6 +89,7 @@ export const RouteView: React.FC = () => {
 
       {route.stage === 1 && <Stage1Call store={store} />}
       {route.stage === 2 && <Stage2Scene store={store} />}
+      {route.stage === 3 && <Stage3Experts store={store} />}
 
       {/* 1-bosqich xatolari voqea joyida ham ko'rinadi */}
       {route.stage === 2 && route.violations.some((v) => v.stage === 1) && (
@@ -106,10 +108,17 @@ export const RouteView: React.FC = () => {
       )}
 
       {route.stage === 2 && route.stage2Done && (
+        <section className="rounded-[28px] bg-[linear-gradient(120deg,var(--ds-surface),rgba(37,99,235,0.22))] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-sm text-ds-fg/85">Voqea joyi ko‘zdan kechirildi. Endi olib qo‘yilgan dalillarga ekspertiza tayinlang.</div>
+          <button type="button" onClick={() => goStage(3)} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-ds-primary hover:bg-ds-primary-hover text-white font-bold text-sm cursor-pointer">
+            3-bosqich: Ekspertizalar <ArrowRight className="w-4 h-4" />
+          </button>
+        </section>
+      )}
+
+      {route.stage === 3 && route.s3.done && (
         <section className="rounded-[28px] bg-ds-surface p-5 flex items-center justify-between gap-4">
-          <div className="text-sm text-ds-muted">
-            3-bosqich «Dalillar va ekspertizalar» keyingi navbatda ishlab chiqiladi.
-          </div>
+          <div className="text-sm text-ds-muted">4-bosqich «Jinoyat ishini qo‘zg‘atish» keyingi navbatda ishlab chiqiladi.</div>
           <span className="inline-flex items-center gap-1.5 text-xs text-ds-muted"><Lock className="w-3.5 h-3.5" /> Tez orada</span>
         </section>
       )}

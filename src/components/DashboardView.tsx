@@ -14,7 +14,7 @@ interface DashboardViewProps {
   onActivateCase: (caseId: string, navigateToInvestigation?: boolean) => void;
 }
 
-const READY_STAGES = [1, 2];
+const READY_STAGES = [1, 2, 3];
 const TOTAL_EVIDENCE = SCENE_ZONES.flatMap((z) => z.evidence).filter((e) => !e.distractor).length;
 
 /** Silliq egri chiziq (Catmull-Rom → Bezier) */
@@ -38,7 +38,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
   const firstName = state.studentName.split(' ')[1] ?? state.studentName;
   const penalty = route.violations.reduce((s, v) => s + v.cost, 0);
   const score = Math.max(0, 100 - penalty);
-  const completed = [route.maxStage > 1, route.stage2Done].filter(Boolean).length;
+  const completed = [route.maxStage > 1, route.stage2Done, route.s3.done].filter(Boolean).length;
   const started = route.registered || route.priority.length > 0 || route.maxStage > 1;
 
   // Ball dinamikasi: har yakunlangan bosqichdan keyingi ball
@@ -56,7 +56,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
   for (let k = completed + 1; k <= 8; k++) futurePts.push([x(k), last[1]]);
 
   const stageStatus = (n: number) => {
-    if ((n === 1 && route.maxStage > 1) || (n === 2 && route.stage2Done)) return 'done';
+    if ((n === 1 && route.maxStage > 1) || (n === 2 && route.stage2Done) || (n === 3 && route.s3.done)) return 'done';
     if (n === route.stage) return 'current';
     return READY_STAGES.includes(n) && n <= route.maxStage ? 'open' : 'locked';
   };

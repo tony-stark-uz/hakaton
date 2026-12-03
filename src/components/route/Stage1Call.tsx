@@ -1,7 +1,60 @@
 // 1-bosqich: 102 xabarini qabul qilish va tergov-tezkor guruh bilan voqea joyiga chiqish.
 import React, { useMemo } from 'react';
 import { ArrowRight, Car, CheckCircle2, ClipboardCheck, Headphones, ListOrdered, Phone, Siren, Users, Wrench } from 'lucide-react';
-import { RouteStore } from './routeStore';
+import {
+  Ambulance,
+  Briefcase,
+  CarFront,
+  Dog,
+  Fingerprint,
+  Flame,
+  Flashlight,
+  MapPinHouse,
+  Newspaper,
+  PackageCheck,
+  Radar,
+  Ruler,
+  Scale,
+  ShieldPlus,
+  ShoppingBag,
+  Smartphone,
+  Stethoscope,
+  UserSearch,
+  Users as UsersIcon,
+  Video,
+  type LucideIcon,
+} from 'lucide-react';
+import { KitId, RouteStore, TeamId } from './routeStore';
+import { ChoiceIcon, IconTone } from './ChoiceIcon';
+
+const ACTION_ICONS: Record<string, { icon: LucideIcon; tone: IconTone }> = {
+  tezyordam: { icon: Ambulance, tone: 'danger' },
+  patrul: { icon: CarFront, tone: 'primary' },
+  qidiruv: { icon: Radar, tone: 'accent' },
+  guruh: { icon: UsersIcon, tone: 'violet' },
+};
+
+const TEAM_ICONS: Record<TeamId, { icon: LucideIcon; tone: IconTone }> = {
+  tezkor: { icon: UserSearch, tone: 'primary' },
+  kriminalist: { icon: Fingerprint, tone: 'accent' },
+  kinolog: { icon: Dog, tone: 'warning' },
+  uchastka: { icon: MapPinHouse, tone: 'success' },
+  sudtibbiyot: { icon: Stethoscope, tone: 'danger' },
+  yongin: { icon: Flame, tone: 'warning' },
+  advokat: { icon: Scale, tone: 'violet' },
+  jurnalist: { icon: Newspaper, tone: 'primary' },
+};
+
+const KIT_ICONS: Record<KitId, { icon: LucideIcon; tone: IconTone }> = {
+  chamadon: { icon: Briefcase, tone: 'primary' },
+  video: { icon: Video, tone: 'danger' },
+  uv: { icon: Flashlight, tone: 'violet' },
+  belgilar: { icon: Ruler, tone: 'warning' },
+  qadoq: { icon: PackageCheck, tone: 'success' },
+  himoya: { icon: ShieldPlus, tone: 'accent' },
+  telefon: { icon: Smartphone, tone: 'primary' },
+  polietilen: { icon: ShoppingBag, tone: 'warning' },
+};
 import { CALL_TRANSCRIPT, CASE_164, FIRST_ACTIONS, KIT, TEAM } from './stage1Data';
 
 const Block: React.FC<{
@@ -33,6 +86,11 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
   const priorityDone = route.priority.length === FIRST_ACTIONS.length;
   const teamChosen = route.team.length > 0;
   const kitChosen = route.kit.length > 0;
+  const missingSteps = [
+    !priorityDone && 'harakatlar tartibini tanlang (2-blok)',
+    !teamChosen && 'guruh tarkibini tanlang (3-blok)',
+    !kitChosen && 'jihozlarni tanlang (4-blok)',
+  ].filter(Boolean) as string[];
 
   const clickPriority = (id: string) => {
     if (route.priority.includes(id)) return;
@@ -134,15 +192,16 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                 key={a.id}
                 type="button"
                 onClick={() => clickPriority(a.id)}
-                className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer ${pos >= 0 ? 'border-ds-accent/50 bg-ds-accent/10' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
+                className={`group text-left rounded-2xl border p-3.5 transition-all cursor-pointer ${pos >= 0 ? 'border-ds-accent/50 bg-ds-accent/10' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3">
+                  <ChoiceIcon icon={ACTION_ICONS[a.id].icon} tone={ACTION_ICONS[a.id].tone} active={pos >= 0} />
+                  <span className="font-semibold text-ds-fg text-sm flex-1">{a.title}</span>
                   <span className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center font-mono font-bold text-sm ${pos >= 0 ? 'bg-ds-accent text-[#04121A]' : 'bg-ds-bg border border-ds-border text-ds-muted'}`}>
                     {pos >= 0 ? pos + 1 : '·'}
                   </span>
-                  <span className="font-semibold text-ds-fg text-sm">{a.title}</span>
                 </div>
-                {priorityDone && <div className="text-[12px] text-ds-muted mt-2 pl-9">{a.why}</div>}
+                {priorityDone && <div className="text-[12px] text-ds-muted mt-2 pl-14">{a.why}</div>}
               </button>
             );
           })}
@@ -155,7 +214,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
       </Block>
 
       {/* Guruh */}
-      <Block n={3} title="Tergov-tezkor guruh tarkibi" icon={Users} done={teamChosen && priorityDone} locked={!priorityDone}>
+      <Block n={3} title="Tergov-tezkor guruh tarkibi" icon={Users} done={teamChosen}>
         <p className="text-sm text-ds-muted mb-3">
           Tergovchi — siz, guruh rahbari. Voqea joyiga kimlarni olib borasiz? Kerakli hamma odamni tanlang, ortiqchasini olmang.
         </p>
@@ -168,13 +227,14 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle('team', t.id)}
-                className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer ${on ? 'border-ds-primary bg-ds-primary/15' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
+                className={`group relative text-left rounded-2xl border p-3.5 transition-all cursor-pointer flex gap-3 ${on ? 'border-ds-primary bg-ds-primary/15' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-semibold text-sm text-ds-fg">{t.title}</span>
-                  {on && <CheckCircle2 className="w-4 h-4 text-ds-accent shrink-0" />}
+                <ChoiceIcon icon={TEAM_ICONS[t.id].icon} tone={TEAM_ICONS[t.id].tone} active={on} />
+                <div className="min-w-0 flex-1 pr-4">
+                  <div className="font-semibold text-sm text-ds-fg leading-snug">{t.title}</div>
+                  <div className="text-[12px] text-ds-muted mt-0.5 leading-snug">{t.role}</div>
                 </div>
-                <div className="text-[12px] text-ds-muted mt-1">{t.role}</div>
+                {on && <CheckCircle2 className="absolute top-3 right-3 w-4 h-4 text-ds-accent" />}
               </button>
             );
           })}
@@ -182,7 +242,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
       </Block>
 
       {/* Jihozlar */}
-      <Block n={4} title="Jihozlar" icon={Wrench} done={kitChosen && priorityDone && teamChosen} locked={!priorityDone || !teamChosen}>
+      <Block n={4} title="Jihozlar" icon={Wrench} done={kitChosen}>
         <p className="text-sm text-ds-muted mb-3">Nima olgan bo‘lsangiz, voqea joyida faqat o‘sha bo‘ladi.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {KIT.map((k) => {
@@ -193,13 +253,14 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle('kit', k.id)}
-                className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer ${on ? 'border-ds-primary bg-ds-primary/15' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
+                className={`group relative text-left rounded-2xl border p-3.5 transition-all cursor-pointer flex gap-3 ${on ? 'border-ds-primary bg-ds-primary/15' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-semibold text-sm text-ds-fg">{k.title}</span>
-                  {on && <CheckCircle2 className="w-4 h-4 text-ds-accent shrink-0" />}
+                <ChoiceIcon icon={KIT_ICONS[k.id].icon} tone={KIT_ICONS[k.id].tone} active={on} />
+                <div className="min-w-0 flex-1 pr-4">
+                  <div className="font-semibold text-sm text-ds-fg leading-snug">{k.title}</div>
+                  <div className="text-[12px] text-ds-muted mt-0.5 leading-snug">{k.role}</div>
                 </div>
-                <div className="text-[12px] text-ds-muted mt-1">{k.role}</div>
+                {on && <CheckCircle2 className="absolute top-3 right-3 w-4 h-4 text-ds-accent" />}
               </button>
             );
           })}
@@ -207,18 +268,23 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
       </Block>
 
       {/* Chiqish */}
-      <section className={`rounded-[28px] bg-[linear-gradient(120deg,var(--ds-surface),rgba(37,99,235,0.22))] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${!kitChosen || !teamChosen || !priorityDone ? 'opacity-40 pointer-events-none' : ''}`}>
+      <section className="rounded-[28px] bg-[linear-gradient(120deg,var(--ds-surface),rgba(37,99,235,0.22))] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Siren className="w-6 h-6 text-ds-danger" />
+          <Siren className="w-6 h-6 text-ds-danger shrink-0" />
           <div>
             <div className="font-bold text-ds-fg">Guruh tayyor bo‘lsa — yo‘lga</div>
-            <div className="text-sm text-ds-muted">Xatolar voqea joyiga kechikib yetib borishingizga olib keladi.</div>
+            {missingSteps.length > 0 ? (
+              <div className="text-sm text-ds-warning">Avval bajaring: {missingSteps.join(', ')}.</div>
+            ) : (
+              <div className="text-sm text-ds-muted">Xatolar voqea joyiga kechikib yetib borishingizga olib keladi.</div>
+            )}
           </div>
         </div>
         <button
           type="button"
+          disabled={missingSteps.length > 0}
           onClick={depart}
-          className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-ds-primary hover:bg-ds-primary-hover text-white font-bold text-sm cursor-pointer shadow-[0_0_0_1px_rgba(0,194,255,0.35),0_0_30px_-8px_rgba(37,99,235,0.9)]"
+          className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-ds-primary hover:bg-ds-primary-hover text-white font-bold text-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-[0_0_0_1px_rgba(0,194,255,0.35),0_0_30px_-8px_rgba(37,99,235,0.9)]"
         >
           <Car className="w-4 h-4" /> Voqea joyiga chiqish <ArrowRight className="w-4 h-4" />
         </button>

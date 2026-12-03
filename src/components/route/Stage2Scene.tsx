@@ -16,16 +16,18 @@ import {
   Video,
 } from 'lucide-react';
 import { PACKAGES, PackageKind, SCENE_CASE, SCENE_ZONES } from './stage2Data';
-import { RouteStore } from './routeStore';
+import { Mail, Package as PackageIcon, ShoppingBag, WifiOff, type LucideIcon } from 'lucide-react';
+import { RouteStore, SeizedItem, Stage2State } from './routeStore';
+import { ChoiceIcon, IconTone } from './ChoiceIcon';
 
-interface Seized {
-  id: string;
-  zoneId: string;
-  no: number;
-  photographed: boolean;
-  pkg?: PackageKind;
-  sealed: boolean;
-}
+const PKG_ICONS: Record<PackageKind, { icon: LucideIcon; tone: IconTone }> = {
+  qogoz: { icon: Mail, tone: 'warning' },
+  karton: { icon: PackageIcon, tone: 'primary' },
+  polietilen: { icon: ShoppingBag, tone: 'accent' },
+  ekranlangan: { icon: WifiOff, tone: 'violet' },
+};
+
+type Seized = SeizedItem;
 
 interface Violation {
   id: string;
@@ -48,17 +50,30 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
     return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
   })();
   const [zoneId, setZoneId] = useState(SCENE_ZONES[0].id);
-  const [visited, setVisited] = useState<string[]>([SCENE_ZONES[0].id]);
-  const [cordon, setCordon] = useState(false);
-  const [recAt, setRecAt] = useState<number | null>(null);
+  // Saqlanadigan holat (sahifa yangilansa ham qoladi)
+  const s2 = store.route.s2;
+  const setS2 =
+    <K extends keyof Stage2State>(k: K) =>
+    (v: Stage2State[K] | ((prev: Stage2State[K]) => Stage2State[K])) =>
+      store.patch((r) => ({
+        s2: { ...r.s2, [k]: typeof v === 'function' ? (v as (p: Stage2State[K]) => Stage2State[K])(r.s2[k]) : v },
+      }));
+  const visited = s2.visited;
+  const setVisited = setS2('visited');
+  const cordon = s2.cordon;
+  const setCordon = setS2('cordon');
+  const recAt = s2.recAt;
+  const setRecAt = setS2('recAt');
   const [uv, setUv] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [seized, setSeized] = useState<Seized[]>([]);
+  const seized = s2.seized;
+  const setSeized = setS2('seized');
   const [selected, setSelected] = useState<string | null>(null);
   const violations: Violation[] = store.route.violations.filter((v) => v.stage === 2);
   const [ping, setPing] = useState<{ x: number; y: number; hit: boolean; key: number } | null>(null);
-  const [finished, setFinished] = useState(false);
+  const finished = store.route.stage2Done;
+  const setFinished = (v: boolean) => store.patch({ stage2Done: v });
   const drag = useRef<{ x: number; y: number; px: number; py: number; moved: boolean } | null>(null);
   const imgBox = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -166,13 +181,10 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
 
   const reset = () => {
     setZoneId(SCENE_ZONES[0].id);
-    setVisited([SCENE_ZONES[0].id]);
-    setCordon(false);
-    setRecAt(null);
+    store.patch({ s2: { visited: [SCENE_ZONES[0].id], cordon: false, recAt: null, seized: [] } });
     setUv(false);
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    setSeized([]);
     setSelected(null);
     store.patch((r) => ({ violations: r.violations.filter((v) => v.stage !== 2), stage2Done: false }));
     setFinished(false);
@@ -349,10 +361,13 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                     type="button"
                     disabled={sel.sealed}
                     onClick={() => choosePkg(sel.id, p.id)}
-                    className={`w-full text-left px-3 py-2 rounded-xl border text-sm cursor-pointer disabled:cursor-default ${sel.pkg === p.id ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-fg/85 hover:border-ds-border-strong'}`}
+                    className={`group w-full text-left px-3 py-2.5 rounded-2xl border text-sm cursor-pointer disabled:cursor-default flex items-center gap-3 ${sel.pkg === p.id ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-fg/85 hover:border-ds-border-strong'}`}
                   >
-                    <div className="font-semibold">{p.label}</div>
-                    <div className="text-[11px] text-ds-muted">{p.hint}</div>
+                    <ChoiceIcon icon={PKG_ICONS[p.id].icon} tone={PKG_ICONS[p.id].tone} active={sel.pkg === p.id} size="sm" />
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{p.label}</span>
+                      <span className="block text-[11px] text-ds-muted">{p.hint}</span>
+                    </span>
                   </button>
                 ))}
               </div>

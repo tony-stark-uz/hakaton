@@ -5,6 +5,36 @@ import { useCallback, useEffect, useState } from 'react';
 export type KitId = 'chamadon' | 'video' | 'uv' | 'belgilar' | 'qadoq' | 'himoya' | 'telefon' | 'polietilen';
 export type TeamId = 'tezkor' | 'kriminalist' | 'kinolog' | 'uchastka' | 'sudtibbiyot' | 'yongin' | 'advokat' | 'jurnalist';
 
+export type PackageKind = 'qogoz' | 'karton' | 'polietilen' | 'ekranlangan';
+
+export interface SeizedItem {
+  id: string;
+  zoneId: string;
+  no: number;
+  photographed: boolean;
+  pkg?: PackageKind;
+  sealed: boolean;
+}
+
+/** 2-bosqich: voqea joyini ko'zdan kechirish natijalari */
+export interface Stage2State {
+  visited: string[];
+  cordon: boolean;
+  recAt: number | null;
+  seized: SeizedItem[];
+}
+
+export type ExpertiseId = 'daktilo' | 'biologik' | 'trasologik' | 'sovuqqurol' | 'kompyuter' | 'sudtibbiy' | 'xatshunoslik';
+
+/** 3-bosqich: ekspertizalar */
+export interface Stage3State {
+  /** dalil (yoki 'jabrlanuvchi') → tayinlangan ekspertizalar */
+  assigned: Record<string, ExpertiseId[]>;
+  decision: boolean;
+  sentAt: number | null;
+  done: boolean;
+}
+
 export interface RouteViolation {
   id: string;
   stage: number;
@@ -29,6 +59,8 @@ export interface RouteState {
   stage2Done: boolean;
   /** 2-bosqichda topilgan haqiqiy dalillar soni */
   stage2Found: number;
+  s2: Stage2State;
+  s3: Stage3State;
 }
 
 const KEY = 'epoligon-route-164-v1';
@@ -45,12 +77,17 @@ export const INITIAL_ROUTE: RouteState = {
   violations: [],
   stage2Done: false,
   stage2Found: 0,
+  s2: { visited: ['oshxona'], cordon: false, recAt: null, seized: [] },
+  s3: { assigned: {}, decision: false, sentAt: null, done: false },
 };
 
 function load(): RouteState {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...INITIAL_ROUTE, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      return { ...INITIAL_ROUTE, ...saved, s2: { ...INITIAL_ROUTE.s2, ...saved.s2 }, s3: { ...INITIAL_ROUTE.s3, ...saved.s3 } };
+    }
   } catch {
     /* localStorage yo'q bo'lishi mumkin */
   }
