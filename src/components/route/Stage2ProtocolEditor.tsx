@@ -61,6 +61,7 @@ import {
 import { playError, playSuccess } from './sfx';
 import { SHEET_CSS } from './blankCss';
 import { DemoSkip } from './DemoSkip';
+import { DictateButton } from '../voice/VoiceUi';
 import { FileIntoCase, caseMaterials, fileModeFor } from './FileIntoCase';
 import { BlankArea, BlankLine, flattenBlankFields } from './BlankField';
 
@@ -612,6 +613,7 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
           >
             {full ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
+          {!locked && <DictateButton />}
           {!locked && (
             <DemoSkip
               label="Demo: namuna"

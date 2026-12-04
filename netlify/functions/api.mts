@@ -15,8 +15,10 @@ import {
   interrogate,
   mentorChat,
   caseOpeningReview,
+  routeInterrogation,
   type AiResult,
 } from '../../server/ai-core';
+import { voiceStatus, voiceStt, voiceTest, voiceTts } from '../../server/voice';
 
 function json(result: AiResult): Response {
   return new Response(JSON.stringify(result.body), {
@@ -37,6 +39,12 @@ export default async (req: Request): Promise<Response> => {
 
   if (req.method === 'GET' && route === 'ai/engines') {
     return json({ status: 200, body: { ...enginesStatus() } });
+  }
+  if (req.method === 'GET' && route === 'voice/status') {
+    return json({ status: 200, body: voiceStatus() });
+  }
+  if (req.method === 'GET' && route === 'voice/test') {
+    return json(await voiceTest());
   }
 
   if (req.method !== 'POST') {
@@ -65,6 +73,12 @@ export default async (req: Request): Promise<Response> => {
       return json(await mentorChat(body));
     case 'prosecutor/case-review':
       return json(await caseOpeningReview(body));
+    case 'route/interrogate':
+      return json(await routeInterrogation(body));
+    case 'voice/tts':
+      return json(await voiceTts(body));
+    case 'voice/stt':
+      return json(await voiceStt(body));
     case 'tts':
       return json({ status: 200, body: { useFallback: true } });
     default:

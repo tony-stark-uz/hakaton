@@ -145,6 +145,41 @@ export const MENTOR_STAGES: Record<number, MentorStage> = {
       },
     ],
   },
+  5: {
+    task: 'Guvoh, jabrlanuvchi va gumon qilinuvchini so‘roq qiling: tayyorgarlik, erkin hikoya, ochiq savollar, bayonnoma. Gumon qilinuvchini ushlab turishni qonuniy rasmiylashtiring.',
+    hints: [
+      {
+        q: 'So‘roqni nimadan boshlash kerak?',
+        a: 'Shaxsni aniqlang, tilni so‘rang, huquqlarni tushuntiring (JPK 98–100). Guvoh va jabrlanuvchini kim ogohlantiradi va qaysi moddalar bo‘yicha (JPK 117)? Gumon qilinuvchi uchun-chi — unga nimalar kerak (JPK 111)?',
+        keys: ['boshla', 'tayyor', 'huquq', 'ogoh', 'avval'],
+      },
+      {
+        q: 'Qanday savol to‘g‘ri?',
+        a: 'Avval erkin hikoya (JPK 101). Keyin ochiq savollar: «qanday», «qayerda», «nima ko‘rdingiz». Javob savolning ichida bo‘lsa — bu yo‘naltiruvchi savol (JPK 102). O‘zingizga savol bering: men unga javobni aytib qo‘ymadimmi?',
+        keys: ['savol', 'yonaltir', 'qanday sora', 'togri'],
+      },
+      {
+        q: 'Guvoh hamma narsani aytmayapti',
+        a: 'U faqat so‘ralgan narsani aytadi. Tashqi ko‘rinish, kiyim, yorug‘lik va masofa, qo‘llar, kechqurun ko‘chada payqagan narsalar haqida so‘raganmisiz? Avval munosabatini ham so‘rang (JPK 119).',
+        keys: ['guvoh', 'aytmay', 'bilmay', 'yana', 'boshqa'],
+      },
+      {
+        q: 'Gumon qilinuvchi tan olmayapti',
+        a: 'Tan olish shart emas — u boshqa dalillar bilan tasdiqlanishi kerak (JPK 112). Unga ekspertiza xulosalari va topilmalarni ko‘rsating (JPK 103). Bosim va tahdid — taqiqlangan (JPK 88).',
+        keys: ['tan', 'gumon', 'rad', 'alibi', 'karimov', 'dalil'],
+      },
+      {
+        q: 'Ushlab turish asosi qaysi?',
+        a: 'JPK 221-moddadagi to‘rt asosni faktlar bilan solishtiring: u jinoyat ustida ushlandimi? Uni kimdir yuzidan tanidimi? Uning o‘zida yoki yonida nima topildi?',
+        keys: ['ushla', 'asos', '221', 'muddat', 'soat'],
+      },
+      {
+        q: 'Bayonnomaga nimalarni yozaman?',
+        a: 'Faqat so‘roqda aytilganini, birinchi shaxs tilidan (JPK 106). Boshqa dalillardan bilganingizni ko‘rsatmaga qo‘shmang — bu uydirma bo‘ladi.',
+        keys: ['bayonnoma', 'yoz', 'protokol'],
+      },
+    ],
+  },
 };
 
 export function mentorStage(stage: number): MentorStage {

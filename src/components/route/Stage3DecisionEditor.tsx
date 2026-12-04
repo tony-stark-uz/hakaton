@@ -31,6 +31,7 @@ import { SHEET_CSS } from './blankCss';
 import { BlankArea, BlankLine } from './BlankField';
 import { playError, playSuccess } from './sfx';
 import { DemoSkip } from './DemoSkip';
+import { DictateButton } from '../voice/VoiceUi';
 import { FileIntoCase, caseMaterials, fileModeFor } from './FileIntoCase';
 
 const initials = (fio: string) => {
@@ -153,7 +154,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
         </div>
         <div className="bn-gap" />
         <p className="bn-p">
-          {F('tuzuvchi', '100%')} № {F('ish', '14em', false)}-sonli jinoyat ishi materiallarini ko‘rib chiqib,
+          {F('tuzuvchi', '100%')} № {F('ish', '14em', false)} tekshiruv materialini ko‘rib chiqib,
         </p>
         <div className="bn-gap" />
         <p className="bn-title bn-sp">ANIQLADIM:</p>
@@ -239,7 +240,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
   };
 
   const facts = [
-    { k: 'Ish', v: `№ ${SCENE_CASE.caseNumber} · ${SCENE_CASE.article}` },
+    { k: 'Material', v: `№ ${route.regNo ?? '—'} · ${SCENE_CASE.article} alomatlari (ish hali qo‘zg‘atilmagan)` },
     { k: 'Xabar', v: SCENE_CASE.call },
     { k: 'Manzil', v: SCENE_CASE.address },
     { k: 'Ko‘zdan kechirish', v: `${PROTOCOL_DATE}, soat ${pc.start} – ${pc.end}; olingan narsalar qadoqlangan va muhrlangan.` },
@@ -269,7 +270,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
           <div className="flex items-center gap-1 px-3 py-2.5 border-b border-white/10" role="tablist" aria-label="Ma’lumotlar">
             {[
               { id: 'obj' as const, label: 'Obyektlar', icon: Package, n: ctx.objects.length },
-              { id: 'ish' as const, label: 'Ish', icon: ClipboardList },
+              { id: 'ish' as const, label: 'Material', icon: ClipboardList },
               { id: 'tayyor' as const, label: 'Tayyor qarorlar', icon: FileStack, n: otherTypes.length },
             ].map((t) => (
               <button
@@ -340,6 +341,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
                 ))}
               </div>
             )}
+            {isMine && !locked && <DictateButton />}
             {isMine && !locked && (
               <DemoSkip
                 label="Demo: namuna"

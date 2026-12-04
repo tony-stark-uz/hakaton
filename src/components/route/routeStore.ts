@@ -3,6 +3,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { SCENE_ZONES } from './stage2Data';
 
+/** Marshrut bosqichlari (RouteView, bosh sahifa va profil uchun yagona manba) */
+export const ROUTE_STAGES = [
+  { n: 1, short: '102 xabari', title: 'Xabarni qabul qilish va guruhni yig‘ish' },
+  { n: 2, short: 'Voqea joyi', title: 'Voqea joyini ko‘zdan kechirish va dalillarni olib qo‘yish' },
+  { n: 3, short: 'Dalillar', title: 'Dalillarni tekshirish va ekspertizalar' },
+  { n: 4, short: 'Ish qo‘zg‘atish', title: 'Jinoyat ishini qo‘zg‘atish' },
+  { n: 5, short: 'So‘roq', title: 'Jabrlanuvchi, guvoh va gumonlanuvchini so‘roq qilish' },
+  { n: 6, short: 'Ayblov', title: 'Ayblov xulosasi va prokuror tekshiruvi' },
+  { n: 7, short: 'Sud', title: 'Sud muhokamasi' },
+  { n: 8, short: 'Natija', title: 'Natija, xatolar xaritasi va reyting' },
+];
+
+/** O'ynash mumkin bo'lgan bosqichlar */
+export const READY_STAGES = [1, 2, 3, 4, 5];
+
 export type KitId = 'chamadon' | 'video' | 'uv' | 'belgilar' | 'qadoq' | 'himoya' | 'telefon' | 'polietilen';
 export type TeamId = 'tezkor' | 'kriminalist' | 'kinolog' | 'uchastka' | 'sudtibbiyot' | 'yongin' | 'advokat' | 'jurnalist';
 
@@ -111,6 +126,68 @@ export const INITIAL_S4: Stage4State = {
   done: false,
 };
 
+/** 5-bosqich: so'roq qilinadigan shaxslar */
+export type PersonId = 'guvoh' | 'jabrlanuvchi' | 'gumon';
+export type QLight = 'green' | 'yellow' | 'red';
+
+export interface ChatTurn {
+  /** Tergovchining savoli (yoki dalil ko'rsatish izohi) */
+  q: string;
+  /** So'roq qilinuvchining javobi */
+  a: string;
+  light: QLight;
+  coach?: string;
+  law?: string;
+  /** Ko'rsatilgan dalil (JPK 103) */
+  ev?: string;
+}
+
+export interface S5Person {
+  place: string | null;
+  pre: string[];
+  preDone: boolean;
+  /** Erkin hikoya olindi (JPK 101) */
+  narrative: boolean;
+  chat: ChatTurn[];
+  revealed: string[];
+  presented: string[];
+  /** Gumon qilinuvchi ko'rsatma berishdan bosh tortdi */
+  silent: boolean;
+  finished: boolean;
+  doc: Stage3Decision;
+}
+
+export const INITIAL_PERSON: S5Person = {
+  place: null,
+  pre: [],
+  preDone: false,
+  narrative: false,
+  chat: [],
+  revealed: [],
+  presented: [],
+  silent: false,
+  finished: false,
+  doc: { fields: {}, attempts: 0, lastScore: null, accepted: false },
+};
+
+/** 5-bosqich: so'roqlar va gumon qilinuvchini ushlab turish */
+export interface Stage5State {
+  active: PersonId | 'ushlash' | null;
+  persons: Record<PersonId, S5Person>;
+  /** «Karimov ushlandi» xabari keldi */
+  detainEvent: boolean;
+  det: { grounds: string[]; acts: string[]; terms: Record<string, string>; done: boolean };
+  done: boolean;
+}
+
+export const INITIAL_S5: Stage5State = {
+  active: null,
+  persons: { guvoh: INITIAL_PERSON, jabrlanuvchi: INITIAL_PERSON, gumon: INITIAL_PERSON },
+  detainEvent: false,
+  det: { grounds: [], acts: [], terms: {}, done: false },
+  done: false,
+};
+
 export interface RouteViolation {
   id: string;
   stage: number;
@@ -145,6 +222,7 @@ export interface RouteState {
   s2p: Stage2Protocol;
   s3: Stage3State;
   s4: Stage4State;
+  s5: Stage5State;
   /** Ish papkasidagi hujjatlar tartibi (talaba o'zi o'zgartiradi); bo'sh — xronologik */
   folderOrder: string[];
 }
@@ -169,6 +247,7 @@ export const INITIAL_ROUTE: RouteState = {
   s2p: INITIAL_S2P,
   s3: { assigned: {}, decision: false, sorted: false, dec: INITIAL_S3_DEC, sentAt: null, done: false, announced: [], read: [] },
   s4: INITIAL_S4,
+  s5: INITIAL_S5,
   folderOrder: [],
 };
 
@@ -185,7 +264,15 @@ function load(): RouteState {
       const zoneIds = SCENE_ZONES.map((z) => z.id);
       const stale = s2.seized.some((i) => zoneOf.get(i.id) !== i.zoneId) || s2.visited.some((v) => !zoneIds.includes(v));
       const base = { ...INITIAL_ROUTE, ...saved, caseId, s2p: saved.s2p?.fields ? { ...INITIAL_S2P, ...saved.s2p } : INITIAL_S2P, s3: { ...INITIAL_ROUTE.s3, ...saved.s3, dec: { ...INITIAL_S3_DEC, ...saved.s3?.dec } },
-        s4: { ...INITIAL_S4, ...saved.s4, dec: { ...INITIAL_S4.dec, ...saved.s4?.dec }, prosecutor: { ...INITIAL_S4.prosecutor, ...saved.s4?.prosecutor } } };
+        s4: { ...INITIAL_S4, ...saved.s4, dec: { ...INITIAL_S4.dec, ...saved.s4?.dec }, prosecutor: { ...INITIAL_S4.prosecutor, ...saved.s4?.prosecutor } },
+        s5: {
+          ...INITIAL_S5,
+          ...saved.s5,
+          det: { ...INITIAL_S5.det, ...saved.s5?.det },
+          persons: Object.fromEntries(
+            (['guvoh', 'jabrlanuvchi', 'gumon'] as const).map((k) => [k, { ...INITIAL_PERSON, ...saved.s5?.persons?.[k], doc: { ...INITIAL_PERSON.doc, ...saved.s5?.persons?.[k]?.doc } }])
+          ) as Record<PersonId, S5Person>,
+        } };
       return stale ? { ...base, s2: INITIAL_ROUTE.s2, s2p: INITIAL_S2P, stage2Done: false, stage2Found: 0 } : { ...base, s2 };
     }
   } catch {

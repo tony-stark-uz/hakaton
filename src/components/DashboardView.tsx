@@ -1,8 +1,7 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, Clock3, FileWarning, Lock, MapPin, Search, ShieldCheck } from 'lucide-react';
 import { ComputedMetrics, NavView, SimulationState } from '../types/simulation';
-import { useRouteStore } from './route/routeStore';
-import { ROUTE_STAGES } from './route/RouteView';
+import { READY_STAGES, ROUTE_STAGES, useRouteStore } from './route/routeStore';
 import { CASE_164 } from './route/stage1Data';
 import { SCENE_ZONES } from './route/stage2Data';
 
@@ -14,7 +13,6 @@ interface DashboardViewProps {
   onActivateCase: (caseId: string, navigateToInvestigation?: boolean) => void;
 }
 
-const READY_STAGES = [1, 2, 3, 4];
 const TOTAL_EVIDENCE = SCENE_ZONES.flatMap((z) => z.evidence).filter((e) => !e.distractor).length;
 
 /** Silliq egri chiziq (Catmull-Rom → Bezier) */
@@ -38,7 +36,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
   const firstName = state.studentName.split(' ')[1] ?? state.studentName;
   const penalty = route.violations.reduce((s, v) => s + v.cost, 0);
   const score = Math.max(0, 100 - penalty);
-  const completed = [route.maxStage > 1, route.stage2Done && route.s2p.accepted, route.s3.done, route.s4?.done].filter(Boolean).length;
+  const completed = [route.maxStage > 1, route.stage2Done && route.s2p.accepted, route.s3.done, route.s4?.done, route.s5?.done].filter(Boolean).length;
   const started = route.registered || route.priority.length > 0 || route.maxStage > 1;
 
   // Ball dinamikasi: har yakunlangan bosqichdan keyingi ball
@@ -56,7 +54,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
   for (let k = completed + 1; k <= 8; k++) futurePts.push([x(k), last[1]]);
 
   const stageStatus = (n: number) => {
-    if ((n === 1 && route.maxStage > 1) || (n === 2 && route.stage2Done && route.s2p.accepted) || (n === 3 && route.s3.done) || (n === 4 && route.s4?.done)) return 'done';
+    if ((n === 1 && route.maxStage > 1) || (n === 2 && route.stage2Done && route.s2p.accepted) || (n === 3 && route.s3.done) || (n === 4 && route.s4?.done) || (n === 5 && route.s5?.done)) return 'done';
     if (n === route.stage) return 'current';
     return READY_STAGES.includes(n) && n <= route.maxStage ? 'open' : 'locked';
   };
@@ -111,9 +109,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
           <button
             type="button"
             onClick={() => onNavigate('route')}
-            className="relative mt-5 w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-white text-[#1E3A8A] font-bold text-sm hover:bg-blue-50 transition-colors cursor-pointer"
+            className="relative mt-6 w-full inline-flex items-center justify-center gap-3 py-5 rounded-2xl bg-white text-[#1E3A8A] font-extrabold text-xl tracking-tight shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)] hover:bg-blue-50 hover:scale-[1.02] active:scale-[0.99] transition-[transform,background-color] cursor-pointer"
           >
-            {started ? 'Davom ettirish' : 'Tergovni boshlash'} <ArrowRight className="w-4 h-4" />
+            {started ? 'Davom ettirish' : 'Tergovni boshlash'} <ArrowRight className="w-6 h-6" />
           </button>
         </section>
 

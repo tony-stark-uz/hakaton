@@ -10,7 +10,7 @@ import { Cpu, Dna, Fingerprint, Footprints, PenLine, Stethoscope, Sword, type Lu
 import { ExpertiseId, RouteStore } from './routeStore';
 import { SCENE_ZONES } from './stage2Data';
 import { DISTRACTOR_NOTE, EXPERTISES, PLANS, VICTIM_ID } from './stage3Data';
-import { assignedTypes, mainType } from './stage3Qaror';
+import { assignedTypes, expertResults, mainType } from './stage3Qaror';
 import { Stage3DecisionEditor } from './Stage3DecisionEditor';
 import { DemoSkip } from './DemoSkip';
 import { demoSection } from './demoAutopass';
@@ -130,27 +130,11 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
   const [sending, setSending] = useState(false);
 
   // ------------------------------------------------------------------ 3. xulosalar
+  // Natijalar mantig'i stage3Qaror.expertResults'da (Ish papkasi ham shundan foydalanadi)
   const results = useMemo(() => {
     if (!sent) return [];
-    return rows
-      .filter((r) => r.usable && !r.distractor && PLANS[r.id])
-      .map((r) => {
-        const plan = PLANS[r.id];
-        const chosen = (s3.assigned[r.id] ?? []).filter((c) => plan.needed.includes(c) || (plan.optional ?? []).includes(c));
-        return chosen.map((c) => {
-          const spoiled = c === 'biologik' && plan.biologicalSensitive && r.badPackage;
-          return {
-            key: `${r.id}-${c}`,
-            obj: r,
-            exp: c,
-            text: spoiled ? 'Namuna yaroqsiz: noto‘g‘ri qadoqlangani sababli biologik iz buzilgan, DNK aniqlab bo‘lmadi.' : plan.result[c] ?? '',
-            spoiled,
-            clue: spoiled ? undefined : plan.clue?.[c],
-          };
-        });
-      })
-      .flat();
-  }, [sent, rows, s3.assigned]);
+    return expertResults(route).map((x) => ({ key: `${x.objId}-${x.exp}`, obj: rows.find((r) => r.id === x.objId)!, exp: x.exp, text: x.text, spoiled: x.spoiled, clue: x.clue }));
+  }, [sent, route, rows]);
 
   // Xulosalar o'z muddatida keladi (expertiseClock): faqat kelganlari ko'rsatiladi
   const pre = sent ? arrivals(route, Date.now()) : [];

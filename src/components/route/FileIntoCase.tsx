@@ -19,13 +19,23 @@ export const caseOpened = (r: { stage: number; s4?: { done: boolean } }) => Bool
 
 /** Ish materiallari ro'yxati (tartib bilan) — papka/ish muqovasida ko'rsatiladi */
 export function caseMaterials(
-  r: { regNo: string | null; s2p: { accepted: boolean }; s3: { dec: { accepted: boolean }; sentAt?: number | null }; s4?: { done: boolean } },
-  extra: { protocol?: boolean; decision?: boolean; opening?: boolean } = {}
+  r: {
+    regNo: string | null;
+    s2p: { accepted: boolean };
+    s3: { dec: { accepted: boolean }; sentAt?: number | null };
+    s4?: { done: boolean };
+    s5?: { persons: Record<'guvoh' | 'jabrlanuvchi' | 'gumon', { doc: { accepted: boolean } }> };
+  },
+  extra: { protocol?: boolean; decision?: boolean; opening?: boolean; interrogation?: 'guvoh' | 'jabrlanuvchi' | 'gumon' } = {}
 ): string[] {
   const list = [`102 xabari bo‘yicha raport · ${r.regNo ?? '—'}`];
   if (r.s2p.accepted || extra.protocol) list.push('Hodisa joyini ko‘zdan kechirish bayonnomasi');
   if (r.s3.dec.accepted || extra.decision) list.push('Ekspertiza tayinlash to‘g‘risida qaror');
   if (r.s4?.done || extra.opening) list.push('Jinoyat ishini qo‘zg‘atish to‘g‘risida qaror');
+  const names = { guvoh: 'Guvoh B. Yusupovni', jabrlanuvchi: 'Jabrlanuvchi R. Aliyevni', gumon: 'Gumon qilinuvchi S. Karimovni' } as const;
+  (['guvoh', 'jabrlanuvchi', 'gumon'] as const).forEach((k) => {
+    if (r.s5?.persons[k]?.doc.accepted || extra.interrogation === k) list.push(`${names[k]} so‘roq qilish bayonnomasi`);
+  });
   return list;
 }
 

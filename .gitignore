@@ -1,11 +1,19 @@
+# Bog'liqliklar va yig'ilgan fayllar
 node_modules/
-build/
 dist/
 dev-dist/
+build/
 coverage/
-Claude outputs/
-.commit-msg.txt
-.DS_Store
-*.log
+.vite/
+*.tsbuildinfo
+
+# Maxfiy sozlamalar (namuna: .env.example)
 .env*
 !.env.example
+
+# Jurnallar va vaqtinchalik fayllar
+*.log
+.commit-msg.txt
+Claude outputs/
+.DS_Store
+Thumbs.db

@@ -28,6 +28,7 @@ import { SHEET_CSS } from './blankCss';
 import { BlankArea, BlankLine } from './BlankField';
 import { playError, playSuccess } from './sfx';
 import { DemoSkip } from './DemoSkip';
+import { DictateButton } from '../voice/VoiceUi';
 import { FileIntoCase, caseMaterials } from './FileIntoCase';
 import { saidaSay } from './expertiseClock';
 
@@ -338,6 +339,7 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
                 ))}
               </div>
             )}
+            {!locked && <DictateButton />}
             {!locked && (
               <DemoSkip
                 label="Demo: namuna"

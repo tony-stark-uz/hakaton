@@ -1,16 +1,23 @@
 // "Ish maydoni" — talaba-tergovchining 102 xabaridan sud hukmigacha bo'lgan yagona marshruti (JK 164 bo'yicha ish).
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ArrowRight, FolderOpen, Lock, RotateCcw, Timer, Volume2, VolumeX, Zap } from 'lucide-react';
 import { DEMO_LOGIN, useCurrentUser } from '../../auth/authStore';
 import { demoCompleteStage } from './demoAutopass';
 import { AnimatedScore, StageErrors, StageTransition, ViolationToaster } from './RouteFx';
 import { isMuted, playTap, setMuted } from './sfx';
-import { useRouteStore } from './routeStore';
-import { Stage1Call } from './Stage1Call';
-import { Stage2Scene } from './Stage2Scene';
-import { Stage3Experts } from './Stage3Experts';
-import { Stage4Opening } from './Stage4Opening';
+import { VoiceToggle } from '../voice/VoiceUi';
+import { stopSpeaking } from '../voice/voice';
+import { READY_STAGES as READY, ROUTE_STAGES, useRouteStore } from './routeStore';
+
+export { ROUTE_STAGES };
+
+// Bosqichlar alohida yuklanadi: marshrut ochilganda faqat joriy bosqich kodi olinadi
+const Stage1Call = lazy(() => import('./Stage1Call').then((m) => ({ default: m.Stage1Call })));
+const Stage2Scene = lazy(() => import('./Stage2Scene').then((m) => ({ default: m.Stage2Scene })));
+const Stage3Experts = lazy(() => import('./Stage3Experts').then((m) => ({ default: m.Stage3Experts })));
+const Stage4Opening = lazy(() => import('./Stage4Opening').then((m) => ({ default: m.Stage4Opening })));
+const Stage5Interrogations = lazy(() => import('./Stage5Interrogations').then((m) => ({ default: m.Stage5Interrogations })));
 import { CASE_164 } from './stage1Data';
 import { CasePicker, caseById } from './CasePicker';
 import { SaidaMentor } from '../mentor/SaidaMentor';
@@ -20,18 +27,6 @@ import { arrivals, saidaSay, useNow } from './expertiseClock';
 import { playBell } from './sfx';
 import type { ExpertiseId } from './routeStore';
 
-export const ROUTE_STAGES = [
-  { n: 1, short: '102 xabari', title: 'Xabarni qabul qilish va guruhni yig‘ish' },
-  { n: 2, short: 'Voqea joyi', title: 'Voqea joyini ko‘zdan kechirish va dalillarni olib qo‘yish' },
-  { n: 3, short: 'Dalillar', title: 'Dalillarni tekshirish va ekspertizalar' },
-  { n: 4, short: 'Ish qo‘zg‘atish', title: 'Jinoyat ishini qo‘zg‘atish' },
-  { n: 5, short: 'So‘roq', title: 'Jabrlanuvchi, guvoh va gumonlanuvchini so‘roq qilish' },
-  { n: 6, short: 'Ayblov', title: 'Ayblov xulosasi va prokuror tekshiruvi' },
-  { n: 7, short: 'Sud', title: 'Sud muhokamasi' },
-  { n: 8, short: 'Natija', title: 'Natija, xatolar xaritasi va reyting' },
-];
-
-const READY = [1, 2, 3, 4];
 
 export const RouteView: React.FC = () => {
   const store = useRouteStore();
@@ -56,7 +51,7 @@ export const RouteView: React.FC = () => {
   // Faqat demo-hisob: joriy bosqichni bir bosishda o'tkazish (taqdimot uchun)
   const user = useCurrentUser();
   const isDemo = user?.login === DEMO_LOGIN;
-  const stageDone = (route.stage === 2 && route.stage2Done && route.s2p.accepted) || (route.stage === 3 && route.s3.done) || (route.stage === 4 && route.s4.done);
+  const stageDone = (route.stage === 2 && route.stage2Done && route.s2p.accepted) || (route.stage === 3 && route.s3.done) || (route.stage === 4 && route.s4.done) || (route.stage === 5 && route.s5.done);
   const demoPass = () => {
     const student = user ? `${user.lastName} ${user.firstName} ${user.middleName}`.trim() : 'Talaba';
     const step = demoCompleteStage(route, student, READY);
@@ -92,7 +87,7 @@ export const RouteView: React.FC = () => {
     window.setTimeout(() => document.getElementById(`exp-${t}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
   };
   // Ish papkasidagi hujjatlar soni (CaseFolder bilan bir xil qoida)
-  const docCount = (route.registered ? 1 : 0) + (route.s2p.accepted ? 2 : 0) + (route.s3.dec.accepted ? 1 : 0) + (route.s3.sentAt ? 1 : 0) + (route.s4.done ? 1 : 0);
+  const docCount = (route.registered ? 1 : 0) + (route.s2p.accepted ? 2 : 0) + (route.s3.dec.accepted ? 1 : 0) + (route.s3.sentAt ? 1 : 0) + (route.s4.done ? 1 : 0) + (['guvoh', 'jabrlanuvchi', 'gumon'] as const).filter((k) => route.s5.persons[k].doc.accepted).length;
   // Tugmalar bosilganda yengil "tik" (portal orqali ochilgan oynalar ham React daraxti bo'yicha shu yerga keladi)
   const tapSound = (e: React.MouseEvent) => {
     const el = (e.target as HTMLElement).closest('button, [role="tab"], [role="button"]') as HTMLButtonElement | null;
@@ -182,9 +177,11 @@ export const RouteView: React.FC = () => {
                 <span className="min-w-4 h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">{docCount}</span>
               )}
             </button>
+            <VoiceToggle />
             <button
               type="button"
               onClick={() => {
+                if (!muted) stopSpeaking();
                 setMuted(!muted);
                 setMutedState(!muted);
               }}
@@ -211,7 +208,7 @@ export const RouteView: React.FC = () => {
             const ready = READY.includes(s.n);
             const reachable = ready && s.n <= route.maxStage;
             const active = s.n === route.stage;
-            const done = s.n < route.maxStage || (s.n === 2 && route.stage2Done && route.s2p.accepted) || (s.n === 3 && route.s3.done) || (s.n === 4 && route.s4.done);
+            const done = s.n < route.maxStage || (s.n === 2 && route.stage2Done && route.s2p.accepted) || (s.n === 3 && route.s3.done) || (s.n === 4 && route.s4.done) || (s.n === 5 && route.s5.done);
             const label = `${s.n}. ${s.short}${ready ? '' : ' — tez orada'}`;
             return (
               <li key={s.n} className="flex-1 min-w-0">
@@ -248,10 +245,13 @@ export const RouteView: React.FC = () => {
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="space-y-5"
         >
-          {route.stage === 1 && <Stage1Call store={store} />}
-          {route.stage === 2 && <Stage2Scene store={store} />}
-          {route.stage === 3 && <Stage3Experts store={store} />}
-          {route.stage === 4 && <Stage4Opening store={store} />}
+          <Suspense fallback={<div className="min-h-[40vh] rounded-[28px] bg-ds-surface animate-pulse" role="status" aria-label="Yuklanmoqda" />}>
+            {route.stage === 1 && <Stage1Call store={store} />}
+            {route.stage === 2 && <Stage2Scene store={store} />}
+            {route.stage === 3 && <Stage3Experts store={store} />}
+            {route.stage === 4 && <Stage4Opening store={store} />}
+            {route.stage === 5 && <Stage5Interrogations store={store} />}
+          </Suspense>
           {/* 2-bosqich xatolari voqea joyining o'ng panelida ko'rsatiladi */}
           <StageErrors
             violations={route.stage === 2 ? [] : route.violations.filter((v) => v.stage === route.stage)}
@@ -290,8 +290,17 @@ export const RouteView: React.FC = () => {
       )}
 
       {route.stage === 4 && route.s4.done && (
+        <section className="rounded-[28px] bg-[linear-gradient(120deg,var(--ds-surface),rgba(37,99,235,0.22))] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-sm text-ds-fg/85">Jinoyat ishi qo‘zg‘atildi. Endi guvoh, jabrlanuvchi va gumon qilinuvchini so‘roq qiling.</div>
+          <button type="button" onClick={() => goStage(5)} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-ds-primary hover:bg-ds-primary-hover text-white font-bold text-sm cursor-pointer">
+            5-bosqich: So‘roqlar <ArrowRight className="w-4 h-4" />
+          </button>
+        </section>
+      )}
+
+      {route.stage === 5 && route.s5.done && (
         <section className="rounded-[28px] bg-ds-surface p-5 flex items-center justify-between gap-4">
-          <div className="text-sm text-ds-muted">5-bosqich «So‘roqlar» keyingi navbatda ishlab chiqiladi.</div>
+          <div className="text-sm text-ds-muted">6-bosqich «Ayblov xulosasi va prokuror tekshiruvi» keyingi navbatda ishlab chiqiladi.</div>
           <span className="inline-flex items-center gap-1.5 text-xs text-ds-muted"><Lock className="w-3.5 h-3.5" /> Tez orada</span>
         </section>
       )}

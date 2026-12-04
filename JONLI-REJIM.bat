@@ -3,7 +3,7 @@ title E-Poligon - jonli rejim (dev)
 cd /d "%~dp0"
 echo.
 echo  ===== E-Poligon: jonli ishlab chiqish rejimi =====
-echo  O'zgarishlar brauzerda avtomatik yangilanadi.
+echo  Kod o'zgarsa brauzer o'zi yangilanadi; AI va ovoz ham ishlaydi.
 echo.
 where node >nul 2>nul
 if errorlevel 1 goto nonode
@@ -15,9 +15,10 @@ call npm install
 if errorlevel 1 goto err
 :run
 echo.
-echo  Server: http://localhost:5173  -  BU OYNANI YOPMANG!
+echo  Server: http://localhost:3000  -  BU OYNANI YOPMANG!
 echo.
-call npx vite --port 5173 --strictPort --host
+start "" http://localhost:3000/
+call npm run dev
 pause
 exit /b
 
@@ -29,4 +30,3 @@ exit /b
 :err
 echo  [!] Xato yuz berdi.
 pause
-exit /b

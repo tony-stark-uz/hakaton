@@ -5,20 +5,35 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowDown, ArrowUp, FileText, FolderOpen, GripVertical, ListOrdered, MapPinned, Printer, RotateCcw, Send, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, FileText, FlaskConical, FolderOpen, GripVertical, ListOrdered, MapPinned, Printer, RotateCcw, Send, X } from 'lucide-react';
 import { useCurrentUser } from '../../auth/authStore';
-import type { RouteStore } from './routeStore';
+import type { ExpertiseId, RouteStore } from './routeStore';
 import { SHEET_CSS } from './blankCss';
 import { CALL_TRANSCRIPT, CASE_164 } from './stage1Data';
 import { SCENE_CASE } from './stage2Data';
 import { PROTOCOL_DATE, STATIC, evidenceById } from './stage2Protocol';
 import type { ProtocolFields } from './stage2Protocol';
-import { Q_STATIC, assignedTypes, expertiseTitle } from './stage3Qaror';
+import { Q_STATIC, assignedTypes, buildQarorSample, expertResults, expertiseInst, expertiseName, expertiseQuestions, expertiseTitle, mainType, objectLine, objectsFor, qarorCtx, type QFields } from './stage3Qaror';
+import { PLANS, VICTIM_ID } from './stage3Data';
+import { arrivals, useNow } from './expertiseClock';
 import { ScenePlan } from './ScenePlan';
 import { caseOpened } from './FileIntoCase';
 import { Q4_STATIC, type Q4Fields } from './stage4Qaror';
+import { P5_CAPTION, P5_LAYOUT, P5_TITLE, type P5Fields } from './stage5Protocol';
+import { INTERROGATION_DATE, PERSONS } from './stage5Data';
 
-type DocId = 'raport' | 'bayonnoma' | 'sxema' | 'qaror' | 'kuzatuv' | 'qozgatish';
+type DocId =
+  | 'raport'
+  | 'bayonnoma'
+  | 'sxema'
+  | 'qaror'
+  | `qaror-${ExpertiseId}`
+  | 'kuzatuv'
+  | 'qozgatish'
+  | 'soroq-guvoh'
+  | 'soroq-jabrlanuvchi'
+  | 'soroq-gumon'
+  | `xulosa-${ExpertiseId}`;
 
 interface FolderDoc {
   id: DocId;
@@ -49,7 +64,27 @@ const Paras: React.FC<{ text?: string }> = ({ text }) => (
   </>
 );
 
-const CHRONO: DocId[] = ['raport', 'bayonnoma', 'sxema', 'qaror', 'kuzatuv', 'qozgatish'];
+/** Xronologik tartib: avtomatik qarorlar asosiy qarordan keyin, ekspert xulosalari — kelish muddati bo'yicha oxirida */
+const chronoOrder = (otherTypes: ExpertiseId[], arrivedTypes: ExpertiseId[]): DocId[] => [
+  'raport',
+  'bayonnoma',
+  'sxema',
+  'qaror',
+  ...otherTypes.map((t) => `qaror-${t}` as DocId),
+  'kuzatuv',
+  'qozgatish',
+  'soroq-guvoh',
+  'soroq-jabrlanuvchi',
+  'soroq-gumon',
+  ...arrivedTypes.map((t) => `xulosa-${t}` as DocId),
+];
+
+const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+/** Ko'zdan kechirish sanasidan (2026-yil 3-dekabr) N kun keyingi sana — xulosa sanasi */
+const dateAfter = (days: number) => {
+  const d = new Date(2026, 11, 3 + days);
+  return `${d.getFullYear()}-yil ${d.getDate()}-${MONTHS[d.getMonth()]}`;
+};
 
 const P: React.FC<{ children: React.ReactNode; c?: boolean; b?: boolean; np?: boolean }> = ({ children, c, b, np }) => (
   <p className={c ? 'bn-c' : np ? 'bn-np' : 'bn-p'} style={{ fontWeight: b ? 700 : undefined, whiteSpace: 'pre-wrap' }}>
@@ -63,6 +98,16 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
   const student = user ? `${user.lastName} ${user.firstName} ${user.middleName}`.trim() : 'Talaba';
   const mode = caseOpened(route) ? 'sew' : 'folder';
 
+  // Ekspertiza: asosiy qaror (talaba yozgan) + qolgan turlar bo'yicha avtomatik qarorlar; xulosalar o'yin vaqtida keladi
+  const types = assignedTypes(route);
+  const main = mainType(route);
+  const otherTypes = types.filter((t) => t !== main);
+  const otherKey = otherTypes.join();
+  const pre = route.s3.sentAt ? arrivals(route, Date.now()) : [];
+  useNow(open && pre.some((a) => !a.arrived)); // papka ochiq bo'lsa — yangi xulosa kelganda qayta chiziladi
+  const arrivedList = pre.filter((a) => a.arrived);
+  const arrivedKey = arrivedList.map((a) => a.type).join();
+
   // Mavjud hujjatlar (qabul qilinganlari)
   const available = useMemo(() => {
     const list: FolderDoc[] = [];
@@ -71,11 +116,20 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
       list.push({ id: 'bayonnoma', title: 'Hodisa joyini ko‘zdan kechirish bayonnomasi', date: PROTOCOL_DATE, pages: 2, icon: FileText });
       list.push({ id: 'sxema', title: 'Voqea joyi sxemasi (bayonnomaga ilova)', date: PROTOCOL_DATE, pages: 1, icon: MapPinned });
     }
-    if (route.s3.dec.accepted) list.push({ id: 'qaror', title: 'Ekspertiza tayinlash to‘g‘risida qaror', date: PROTOCOL_DATE, pages: 1, icon: FileText });
+    if (route.s3.dec.accepted) {
+      list.push({ id: 'qaror', title: main ? `${expertiseTitle(main)} ekspertiza tayinlash to‘g‘risida qaror` : 'Ekspertiza tayinlash to‘g‘risida qaror', date: PROTOCOL_DATE, pages: 1, icon: FileText });
+      otherTypes.forEach((t) => list.push({ id: `qaror-${t}`, title: `${expertiseTitle(t)} ekspertiza tayinlash to‘g‘risida qaror`, date: PROTOCOL_DATE, pages: 1, icon: FileText }));
+    }
     if (route.s3.sentAt) list.push({ id: 'kuzatuv', title: 'Kuzatuv xati (ekspertiza markaziga)', date: PROTOCOL_DATE, pages: 1, icon: Send });
     if (route.s4.done) list.push({ id: 'qozgatish', title: 'Jinoyat ishini qo‘zg‘atish to‘g‘risida qaror', date: PROTOCOL_DATE, pages: 1, icon: FileText });
+    (['guvoh', 'jabrlanuvchi', 'gumon'] as const).forEach((k) => {
+      if (route.s5.persons[k].doc.accepted) list.push({ id: `soroq-${k}`, title: `${P5_TITLE[k]} (${PERSONS[k].short})`, date: INTERROGATION_DATE, pages: 2, icon: FileText });
+    });
+    arrivedList.forEach((a) => list.push({ id: `xulosa-${a.type}`, title: `Ekspert xulosasi — ${a.title} ekspertiza`, date: dateAfter(a.days), pages: 2, icon: FlaskConical }));
     return list;
-  }, [route.registered, route.s2p.accepted, route.s3.dec.accepted, route.s3.sentAt, route.s4.done]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.registered, route.s2p.accepted, route.s3.dec.accepted, route.s3.sentAt, route.s4.done, route.s5.persons, main, otherKey, arrivedKey]);
+  const CHRONO = useMemo(() => chronoOrder(otherTypes, arrivedList.map((a) => a.type)), [otherKey, arrivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Talaba tartibi + yangi qo'shilganlar (xronologik)
   const docs = useMemo(() => {
@@ -83,7 +137,7 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
     const saved = route.folderOrder.filter((id): id is DocId => byId.has(id as DocId));
     const rest = CHRONO.filter((id) => byId.has(id) && !saved.includes(id));
     return [...saved, ...rest].map((id) => byId.get(id)!);
-  }, [available, route.folderOrder]);
+  }, [available, route.folderOrder, CHRONO]);
 
   // Varaq raqamlari: 1-varaq — ro'yxat (opis)
   const sheets = useMemo(() => {
@@ -143,11 +197,132 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
   }, [open]);
 
   const label = mode === 'sew' ? `Jinoyat ishi № ${SCENE_CASE.caseNumber}` : `Tekshiruv materiali № ${route.regNo ?? '—'}`;
-  const f = route.s3.dec.fields as Record<string, string>;
-  const fv = (k: string) => (f[k] ?? '').trim() || '________';
-  const types = assignedTypes(route);
 
   // ---------------------------------------------------------------- hujjatlar matni
+  // Ekspertiza tayinlash to'g'risida qaror (asosiy — talaba yozgan; qolganlari — saralash asosida avtomatik)
+  const renderQaror = (f: QFields) => {
+    const fv = (k: keyof QFields) => (f[k] ?? '').trim() || '________';
+    return page(
+        <>
+          <P c b>
+            Q A R O R
+          </P>
+          <P c>(ekspertiza tayinlash to‘g‘risida)</P>
+          <div className="bn-gap" />
+          <div className="bn-row">
+            <span>{fv('sana')}</span>
+            <span>{fv('hudud')}</span>
+          </div>
+          <div className="bn-gap" />
+          <P>
+            {fv('tuzuvchi')} № {fv('ish')} tekshiruv materialini ko‘rib chiqib,
+          </P>
+          <P c b>
+            A N I Q L A D I M :
+          </P>
+          <Paras text={f.aniqladi} />
+          <P>{Q_STATIC.boshi('')}</P>
+          <P c b>
+            Q A R O R &nbsp;Q I L D I M :
+          </P>
+          <P>1. {fv('turi')} ekspertizasi tayinlansin.</P>
+          <P>2. Ekspertizani o‘tkazish {fv('muassasa')}ga topshirilsin.</P>
+          <P>3. Ekspert oldiga quyidagi savollar qo‘yilsin:</P>
+          <Paras text={f.savollar} />
+          <P>4. Ekspert ixtiyoriga quyidagi obyektlar taqdim etilsin:</P>
+          <Paras text={f.obyektlar} />
+          <P>5. {Q_STATIC.ogoh}</P>
+          <P>6. Qaror bilan {fv('tanish')} tanishtirilsin.</P>
+          <div className="bn-gap" />
+          <P np>Yunusobod tumani IIB Tergov bo‘limi tergovchisi ____________ {student}</P>
+        </>
+      
+    );
+  };
+
+  // Ekspert xulosasi — har bir tayinlangan tur bo'yicha bittadan, kelgan paytda papkaga tushadi
+  const renderXulosa = (t: ExpertiseId) => {
+    const meta = arrivedList.find((a) => a.type === t);
+    const objs = objectsFor(route, t);
+    const res = expertResults(route).filter((r) => r.exp === t);
+    const questions = t === main ? (route.s3.dec.fields.savollar ?? '').trim() : expertiseQuestions(t).map((q, i) => `${i + 1}. ${q}`).join('\n');
+    const no = types.indexOf(t) + 1;
+    return (
+      <div className="space-y-6">
+        {page(
+          <>
+            <P np>{expertiseInst(t)}</P>
+            <div className="bn-gap" />
+            <P c b>
+              E K S P E R T &nbsp;X U L O S A S I &nbsp;№ {no}
+            </P>
+            <P c>({expertiseName(t)} ekspertizasi)</P>
+            <div className="bn-gap" />
+            <div className="bn-row">
+              <span>{meta ? dateAfter(meta.days) : '________'}</span>
+              <span>Toshkent shahri</span>
+            </div>
+            <div className="bn-gap" />
+            <P>
+              Yunusobod tumani IIB Tergov bo‘limi tergovchisi {student}ning {PROTOCOL_DATE}dagi ekspertiza tayinlash to‘g‘risidagi qaroriga asosan № {route.regNo ?? '—'} tekshiruv materiali bo‘yicha {expertiseName(t)} ekspertizasi o‘tkazildi.
+            </P>
+            <P>
+              Ekspertga O‘zbekiston Respublikasi JPKning 68-moddasida nazarda tutilgan huquq va majburiyatlari tushuntirildi, bila turib yolg‘on xulosa berganlik uchun jinoiy javobgarlik haqida ogohlantirildi.
+            </P>
+            <P np>Ekspert ____________ (imzo)</P>
+            <div className="bn-gap" />
+            <P b>Ekspertizaga taqdim etilgan obyektlar:</P>
+            {objs.map((o, i) => (
+              <P key={o.id}>
+                {i + 1}) {objectLine(o)}
+              </P>
+            ))}
+            <P>Obyektlar muhrlangan qadoqlarda, butunligi buzilmagan holda kelib tushdi.</P>
+            <div className="bn-gap" />
+            <P b>Ekspert oldiga qo‘yilgan savollar:</P>
+            <Paras text={questions} />
+          </>
+        )}
+        {page(
+          <>
+            <P c b>
+              T A D Q I Q O T &nbsp;N A T I J A L A R I
+            </P>
+            <div className="bn-gap" />
+            {objs.map((o, i) => {
+              const r = res.find((x) => x.objId === o.id);
+              const name = o.id === VICTIM_ID ? o.title : `№${o.no} ${o.title.toLowerCase()}`;
+              const text = r?.text || (PLANS[o.id] ? 'Ushbu ekspertiza turi bo‘yicha obyektda tadqiqot uchun yaroqli izlar aniqlanmadi.' : 'Obyekt ishga aloqador izlarga ega emas — savollarga javob berish imkoni yo‘q.');
+              return (
+                <P key={o.id}>
+                  {i + 1}. {name}: {text}
+                </P>
+              );
+            })}
+            <div className="bn-gap" />
+            <P c b>
+              X U L O S A :
+            </P>
+            {res.length === 0 ? (
+              <P>Taqdim etilgan obyektlarda qo‘yilgan savollarga javob berish uchun yetarli izlar aniqlanmadi.</P>
+            ) : (
+              res.map((r, i) => (
+                <P key={r.objId}>
+                  {i + 1}) {r.spoiled ? 'Biologik namuna yaroqsiz holga kelgan — DNK profilini aniqlashning imkoni bo‘lmadi.' : r.text}
+                </P>
+              ))
+            )}
+            <div className="bn-gap" />
+            <P np>Ilova: obyektlar qayta muhrlangan holda qaytarilmoqda.</P>
+            <div className="bn-gap" />
+            <P np>Ekspert ____________ (imzo)</P>
+            <P np>Muhr o‘rni</P>
+          </>
+        )}
+      </div>
+    );
+  };
+
   const page = (body: React.ReactNode) => <div className="bn-page shadow-[0_8px_30px_rgba(0,0,0,0.25)]">{body}</div>;
   const renderDoc = (id: 'opis' | DocId) => {
     if (id === 'opis')
@@ -316,42 +491,40 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
           <ScenePlan items={route.s2.seized.map((s) => ({ ...s, title: evidenceById(s.id).title }))} onPlace={() => undefined} readOnly />
         </div>
       );
-    if (id === 'qaror')
+    if (id === 'qaror') return renderQaror(route.s3.dec.fields as QFields);
+    if (id.startsWith('qaror-')) {
+      const t = id.slice(6) as ExpertiseId;
+      return renderQaror(buildQarorSample(qarorCtx(route, student, t)));
+    }
+    if (id.startsWith('xulosa-')) return renderXulosa(id.slice(7) as ExpertiseId);
+    if (id.startsWith('soroq-')) {
+      const k = id.slice(6) as 'guvoh' | 'jabrlanuvchi' | 'gumon';
+      const q = route.s5.persons[k].doc.fields as P5Fields;
       return page(
         <>
           <P c b>
-            Q A R O R
+            S O‘ R O Q &nbsp;B A Y O N N O M A S I
           </P>
-          <P c>(ekspertiza tayinlash to‘g‘risida)</P>
+          <P c>({P5_TITLE[k].replace(' bayonnomasi', '').toLowerCase()})</P>
           <div className="bn-gap" />
-          <div className="bn-row">
-            <span>{fv('sana')}</span>
-            <span>{fv('hudud')}</span>
-          </div>
+          {P5_LAYOUT[k].map((f) =>
+            f === 'korsatma' || f === 'savollar' || f === 'dalil' || f === 'malumot' ? (
+              <React.Fragment key={f}>
+                <P>{P5_CAPTION[f][0].toUpperCase() + P5_CAPTION[f].slice(1)}:</P>
+                <Paras text={q[f]} />
+              </React.Fragment>
+            ) : (
+              <P key={f}>
+                {P5_CAPTION[f][0].toUpperCase() + P5_CAPTION[f].slice(1)}: {(q[f] ?? '').trim() || '________'}
+              </P>
+            )
+          )}
           <div className="bn-gap" />
-          <P>
-            {fv('tuzuvchi')} № {fv('ish')}-sonli jinoyat ishi materiallarini ko‘rib chiqib,
-          </P>
-          <P c b>
-            A N I Q L A D I M :
-          </P>
-          <Paras text={f.aniqladi} />
-          <P>{Q_STATIC.boshi('')}</P>
-          <P c b>
-            Q A R O R &nbsp;Q I L D I M :
-          </P>
-          <P>1. {fv('turi')} ekspertizasi tayinlansin.</P>
-          <P>2. Ekspertizani o‘tkazish {fv('muassasa')}ga topshirilsin.</P>
-          <P>3. Ekspert oldiga quyidagi savollar qo‘yilsin:</P>
-          <Paras text={f.savollar} />
-          <P>4. Ekspert ixtiyoriga quyidagi obyektlar taqdim etilsin:</P>
-          <Paras text={f.obyektlar} />
-          <P>5. {Q_STATIC.ogoh}</P>
-          <P>6. Qaror bilan {fv('tanish')} tanishtirilsin.</P>
-          <div className="bn-gap" />
+          <P np>Bayonnoma men bilan o‘qib chiqildi, ko‘rsatmalarim to‘g‘ri yozilgan. ____________ ({PERSONS[k].short})</P>
           <P np>Yunusobod tumani IIB Tergov bo‘limi tergovchisi ____________ {student}</P>
         </>
       );
+    }
     if (id === 'qozgatish') {
       const q = route.s4.dec.fields as Q4Fields;
       const qv = (k: keyof Q4Fields) => (q[k] ?? '').trim() || '________';
@@ -403,7 +576,7 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
         </P>
         <div className="bn-gap" />
         <P>
-          Sizga № {SCENE_CASE.caseNumber}-sonli material bo‘yicha {types.length} ta ekspertiza ({types.map(expertiseTitle).join(', ')}) tayinlash to‘g‘risidagi qaror(lar) va tekshiruv obyektlari qadoqlangan, muhrlangan holda yuborilmoqda.
+          Sizga № {route.regNo ?? '—'} tekshiruv materiali bo‘yicha {types.length} ta ekspertiza ({types.map(expertiseTitle).join(', ')}) tayinlash to‘g‘risidagi qaror(lar) va tekshiruv obyektlari qadoqlangan, muhrlangan holda yuborilmoqda.
         </P>
         <P>Ekspertiza xulosalarini qonunda belgilangan muddatda taqdim etishingizni so‘rayman.</P>
         <P>Ilova: qaror(lar), obyektlar — muhrlangan qadoqlarda.</P>

@@ -451,6 +451,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
         role="Yunusobod tumani IIB Tergov bo‘limi boshlig‘i"
         icon={AlertTriangle}
         tone="warn"
+        voice="boss"
         lines={BOSS_LINES}
         options={BOSS_OPTIONS}
         onDone={onBoss}
@@ -460,6 +461,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
         caller="Navbatchi jarroh"
         role="Yunusobod tuman tibbiyot birlashmasi"
         icon={Hospital}
+        voice="doctor"
         lines={HOSPITAL_LINES}
         okText="Tushuntirishni ishga qo‘shish"
         onDone={onHospital}

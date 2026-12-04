@@ -56,10 +56,10 @@ export const AuthScreen: React.FC = () => {
         />
 
         <motion.div className="relative flex items-center gap-4" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}>
-          <EPoligonLogo size="lg" />
+          <EPoligonLogo size="xl" />
           <div>
-            <div className="text-2xl font-black tracking-tight text-white">E-Poligon</div>
-            <div className="text-sm text-blue-200">Virtual tergov poligoni · HMQA</div>
+            <div className="text-4xl font-black tracking-tight text-white">E-Poligon</div>
+            <div className="text-lg font-semibold text-blue-200">Virtual tergov poligoni · HMQA</div>
           </div>
         </motion.div>
 
@@ -101,10 +101,10 @@ export const AuthScreen: React.FC = () => {
       <main className="flex items-center justify-center p-5 sm:p-10">
         <div className="w-full max-w-[460px]">
           <div className="lg:hidden flex items-center gap-3 mb-8">
-            <EPoligonLogo size="md" />
+            <EPoligonLogo size="lg" />
             <div>
-              <div className="text-xl font-black">E-Poligon</div>
-              <div className="text-xs text-ds-muted">Virtual tergov poligoni · HMQA</div>
+              <div className="text-3xl font-black">E-Poligon</div>
+              <div className="text-sm font-semibold text-ds-muted">Virtual tergov poligoni · HMQA</div>
             </div>
           </div>
 

@@ -5,7 +5,7 @@
 import { ACCEPT_THRESHOLD, analyse, common, normalizeText, re, type CheckFn, type NormDoc } from '../../utils/practiceEngine';
 import { EVIDENCE_NOTES, PackageKind, SCENE_CASE } from './stage2Data';
 import { evidenceById, protocolCtx, PROTOCOL_DATE } from './stage2Protocol';
-import { EXPERTISES, VICTIM_ID } from './stage3Data';
+import { EXPERTISES, PLANS, VICTIM_ID } from './stage3Data';
 import type { ExpertiseId, RouteState, SeizedItem } from './routeStore';
 
 // ------------------------------------------------------------------ blanka maydonlari
@@ -17,7 +17,7 @@ export const Q_CAPTION: Record<QFieldId, string> = {
   sana: 'kun, oy, yil',
   hudud: 'joy',
   tuzuvchi: 'tergovchining mansabi, unvoni, F.I.Sh.',
-  ish: 'jinoyat ishi raqami',
+  ish: 'tekshiruv materiali raqami',
   aniqladi: 'ish holatlari va ekspertiza tayinlash sabablari',
   turi: 'ekspertiza turi',
   muassasa: 'ekspertiza muassasasi',
@@ -110,6 +110,8 @@ const TYPE_META: Record<ExpertiseId, { name: string; nameRe: string; inst: strin
 };
 
 export const expertiseName = (t: ExpertiseId) => TYPE_META[t].name;
+export const expertiseInst = (t: ExpertiseId) => TYPE_META[t].inst;
+export const expertiseQuestions = (t: ExpertiseId) => TYPE_META[t].questions;
 export const expertiseTitle = (t: ExpertiseId) => EXPERTISES.find((x) => x.id === t)?.title ?? t;
 
 const PKG_TO: Record<PackageKind, string> = {
@@ -142,6 +144,8 @@ export interface QarorCtx {
   seized: SeizedItem[];
   start: string;
   end: string;
+  /** Tekshiruv materiali raqami (1-bosqichda ro'yxatga olingan) — ish hali qo'zg'atilmagan */
+  regNo: string;
 }
 
 /** Ob'ektlar: muhrlangan dalillar + jabrlanuvchi; tayinlash bo'yicha guruhlanadi */
@@ -169,7 +173,7 @@ export function mainType(route: RouteState): ExpertiseId | null {
 
 export function qarorCtx(route: RouteState, student: string, type: ExpertiseId): QarorCtx {
   const pc = protocolCtx(route, student);
-  return { student, type, objects: objectsFor(route, type), seized: pc.seized, start: pc.start, end: pc.end };
+  return { student, type, objects: objectsFor(route, type), seized: pc.seized, start: pc.start, end: pc.end, regNo: route.regNo ?? 'M0126294/2026-1' };
 }
 
 // ------------------------------------------------------------------ tekshiruvlar
@@ -217,7 +221,7 @@ export function buildQarorChecks(ctx: QarorCtx): QarorCheck[] {
     { id: 'sana', label: 'Qaror sanasi (kun, oy, yil)', norm: 'JPK 180-modda', critical: true, fields: ['sana'], test: common.date().test },
     { id: 'hudud', label: 'Qaror chiqarilgan joy', norm: 'JPK 180-modda', fields: ['hudud'], test: re('toshkent', 'shahar', 'shahri', 'tuman') },
     { id: 'tuzuvchi', label: 'Tergovchining mansabi, unvoni va F.I.Sh.', norm: 'JPK 180-modda', critical: true, fields: ['tuzuvchi'], test: (d) => re('tergovchi')(d) && (!surname || d.norm.includes(surname)) },
-    { id: 'ish', label: `Jinoyat ishi raqami (${SCENE_CASE.caseNumber})`, norm: 'JPK 180-modda', fields: ['ish'], test: re('1164') },
+    { id: 'ish', label: `Tekshiruv materiali raqami (${ctx.regNo})`, norm: 'JPK 180-modda', fields: ['ish'], test: (d) => { const g = ctx.regNo.replace(/\D/g, ''); return (g ? d.digits.includes(g) : false) || re('m0126294')(d); } },
     { id: 'holat', label: 'Ish holatlari: qachon, qayerda, nima sodir bo‘lgan', norm: 'JPK 180-modda', critical: true, fields: ['aniqladi'], test: (d) => re('bodomzor')(d) && re('bosqin', 'hujum', 'pichoq', 'jaroh')(d) },
     { id: 'kozdan', label: 'Obyektlar hodisa joyini ko‘zdan kechirishda olingani (3-dekabr)', norm: 'JPK 180-modda', fields: ['aniqladi', 'obyektlar'], test: (d) => re('kozdan kechir')(d) && re('3.?dekabr', '03\\.12', '3 dekabr')(d) },
     { id: 'sabab', label: 'Ekspertiza tayinlash sababi (maxsus bilim zarurligi)', norm: 'JPK 172-modda', fields: ['aniqladi'], test: re('maxsus bilim', 'zarur', 'aniqlash maqsad', 'sabab') },
@@ -325,7 +329,7 @@ export function buildQarorSample(ctx: QarorCtx): QFields {
     sana: PROTOCOL_DATE,
     hudud: 'Toshkent shahri',
     tuzuvchi: `Yunusobod tumani IIB Tergov bo‘limi tergovchisi, leytenant ${ctx.student}`,
-    ish: SCENE_CASE.caseNumber,
+    ish: ctx.regNo,
     aniqladi:
       `${PROTOCOL_DATE} kuni soat 02:17 da 102 xizmatiga Toshkent shahri, Yunusobod tumani, Bodomzor ko‘chasi, 14-uyda noma’lum shaxs uy egasi ${VICTIM_NAME}ga pichoq bilan hujum qilib, sog‘lig‘iga zarar yetkazgani va seyfdagi pullarni olib qochgani haqida xabar kelib tushdi. ` +
       `Shu kuni soat ${ctx.start} dan ${ctx.end} gacha o‘tkazilgan hodisa joyini ko‘zdan kechirishda jinoyat izlari bo‘lgan buyumlar olib qo‘yildi, qadoqlandi va muhrlandi. ` +
@@ -348,3 +352,38 @@ export function objectStatus(text: string | undefined, o: QarorObject): ObjStatu
 }
 
 export const PKG_LABEL_TO = PKG_TO;
+
+// ------------------------------------------------------------------ ekspert xulosalari (Stage3Experts va «Ish papkasi» uchun yagona manba)
+
+export const SPOILED_TEXT = 'Namuna yaroqsiz: noto‘g‘ri qadoqlangani sababli biologik iz buzilgan, DNK aniqlab bo‘lmadi.';
+
+export interface ExpertResult {
+  objId: string;
+  exp: ExpertiseId;
+  text: string;
+  spoiled: boolean;
+  clue?: string;
+}
+
+/** Yuborilgan ekspertizalar natijalari: muhrlangan, ishga aloqador, zarur/ruxsat etilgan tur bo'yicha */
+export function expertResults(route: RouteState): ExpertResult[] {
+  if (!route.s3.sentAt) return [];
+  const objs = [...route.s2.seized]
+    .sort((a, b) => a.no - b.no)
+    .filter((s) => s.sealed)
+    .map((s) => {
+      const e = evidenceById(s.id);
+      return { id: s.id, distractor: Boolean(e.distractor), badPackage: Boolean(e.pkg && s.pkg && s.pkg !== e.pkg) };
+    });
+  objs.push({ id: VICTIM_ID, distractor: false, badPackage: false });
+  return objs
+    .filter((o) => !o.distractor && PLANS[o.id])
+    .flatMap((o) => {
+      const plan = PLANS[o.id];
+      const chosen = (route.s3.assigned[o.id] ?? []).filter((c) => plan.needed.includes(c) || (plan.optional ?? []).includes(c));
+      return chosen.map((c) => {
+        const spoiled = Boolean(c === 'biologik' && plan.biologicalSensitive && o.badPackage);
+        return { objId: o.id, exp: c, text: spoiled ? SPOILED_TEXT : plan.result[c] ?? '', spoiled, clue: spoiled ? undefined : plan.clue?.[c] };
+      });
+    });
+}

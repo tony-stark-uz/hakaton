@@ -58,6 +58,7 @@ const KIT_ICONS: Record<KitId, { icon: LucideIcon; tone: IconTone }> = {
   polietilen: { icon: ShoppingBag, tone: 'warning' },
 };
 import { CALL_TRANSCRIPT, CASE_164, FIRST_ACTIONS, KIT, TEAM, nextRegNo } from './stage1Data';
+import { speak, stopSpeaking } from '../voice/voice';
 import { IncomingCall } from './IncomingCall';
 import { playBlip } from './sfx';
 import { DemoSkip } from './DemoSkip';
@@ -237,6 +238,14 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
     }, shown === 0 ? 500 : Math.min(2600, 700 + prev * 18));
     return () => window.clearTimeout(t);
   }, [phase, shown]);
+
+  // O'zbekcha ovoz: har bir yangi satr navbat bilan o'qiladi (operator — ayol, arizachi — erkak ovozi)
+  React.useEffect(() => {
+    if (phase !== 'talking' || shown === 0) return;
+    const l = CALL_TRANSCRIPT[shown - 1];
+    void speak(l.text, l.who === 'op' ? 'operator' : 'caller');
+  }, [phase, shown]);
+  React.useEffect(() => () => stopSpeaking(), []);
 
   React.useEffect(() => {
     if (phase !== 'talking') return;

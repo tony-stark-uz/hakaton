@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Phone, PhoneOff, type LucideIcon } from 'lucide-react';
 import { playBlip, playPickup, startPhoneRing } from './sfx';
+import { speak, stopSpeaking, type VoiceRole } from '../voice/voice';
 
 export interface CallOption<T extends string> {
   id: T;
@@ -25,10 +26,12 @@ interface Props<T extends string> {
   options?: CallOption<T>[];
   /** Variantsiz qo'ng'iroq uchun yakunlovchi tugma matni */
   okText?: string;
+  /** O'zbekcha ovoz bilan o'qish (qo'ng'iroq qiluvchining roli) */
+  voice?: VoiceRole;
   onDone: (choice: T | null) => void;
 }
 
-export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, tone = 'info', lines, options, okText = 'Tushunarli', onDone }: Props<T>) {
+export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, tone = 'info', lines, options, okText = 'Tushunarli', voice, onDone }: Props<T>) {
   const [phase, setPhase] = useState<'ring' | 'talk' | 'reply'>('ring');
   const [shown, setShown] = useState(0);
   const [choice, setChoice] = useState<CallOption<T> | null>(null);
@@ -52,6 +55,19 @@ export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, to
     }, shown === 0 ? 350 : 1100);
     return () => window.clearTimeout(t);
   }, [phase, shown, lines.length]);
+
+  // Ovoz: har bir yangi satr va javob reaktsiyasi
+  useEffect(() => {
+    if (voice && phase === 'talk' && shown > 0) void speak(lines[shown - 1], voice);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, phase]);
+  useEffect(() => {
+    if (voice && choice) void speak(choice.reply, voice, { interrupt: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choice]);
+  useEffect(() => {
+    if (!open) stopSpeaking();
+  }, [open]);
 
   const answer = () => {
     stopRef.current?.();

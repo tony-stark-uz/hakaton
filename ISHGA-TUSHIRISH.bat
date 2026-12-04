@@ -21,9 +21,10 @@ if errorlevel 1 goto err
 :run
 echo.
 echo  [3/3] Server ishga tushmoqda. BU OYNANI YOPMANG!
+echo        Ilova:    http://localhost:3000/
 echo        Taqdimot: http://localhost:3000/taqdimot/
 echo.
-start "" cmd /c "timeout /t 8 >nul & start http://localhost:3000/taqdimot/"
+start "" cmd /c "timeout /t 8 >nul & start http://localhost:3000/"
 set NODE_ENV=production
 call npx tsx server.ts
 echo.

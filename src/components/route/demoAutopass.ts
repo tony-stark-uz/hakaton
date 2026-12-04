@@ -8,7 +8,10 @@ import { buildSample, protocolCtx } from './stage2Protocol';
 import { buildQarorSample, mainType, qarorCtx } from './stage3Qaror';
 import { FACTS, QUAL_FEATURES } from './stage4Data';
 import { buildQ4Sample } from './stage4Qaror';
-import type { ExpertiseId, FactBin, RouteState, SeizedItem } from './routeStore';
+import { DETAIN_ACTS, DETAIN_TERMS, GROUNDS, PERSONS, PRE_ACTIONS, SHOW_EVIDENCE } from './stage5Data';
+import { factUnlocked, narrativeFacts } from './stage5Engine';
+import { buildP5Sample } from './stage5Protocol';
+import type { ChatTurn, ExpertiseId, FactBin, PersonId, RouteState, S5Person, SeizedItem, Stage5State } from './routeStore';
 
 export interface DemoStep {
   patch: Partial<RouteState>;
@@ -93,7 +96,51 @@ export function demoCompleteStage(r: RouteState, student: string, ready: number[
       next: ready.includes(5) ? 5 : null,
     };
   }
+  if (r.stage === 5) {
+    let s5: Stage5State = { ...r.s5, detainEvent: true, det: idealDet(), active: null };
+    (['guvoh', 'jabrlanuvchi', 'gumon'] as const).forEach((pid) => {
+      const p = idealInterrogation(s5.persons[pid], pid);
+      const fields = buildP5Sample({ pid, student, person: p });
+      s5 = { ...s5, persons: { ...s5.persons, [pid]: { ...p, finished: true, doc: { fields, attempts: 1, lastScore: 100, accepted: true } } } };
+    });
+    return { patch: { s5: { ...s5, done: true }, violations: withoutStage(r, 5) }, next: ready.includes(6) ? 6 : null };
+  }
   return null;
+}
+
+// ------------------------------------------------------------------ 5-bosqich yordamchilari
+
+const idealDet = (): Stage5State['det'] => ({
+  grounds: GROUNDS.filter((g) => g.ok).map((g) => g.id),
+  acts: DETAIN_ACTS.filter((a) => a.ok).map((a) => a.id),
+  terms: Object.fromEntries(DETAIN_TERMS.map((t) => [t.id, t.correct])),
+  done: true,
+});
+
+const idealPre = (pid: PersonId): Pick<S5Person, 'place' | 'pre'> => ({
+  place: PERSONS[pid].places.find((x) => x.ok)!.id,
+  pre: PRE_ACTIONS.filter((a) => a.rule[pid] === 'need').map((a) => a.id),
+});
+
+/** Ideal so'roq: tayyorgarlik, erkin hikoya, har bir fakt bo'yicha ochiq savol; gumon qilinuvchiga — ikki dalil */
+function idealInterrogation(p: S5Person, pid: PersonId): S5Person {
+  const meta = PERSONS[pid];
+  const presented = pid === 'gumon' ? [...new Set([...p.presented, 'topilma', 'daktilo'])] : p.presented;
+  const chat: ChatTurn[] = [...p.chat];
+  presented
+    .filter((id) => !p.presented.includes(id))
+    .forEach((id) => {
+      const e = SHOW_EVIDENCE.find((x) => x.id === id)!;
+      chat.push({ q: `${e.title}: ${e.text}`, a: e.reply, light: 'green', ev: e.title.toLowerCase(), coach: 'Dalil ko‘rsatildi.', law: 'JPK 103' });
+    });
+  const revealed = new Set([...p.revealed, ...narrativeFacts(pid)]);
+  meta.facts
+    .filter((f) => !revealed.has(f.id) && factUnlocked(f, presented) && f.ask)
+    .forEach((f) => {
+      chat.push({ q: f.ask!, a: f.answer, light: 'green', coach: 'Ochiq, xolis savol.', law: 'JPK 101, 102' });
+      revealed.add(f.id);
+    });
+  return { ...p, ...idealPre(pid), preDone: true, narrative: true, chat, revealed: [...revealed], presented, silent: false };
 }
 
 // ------------------------------------------------------------------ bo'limlar bo'yicha demo (bo'limni alohida o'tkazish)
@@ -185,5 +232,19 @@ export const demoSection = {
   s4Qual: (r: RouteState): Partial<RouteState> => ({
     s4: { ...r.s4, qual: idealQual(r.s4.event) },
     violations: dropIds(r, (id) => id.startsWith('s4-q-') || id === 's4-requal'),
+  }),
+  /** 5-bosqich: so'roqqa ideal tayyorgarlik (joy va harakatlar) */
+  s5Pre: (r: RouteState, pid: PersonId): Partial<RouteState> => ({
+    s5: { ...r.s5, persons: { ...r.s5.persons, [pid]: { ...r.s5.persons[pid], ...idealPre(pid) } } },
+    violations: dropIds(r, (id) => id.startsWith(`s5-${pid}-pre-`) || id === `s5-${pid}-place`),
+  }),
+  /** 5-bosqich: barcha holatlarni ochuvchi ochiq savollar */
+  s5Ask: (r: RouteState, pid: PersonId): Partial<RouteState> => ({
+    s5: { ...r.s5, persons: { ...r.s5.persons, [pid]: idealInterrogation(r.s5.persons[pid], pid) } },
+  }),
+  /** 5-bosqich: ushlab turish — asos, harakatlar, muddatlar */
+  s5Detain: (r: RouteState): Partial<RouteState> => ({
+    s5: { ...r.s5, det: { ...idealDet(), done: false } },
+    violations: dropIds(r, (id) => id.startsWith('s5-det-')),
   }),
 };

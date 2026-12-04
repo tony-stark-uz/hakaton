@@ -6,6 +6,8 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Send, X } from 'lucide-react';
 import { SaidaAvatar } from './SaidaAvatar';
+import { speak } from '../voice/voice';
+import { MicButton, SpeakButton } from '../voice/VoiceUi';
 import { SAIDA_GREETING, SAIDA_NAME, mentorStage, offlineAnswer } from './mentorData';
 import type { RouteViolation } from '../route/routeStore';
 
@@ -127,10 +129,13 @@ export const SaidaMentor: React.FC<{
     setInput('');
     if (preset) {
       setMsgs((m) => [...m, msg('saida', preset)]);
+      void speak(preset, 'saida', { interrupt: true });
       return;
     }
     if (online === false) {
-      setMsgs((m) => [...m, msg('saida', offlineAnswer(stage, q))]);
+      const a = offlineAnswer(stage, q);
+      setMsgs((m) => [...m, msg('saida', a)]);
+      void speak(a, 'saida', { interrupt: true });
       return;
     }
     setBusy(true);
@@ -149,9 +154,12 @@ export const SaidaMentor: React.FC<{
       if (!res.ok || data.useFallback || !data.reply) throw new Error('fallback');
       setOnline(true);
       setMsgs((m) => [...m, msg('saida', String(data.reply))]);
+      void speak(String(data.reply), 'saida', { interrupt: true });
     } catch {
       setOnline(false);
-      setMsgs((m) => [...m, msg('saida', offlineAnswer(stage, q))]);
+      const a = offlineAnswer(stage, q);
+      setMsgs((m) => [...m, msg('saida', a)]);
+      void speak(a, 'saida', { interrupt: true });
     }
     setBusy(false);
   };
@@ -210,7 +218,7 @@ export const SaidaMentor: React.FC<{
                       {m.tone === 'task' && <div className="text-[10px] font-mono uppercase tracking-wider text-[#E2C77A] mb-0.5">Vazifa</div>}
                       {m.tone === 'warn' && <div className="text-[10px] font-mono uppercase tracking-wider text-rose-300 mb-0.5">Xato bo‘ldi</div>}
                       {m.tone === 'news' && <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 mb-0.5">Yangi xabar</div>}
-                      {m.text}
+                      {m.text} <SpeakButton text={m.text} role="saida" className="align-middle text-slate-200" />
                     </div>
                   </div>
                 )
@@ -261,6 +269,7 @@ export const SaidaMentor: React.FC<{
                 autoComplete="off"
                 className="flex-1 min-w-0 h-10 px-3.5 rounded-full bg-white/8 border border-white/10 text-[13px] text-white placeholder:text-slate-500 outline-none focus:border-[#C9A24A]/60"
               />
+              <MicButton onText={(t) => setInput((x) => (x ? `${x} ${t}` : t))} disabled={busy} label="Saidaga ovoz bilan savol berish" className="w-10 h-10 rounded-full border border-white/15 text-slate-200 hover:text-white" />
               <button
                 type="submit"
                 disabled={!input.trim() || busy}

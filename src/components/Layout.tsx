@@ -299,10 +299,13 @@ export const Layout: React.FC<LayoutProps> = ({
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="lg:hidden"><EPoligonLogo size="sm" /></div>
+            <div className="lg:hidden"><EPoligonLogo size="md" /></div>
             <div className="min-w-0 hidden sm:block">
-              <div className="text-[11px] text-ds-muted">E-Poligon · HMQA</div>
-              <div className="text-lg font-bold text-ds-fg leading-tight truncate">{activeLabel}</div>
+              <div className="flex items-baseline gap-2 leading-tight whitespace-nowrap">
+                <span className="text-xl font-black tracking-tight text-ds-fg">E-Poligon</span>
+                <span className="hidden md:inline text-[15px] font-bold bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text text-transparent">Virtual tergov poligoni</span>
+              </div>
+              <div className="text-[15px] font-semibold text-ds-muted leading-tight truncate">{activeLabel}</div>
             </div>
 
             <div className="relative flex-1 max-w-md mx-auto">
@@ -428,7 +431,13 @@ export const Layout: React.FC<LayoutProps> = ({
             <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
             <aside className="relative z-50 w-72 max-w-[85vw] bg-ds-sidebar text-ds-fg flex flex-col h-full border-r border-ds-border overscroll-contain pt-[env(safe-area-inset-top)]" aria-label="Mobil menyu">
               <div className="p-4 flex items-center justify-between">
-                <EPoligonLogo size="sm" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <EPoligonLogo size="md" />
+                  <div className="leading-tight min-w-0">
+                    <div className="text-lg font-black">E-Poligon</div>
+                    <div className="text-[13px] font-semibold text-ds-accent truncate">Virtual tergov poligoni</div>
+                  </div>
+                </div>
                 <button type="button" onClick={() => setMobileNavOpen(false)} className="p-2 rounded-xl text-ds-muted hover:bg-ds-surface-2 cursor-pointer" aria-label="Yopish">
                   <X className="w-4 h-4" />
                 </button>

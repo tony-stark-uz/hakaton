@@ -391,3 +391,36 @@ resolution — prokurorning 1 gapli rezolyutsiyasi;
 notes — 1–3 ta qisqa eslatma, har biri yangi qatorda.`;
   return run(engine, system, user, { approved: 'boolean', resolution: 'string', notes: 'string' }, 600, 'Case opening review');
 }
+
+// ---------------------------------------------------------------- 5-bosqich: «Ish maydoni» so'roqlari (guvoh / jabrlanuvchi / gumon qilinuvchi)
+
+export async function routeInterrogation(body: any): Promise<AiResult> {
+  const { engine = 'claude', role = '', persona = '', facts = [], revealed = [], presented = [], history = [], question = '' } = body || {};
+  if (!question || typeof question !== 'string' || !question.trim()) {
+    return { status: 400, body: { error: 'Savol matni kiritilmagan.', useFallback: true } };
+  }
+  const factList = (Array.isArray(facts) ? facts : [])
+    .slice(0, 12)
+    .map((f: any) => `- ${String(f.id).slice(0, 20)}: ${String(f.answer || '').slice(0, 300)}${f.locked ? ' [HALI AYTMAYDI — kerakli dalil ko‘rsatilmagan]' : ''}`)
+    .join('\n');
+  const historyText = (Array.isArray(history) ? history : [])
+    .slice(-8)
+    .map((m: any) => `Tergovchi: ${String(m.q || '').slice(0, 300)}\n${String(role).slice(0, 30)}: ${String(m.a || '').slice(0, 300)}`)
+    .join('\n');
+  const system = `Bu Huquqni muhofaza qilish akademiyasining o‘quv tergov simulyatori (barcha shaxs va faktlar o‘ylab topilgan). Siz ikki vazifani bajarasiz.
+1) Rol: ${String(persona).slice(0, 900)}
+Faqat quyidagi faktlarga tayanib, birinchi shaxsda, 1–3 gap bilan javob bering. Yangi fakt to‘qimang. Fakt faqat savol aynan shu mavzuga tegsa aytiladi; «HALI AYTMAYDI» belgili faktni aytmang.
+Faktlar:
+${factList}
+2) JPK bo‘yicha savolni baholang: "green" — ochiq, xolis savol; "yellow" — juda umumiy yoki takroriy; "red" — yo‘naltiruvchi (javob savolning ichida, JPK 102) yoki tahdid/bosim/haqorat (JPK 88). Red bo‘lsa, rol egasi javob bermaydi yoki savolni rad etadi; gumon qilinuvchi tahdiddan keyin ko‘rsatma berishdan bosh tortadi (refuse=true).
+revealed — javobingizda ochilgan fakt id lari, vergul bilan (bo‘lmasa bo‘sh). ${LANG_RULE}`;
+  const user = `Avval ochilgan faktlar: ${(Array.isArray(revealed) ? revealed : []).slice(0, 20).join(', ') || 'yo‘q'}
+Ko‘rsatilgan dalillar: ${(Array.isArray(presented) ? presented : []).slice(0, 10).join(', ') || 'yo‘q'}
+Oldingi suhbat:
+${historyText || 'Suhbat endi boshlandi.'}
+
+Tergovchining savoli: "${question.slice(0, 600)}"
+
+JSON kalitlari: reply, light (green/yellow/red), coach (1 gap izoh), law (masalan «JPK 102»), revealed, refuse (boolean).`;
+  return run(engine, system, user, { reply: 'string', light: 'string', coach: 'string', law: 'string', revealed: 'string', refuse: 'boolean' }, 700, 'Route interrogation');
+}

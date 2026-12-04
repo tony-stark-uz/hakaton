@@ -230,6 +230,29 @@ async function runHttpChecks(baseUrl: string): Promise<void> {
   } catch (err) {
     record('POST /api/court/verdict', false, (err as Error).message);
   }
+
+  // «Ish maydoni» marshruti va ovoz: kalit bo'lmasa 503 + useFallback (lokal dvigatel ishlaydi)
+  for (const [name, url, body] of [
+    ['POST /api/route/interrogate', '/api/route/interrogate', { role: 'Guvoh', persona: 'test', facts: [], question: 'Nimani ko‘rdingiz?' }],
+    ['POST /api/prosecutor/case-review', '/api/prosecutor/case-review', { text: 'x'.repeat(120), expected: 'JK 164' }],
+  ] as const) {
+    try {
+      const res = await fetch(`${baseUrl}${url}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = (await res.json()) as { useFallback?: boolean };
+      assertCondition(res.ok || data.useFallback === true, `Kutilmagan javob: HTTP ${res.status}`);
+      record(name, true, `HTTP ${res.status}`);
+    } catch (err) {
+      record(name, false, (err as Error).message);
+    }
+  }
+  try {
+    const res = await fetch(`${baseUrl}/api/voice/status`);
+    const data = (await res.json()) as { voice?: unknown };
+    assertCondition(res.ok && typeof data.voice === 'boolean', `HTTP ${res.status}`);
+    record('GET /api/voice/status', true, JSON.stringify(data));
+  } catch (err) {
+    record('GET /api/voice/status', false, (err as Error).message);
+  }
 }
 
 async function main(): Promise<void> {

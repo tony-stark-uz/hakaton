@@ -164,7 +164,7 @@ export const ProfileView: React.FC<{
 
   /* --- Statistika --- */
   const score = Math.max(0, 100 - route.violations.reduce((s, v) => s + v.cost, 0));
-  const stagesDone = [route.maxStage > 1, route.stage2Done && route.s2p.accepted, route.s3.done, route.s4?.done].filter(Boolean).length;
+  const stagesDone = [route.maxStage > 1, route.stage2Done && route.s2p.accepted, route.s3.done, route.s4?.done, route.s5?.done].filter(Boolean).length;
   const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
   const jd = new Date(user.createdAt);
   const joined = `${jd.getDate()}-${MONTHS[jd.getMonth()]}, ${jd.getFullYear()}`;
