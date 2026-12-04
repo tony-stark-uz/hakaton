@@ -42,6 +42,8 @@ export interface Stage2State {
   seized: SeizedItem[];
   /** Umumiy (statik) suratga olingan xonalar */
   overview: string[];
+  /** Dala daftari: ko'zdan kechirish paytidagi talaba qaydlari */
+  notes?: string;
 }
 
 /** 2-bosqich: ko'zdan kechirish bayonnomasi — 65-namuna blankasi maydonlari (talaba o'zi to'ldiradi) */
@@ -140,6 +142,8 @@ export interface ChatTurn {
   law?: string;
   /** Ko'rsatilgan dalil (JPK 103) */
   ev?: string;
+  /** Rasmiy savol (FormalId: advokatJ, til, kompyuter, alifbo, xohish, tazyiq, qoshimcha) */
+  formal?: string;
 }
 
 export interface S5Person {

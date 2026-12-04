@@ -42,7 +42,15 @@ export interface Answer {
   silent?: boolean;
 }
 
-/** Oflayn javob */
+/** Ochiq, umumiy savol: «batafsil aytib bering», «yana nimani eslaysiz» — shaxs navbatdagi holatni o'zi aytadi */
+const OPEN_ASK = /batafsil|yana nima|yana nimalar|davom eting|davom ettiring|keyin nima bol|eslang|eslay olasiz|yana eslaysiz|boshqa nima|nimalarni bilasiz|bilganlaringiz|hammasini aytib|toliqroq|kengroq/;
+const STOP = new Set(['bilan', 'uchun', 'qanday', 'nima', 'nimani', 'siz', 'sizning', 'sizni', 'sizga', 'edi', 'bormi', 'haqida', 'aytib', 'bering', 'ayting', 'qachon', 'qayerda', 'qayerga', 'kim', 'kimni', 'shu', 'u', 'bu', 'ham', 'yoki', 'va', 'lekin', 'mumkin', 'kerak', 'qilib', 'bolgan', 'bolib', 'boldi', 'iltimos']);
+const stems = (t: string) => new Set(normalizeText(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w)).map((w) => w.slice(0, 5)));
+
+/** Javob: asosiy matn + tabiiy tafsilot */
+const full = (f: PersonFact) => (f.more ? `${f.answer} ${f.more}` : f.answer);
+
+/** Oflayn javob: kalit so'zlar → so'z o'zaklari bo'yicha moslik → fon ma'lumotlari → ochiq savol → aniqlashtirish */
 export function offlineAnswer(pid: PersonId, q: string, p: S5Person, grade: Grade): Answer {
   const person = PERSONS[pid];
   if (grade.light === 'red') {
@@ -51,14 +59,46 @@ export function offlineAnswer(pid: PersonId, q: string, p: S5Person, grade: Grad
   }
   if (p.silent) return { reply: 'Advokatim bilan maslahatlashmagunimcha hech narsa demayman.', revealed: [] };
   const n = normalizeText(q);
+  const open = (f: PersonFact) => factUnlocked(f, p.presented);
+  const isNew = (f: PersonFact) => !p.revealed.includes(f.id) && open(f);
   const hits = person.facts.filter((f) => new RegExp(f.keys).test(n));
-  const fresh = hits.filter((f) => !p.revealed.includes(f.id) && factUnlocked(f, p.presented));
-  const pick = fresh[0] ?? hits.find((f) => p.revealed.includes(f.id));
-  if (pick) return { reply: pick.answer, revealed: fresh[0] ? [pick.id] : [] };
-  // Mavzu topilmadi: gumon qilinuvchi dalilsiz «bilmayman»
-  const locked = hits.find((f) => !factUnlocked(f, p.presented));
+  const fresh = hits.filter(isNew);
+  if (fresh[0]) return { reply: full(fresh[0]), revealed: [fresh[0].id] };
+  // Fon ma'lumotlari (ish uchun ahamiyatsiz, lekin tabiiy) — avval aytilgan holatni takrorlashdan ustun
+  const extra = person.extras.find((e) => new RegExp(e.keys).test(n));
+  const again = hits.find((f) => p.revealed.includes(f.id));
+  if (again && !extra) return { reply: `Avval aytganimdek: ${full(again)}`, revealed: [] };
+  // Gumon qilinuvchi: dalilsiz yopiq mavzu
+  const locked = hits.find((f) => !open(f));
   if (locked) return { reply: pid === 'gumon' ? 'Bu haqda hech narsa bilmayman. Isbotingiz bormi?' : person.idle[0], revealed: [] };
+  // So'z o'zaklari bo'yicha eng yaqin holat
+  const qs = stems(q);
+  const scored = person.facts
+    .filter(open)
+    .map((f) => {
+      const fs = stems(`${f.label} ${f.ask ?? ''} ${f.answer}`);
+      let k = 0;
+      qs.forEach((w) => fs.has(w) && (k += 1));
+      return { f, k };
+    })
+    .filter((x) => x.k >= 2)
+    .sort((a, b) => b.k - a.k)[0];
+  if (scored && !extra) return p.revealed.includes(scored.f.id) ? { reply: `Avval aytganimdek: ${full(scored.f)}`, revealed: [] } : { reply: full(scored.f), revealed: [scored.f.id] };
+  if (extra) return { reply: extra.answer, revealed: [] };
+  // Ochiq savol — navbatdagi holatni o'zi aytadi (ochiq savol berish rag'batlanadi, JPK 101)
+  if (OPEN_ASK.test(n)) {
+    // munosabat (JPK 119) tergovchi o'zi so'rashi kerak — ochiq savolda aytilmaydi
+    const next = person.facts.find((f) => isNew(f) && f.key && f.id !== 's-pul' && !f.id.endsWith('munosabat'));
+    if (next) return { reply: `Yana shuni eslayman: ${full(next)}`, revealed: [next.id] };
+    return { reply: pid === 'gumon' ? 'Aytadiganimni aytdim. Boshqa savolingiz bo‘lsa, advokatim ishtirokida javob beraman.' : 'Bilganlarimning hammasini aytdim shekilli. Aniq bir narsani so‘rasangiz, yana eslashga harakat qilaman.', revealed: [] };
+  }
   return { reply: person.idle[p.chat.length % person.idle.length], revealed: [] };
+}
+
+/** Javob matnida aytilgan holatlar (AI ham, oflayn ham): bayonnomadagi «uydirma» tekshiruvi aytilgan so'zga mos bo'lishi uchun */
+export function factsInReply(pid: PersonId, reply: string, presented: string[]): string[] {
+  const n = normalizeText(reply);
+  return PERSONS[pid].facts.filter((f) => factUnlocked(f, presented) && new RegExp(f.pkeys).test(n)).map((f) => f.id);
 }
 
 /** Erkin hikoyada aytiladigan faktlar */

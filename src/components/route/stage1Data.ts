@@ -29,14 +29,15 @@ export function nextRegNo(): string {
   return `${CASE_164.regPrefix}-${n}`;
 }
 
-export const CALL_TRANSCRIPT: Array<{ who: 'op' | 'caller'; text: string }> = [
+// mood — ovoz uchun hissiyot (ElevenLabs Audio Tags): qo'shni vahimada, yig'lamsiragan holda qo'ng'iroq qiladi
+export const CALL_TRANSCRIPT: Array<{ who: 'op' | 'caller'; text: string; mood?: string }> = [
   { who: 'op', text: '102, navbatchi operator. Nima sodir bo‘ldi?' },
-  { who: 'caller', text: 'Qo‘shnimning uyidan qichqiriq eshitildi! Hovliga chiqsam, qora kiyimli odam darvozadan yugurib chiqib ketdi, qo‘lida sumka bor edi.' },
+  { who: 'caller', mood: 'panicked, out of breath, shouting, speaking very fast', text: 'Qo‘shnimning uyidan qichqiriq eshitildi! Hovliga chiqsam, qora kiyimli odam darvozadan yugurib chiqib ketdi, qo‘lida sumka bor edi.' },
   { who: 'op', text: 'Manzilni ayting. Uyda kimdir jarohatlanganmi?' },
-  { who: 'caller', text: 'Bodomzor ko‘chasi, 14-uy. Uy egasi Rustam aka polda yotibdi, qo‘lidan qon ketyapti. Seyf ochiq, “pichoq bilan pul so‘radi” deyapti.' },
+  { who: 'caller', mood: 'crying, scared, voice shaking, urgent', text: 'Bodomzor ko‘chasi, 14-uy. Uy egasi Rustam aka polda yotibdi, qo‘lidan qon ketyapti. Seyf ochiq, “pichoq bilan pul so‘radi” deyapti.' },
   { who: 'op', text: 'U odam qaysi tomonga qochdi? Tashqi ko‘rinishi qanday?' },
-  { who: 'caller', text: 'Katta yo‘l tomonga, Amir Temur ko‘chasi tarafga. Bo‘yi baland, qora kapyushon, yuzini yopgan edi.' },
-  { who: 'op', text: 'Hech narsaga tegmang, uyga boshqalarni kiritmang. Yordam yo‘lda.' },
+  { who: 'caller', mood: 'anxious, catching breath, trying to stay calm', text: 'Katta yo‘l tomonga, Amir Temur ko‘chasi tarafga. Bo‘yi baland, qora kapyushon, yuzini yopgan edi.' },
+  { who: 'op', mood: 'firm, reassuring, calm', text: 'Hech narsaga tegmang, uyga boshqalarni kiritmang. Yordam yo‘lda.' },
 ];
 
 export const FIRST_ACTIONS = [

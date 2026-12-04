@@ -8,7 +8,7 @@ import { buildSample, protocolCtx } from './stage2Protocol';
 import { buildQarorSample, mainType, qarorCtx } from './stage3Qaror';
 import { FACTS, QUAL_FEATURES } from './stage4Data';
 import { buildQ4Sample } from './stage4Qaror';
-import { DETAIN_ACTS, DETAIN_TERMS, GROUNDS, PERSONS, PRE_ACTIONS, SHOW_EVIDENCE } from './stage5Data';
+import { DETAIN_ACTS, DETAIN_TERMS, FORMAL_TOPICS, GROUNDS, PERSONS, PRE_ACTIONS, SHOW_EVIDENCE, formalQA } from './stage5Data';
 import { factUnlocked, narrativeFacts } from './stage5Engine';
 import { buildP5Sample } from './stage5Protocol';
 import type { ChatTurn, ExpertiseId, FactBin, PersonId, RouteState, S5Person, SeizedItem, Stage5State } from './routeStore';
@@ -127,6 +127,11 @@ function idealInterrogation(p: S5Person, pid: PersonId): S5Person {
   const meta = PERSONS[pid];
   const presented = pid === 'gumon' ? [...new Set([...p.presented, 'topilma', 'daktilo'])] : p.presented;
   const chat: ChatTurn[] = [...p.chat];
+  // Rasmiy savollar: ochilishdagilari boshida, yakuniylari oxirida (so'ralmaganlari)
+  const qa = formalQA(pid, false);
+  const has = (id: string) => chat.some((t) => t.formal === id);
+  const formalTurn = (x: { id: string; q: string; a: string }): ChatTurn => ({ q: x.q, a: x.a, light: 'green', formal: x.id, coach: 'Rasmiy savol.', law: FORMAL_TOPICS.find((t) => t.id === x.id)!.law });
+  chat.unshift(...qa.open.filter((x) => !has(x.id)).map(formalTurn));
   presented
     .filter((id) => !p.presented.includes(id))
     .forEach((id) => {
@@ -140,6 +145,7 @@ function idealInterrogation(p: S5Person, pid: PersonId): S5Person {
       chat.push({ q: f.ask!, a: f.answer, light: 'green', coach: 'Ochiq, xolis savol.', law: 'JPK 101, 102' });
       revealed.add(f.id);
     });
+  chat.push(...qa.close.filter((x) => !has(x.id)).map(formalTurn));
   return { ...p, ...idealPre(pid), preDone: true, narrative: true, chat, revealed: [...revealed], presented, silent: false };
 }
 

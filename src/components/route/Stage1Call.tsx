@@ -58,7 +58,8 @@ const KIT_ICONS: Record<KitId, { icon: LucideIcon; tone: IconTone }> = {
   polietilen: { icon: ShoppingBag, tone: 'warning' },
 };
 import { CALL_TRANSCRIPT, CASE_164, FIRST_ACTIONS, KIT, TEAM, nextRegNo } from './stage1Data';
-import { speak, stopSpeaking } from '../voice/voice';
+import { speak, stopSpeaking, useSpokenProgress } from '../voice/voice';
+import { SpokenText } from '../voice/VoiceUi';
 import { IncomingCall } from './IncomingCall';
 import { playBlip } from './sfx';
 import { DemoSkip } from './DemoSkip';
@@ -231,19 +232,29 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
       setPhase('done');
       return;
     }
-    const prev = shown > 0 ? CALL_TRANSCRIPT[shown - 1].text.length : 0;
-    const t = window.setTimeout(() => {
-      setShown((n) => n + 1);
-      playBlip();
-    }, shown === 0 ? 500 : Math.min(2600, 700 + prev * 18));
-    return () => window.clearTimeout(t);
-  }, [phase, shown]);
-
-  // O'zbekcha ovoz: har bir yangi satr navbat bilan o'qiladi (operator — ayol, arizachi — erkak ovozi)
-  React.useEffect(() => {
-    if (phase !== 'talking' || shown === 0) return;
-    const l = CALL_TRANSCRIPT[shown - 1];
-    void speak(l.text, l.who === 'op' ? 'operator' : 'caller');
+    let cancelled = false;
+    let t = 0;
+    const next = (ms: number) => {
+      t = window.setTimeout(() => {
+        setShown((n) => n + 1);
+        playBlip();
+      }, ms);
+    };
+    if (shown === 0) {
+      next(500);
+    } else {
+      // Satr ovoz bilan birga ochiladi; keyingisi — ovoz tugagach. Ovoz bo'lmasa — o'qish vaqti bo'yicha.
+      const l = CALL_TRANSCRIPT[shown - 1];
+      const started = Date.now();
+      void speak(l.text, l.who === 'op' ? 'operator' : 'caller', { mood: l.mood }).then((played) => {
+        if (cancelled) return;
+        next(played ? 350 : Math.max(0, Math.min(2600, 700 + l.text.length * 18) - (Date.now() - started)));
+      });
+    }
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
   }, [phase, shown]);
   React.useEffect(() => () => stopSpeaking(), []);
 
@@ -258,6 +269,8 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
     if (el && phase === 'talking') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [shown, phase]);
 
+  // Oldingi satr hali aytilayotgan bo'lsa, keyingi «yozmoqda…» ko'rsatilmaydi
+  const lastProg = useSpokenProgress(shown > 0 ? CALL_TRANSCRIPT[shown - 1].text : '');
   const mmss = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 
   return (
@@ -299,7 +312,10 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                     ))}
                   </span>
                   <span className="text-ds-fg tabular-nums">{mmss}</span>
-                  <button type="button" onClick={() => setShown(CALL_TRANSCRIPT.length)} className="px-2 py-0.5 rounded-full text-ds-link hover:bg-ds-surface-2 cursor-pointer transition-colors">
+                  <button type="button" onClick={() => {
+                      stopSpeaking();
+                      setShown(CALL_TRANSCRIPT.length);
+                    }} className="px-2 py-0.5 rounded-full text-ds-link hover:bg-ds-surface-2 cursor-pointer transition-colors">
                     Hammasi
                   </button>
                 </span>
@@ -332,13 +348,13 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                         className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug text-ds-fg ${op ? 'bg-ds-surface-2 rounded-bl-md' : 'bg-ds-primary/20 border border-ds-primary/25 rounded-br-md'}`}
                       >
                         <span className="sr-only">{who}: </span>
-                        {l.text}
+                        <SpokenText text={l.text} />
                       </div>
                     </motion.div>
                   );
                 })}
               </AnimatePresence>
-              {phase === 'talking' && shown < CALL_TRANSCRIPT.length && (
+              {phase === 'talking' && shown < CALL_TRANSCRIPT.length && lastProg === null && (
                 <div className={`flex items-end gap-2 ${CALL_TRANSCRIPT[shown].who === 'op' ? '' : 'flex-row-reverse'}`}>
                   <span className="w-6 h-6 shrink-0" />
                   <div className="rounded-2xl px-3 py-2.5 bg-ds-surface-2 flex gap-1" aria-label="Gapirmoqda">

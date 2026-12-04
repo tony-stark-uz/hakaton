@@ -17,7 +17,7 @@ export interface AiResult {
   body: Record<string, unknown>;
 }
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 // Haiku answers well within Netlify's ~10 s function limit; override with CLAUDE_MODEL if needed.
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
 /** Netlify's synchronous functions stop at ~10 s, so the model call must finish sooner. */
@@ -395,25 +395,32 @@ notes — 1–3 ta qisqa eslatma, har biri yangi qatorda.`;
 // ---------------------------------------------------------------- 5-bosqich: «Ish maydoni» so'roqlari (guvoh / jabrlanuvchi / gumon qilinuvchi)
 
 export async function routeInterrogation(body: any): Promise<AiResult> {
-  const { engine = 'claude', role = '', persona = '', facts = [], revealed = [], presented = [], history = [], question = '' } = body || {};
+  const { engine = 'claude', role = '', persona = '', facts = [], revealed = [], presented = [], history = [], question = '', background = '' } = body || {};
   if (!question || typeof question !== 'string' || !question.trim()) {
     return { status: 400, body: { error: 'Savol matni kiritilmagan.', useFallback: true } };
   }
   const factList = (Array.isArray(facts) ? facts : [])
-    .slice(0, 12)
-    .map((f: any) => `- ${String(f.id).slice(0, 20)}: ${String(f.answer || '').slice(0, 300)}${f.locked ? ' [HALI AYTMAYDI — kerakli dalil ko‘rsatilmagan]' : ''}`)
+    .slice(0, 14)
+    .map((f: any) => `- ${String(f.id).slice(0, 20)}: ${String(f.answer || '').slice(0, 400)}${f.locked ? ' [HALI AYTMAYDI — kerakli dalil ko‘rsatilmagan]' : ''}`)
     .join('\n');
   const historyText = (Array.isArray(history) ? history : [])
     .slice(-8)
-    .map((m: any) => `Tergovchi: ${String(m.q || '').slice(0, 300)}\n${String(role).slice(0, 30)}: ${String(m.a || '').slice(0, 300)}`)
+    .map((m: any) => `Tergovchi: ${String(m.q || '').slice(0, 300)}\n${String(role).slice(0, 30)}: ${String(m.a || '').slice(0, 400)}`)
     .join('\n');
   const system = `Bu Huquqni muhofaza qilish akademiyasining o‘quv tergov simulyatori (barcha shaxs va faktlar o‘ylab topilgan). Siz ikki vazifani bajarasiz.
 1) Rol: ${String(persona).slice(0, 900)}
-Faqat quyidagi faktlarga tayanib, birinchi shaxsda, 1–3 gap bilan javob bering. Yangi fakt to‘qimang. Fakt faqat savol aynan shu mavzuga tegsa aytiladi; «HALI AYTMAYDI» belgili faktni aytmang.
-Faktlar:
+Fon (siz biladigan umumiy vaziyat): ${String(background).slice(0, 1500)}
+Ish bo‘yicha faktlar:
 ${factList}
+Javob qoidalari:
+- Birinchi shaxsda, jonli og‘zaki tilda, 2–4 gap bilan batafsil javob bering: vaziyat, his-tuyg‘u, kichik maishiy tafsilotlar qo‘shish mumkin.
+- Ish uchun muhim YANGI fakt to‘qimang (yangi ism, raqam, buyum, shaxs, vaqt, joy) — bunday ma’lumot faqat yuqoridagi faktlar va fondan olinadi.
+- Savol biror faktga tegsa — o‘sha faktni o‘z so‘zlaringiz bilan to‘liq ayting. Savol ochiq va umumiy bo‘lsa («batafsil aytib bering», «yana nimani eslaysiz») — hali ochilmagan, ruxsat etilgan faktlardan birini ayting.
+- Shunchaki «bilmayman» demang: rostdan bilmasangiz, nega bilmasligingizni (ko‘rmagan, u yerda bo‘lmagan, qo‘rqib eslay olmayapman) tushuntiring va shu mavzuda nimani bilishingizni ayting.
+- «HALI AYTMAYDI» belgili faktni aytmang: gumon qilinuvchi bunday holda rad etadi yoki chetlab o‘tadi.
 2) JPK bo‘yicha savolni baholang: "green" — ochiq, xolis savol; "yellow" — juda umumiy yoki takroriy; "red" — yo‘naltiruvchi (javob savolning ichida, JPK 102) yoki tahdid/bosim/haqorat (JPK 88). Red bo‘lsa, rol egasi javob bermaydi yoki savolni rad etadi; gumon qilinuvchi tahdiddan keyin ko‘rsatma berishdan bosh tortadi (refuse=true).
-revealed — javobingizda ochilgan fakt id lari, vergul bilan (bo‘lmasa bo‘sh). ${LANG_RULE}`;
+revealed — javobingizda ochilgan fakt id lari, vergul bilan (bo‘lmasa bo‘sh).
+Barcha matnlar 100% adabiy o‘zbek tilida (lotin yozuvida). reply — 2–4 gap; coach — 1 qisqa gap.`;
   const user = `Avval ochilgan faktlar: ${(Array.isArray(revealed) ? revealed : []).slice(0, 20).join(', ') || 'yo‘q'}
 Ko‘rsatilgan dalillar: ${(Array.isArray(presented) ? presented : []).slice(0, 10).join(', ') || 'yo‘q'}
 Oldingi suhbat:
@@ -422,5 +429,5 @@ ${historyText || 'Suhbat endi boshlandi.'}
 Tergovchining savoli: "${question.slice(0, 600)}"
 
 JSON kalitlari: reply, light (green/yellow/red), coach (1 gap izoh), law (masalan «JPK 102»), revealed, refuse (boolean).`;
-  return run(engine, system, user, { reply: 'string', light: 'string', coach: 'string', law: 'string', revealed: 'string', refuse: 'boolean' }, 700, 'Route interrogation');
+  return run(engine, system, user, { reply: 'string', light: 'string', coach: 'string', law: 'string', revealed: 'string', refuse: 'boolean' }, 1000, 'Route interrogation');
 }

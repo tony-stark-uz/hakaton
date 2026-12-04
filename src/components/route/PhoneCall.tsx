@@ -6,7 +6,8 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Phone, PhoneOff, type LucideIcon } from 'lucide-react';
 import { playBlip, playPickup, startPhoneRing } from './sfx';
-import { speak, stopSpeaking, type VoiceRole } from '../voice/voice';
+import { speak, stopSpeaking, useSpokenProgress, type VoiceRole } from '../voice/voice';
+import { SpokenText } from '../voice/VoiceUi';
 
 export interface CallOption<T extends string> {
   id: T;
@@ -46,21 +47,32 @@ export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, to
     return () => stopRef.current?.();
   }, [open]);
 
-  // Satrlar birin-ketin
+  // Satrlar birin-ketin: ovoz bo'lsa — satr ovoz bilan birga ochiladi, keyingisi ovoz tugagach
   useEffect(() => {
-    if (phase !== 'talk' || shown >= lines.length) return;
-    const t = window.setTimeout(() => {
-      setShown((n) => n + 1);
-      playBlip();
-    }, shown === 0 ? 350 : 1100);
-    return () => window.clearTimeout(t);
-  }, [phase, shown, lines.length]);
-
-  // Ovoz: har bir yangi satr va javob reaktsiyasi
-  useEffect(() => {
-    if (voice && phase === 'talk' && shown > 0) void speak(lines[shown - 1], voice);
+    if (phase !== 'talk') return;
+    let cancelled = false;
+    let t = 0;
+    const next = (ms: number) => {
+      if (shown >= lines.length) return;
+      t = window.setTimeout(() => {
+        setShown((n) => n + 1);
+        playBlip();
+      }, ms);
+    };
+    if (shown === 0) next(350);
+    else if (!voice) next(1100);
+    else {
+      const started = Date.now();
+      void speak(lines[shown - 1], voice).then((played) => {
+        if (!cancelled) next(played ? 300 : Math.max(0, 1100 - (Date.now() - started)));
+      });
+    }
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, phase]);
+  }, [phase, shown, lines.length]);
   useEffect(() => {
     if (voice && choice) void speak(choice.reply, voice, { interrupt: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -80,7 +92,9 @@ export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, to
     playBlip();
   };
   const finish = () => onDone(choice ? choice.id : null);
-  const talkDone = shown >= lines.length;
+  // Oxirgi satr hali aytilayotgan bo'lsa — javob variantlari va «gapirmoqda» belgisi kutadi
+  const lastProg = useSpokenProgress(shown > 0 ? lines[shown - 1] : '');
+  const talkDone = shown >= lines.length && lastProg === null;
   const accent = tone === 'warn' ? 'from-rose-500 to-amber-500' : 'from-ds-primary to-ds-accent';
 
   return createPortal(
@@ -142,10 +156,10 @@ export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, to
               <div className="p-4 space-y-2 max-h-[60vh] overflow-y-auto" aria-live="polite">
                 {lines.slice(0, shown).map((l, i) => (
                   <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-[90%] rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13.5px] leading-snug">
-                    {l}
+                    <SpokenText text={l} />
                   </motion.div>
                 ))}
-                {!talkDone && (
+                {shown < lines.length && lastProg === null && (
                   <div className="inline-flex gap-1 px-3 py-2.5 rounded-2xl bg-white/[0.05]" aria-label="gapirmoqda">
                     {[0, 1, 2].map((k) => (
                       <motion.span key={k} className="w-1.5 h-1.5 rounded-full bg-white/50" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity, delay: k * 0.15 }} />
@@ -158,7 +172,7 @@ export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, to
                       {choice.text}
                     </motion.div>
                     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="max-w-[90%] rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13.5px] leading-snug">
-                      {choice.reply}
+                      <SpokenText text={choice.reply} />
                     </motion.div>
                   </>
                 )}

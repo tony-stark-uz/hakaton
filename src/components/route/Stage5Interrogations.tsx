@@ -8,7 +8,7 @@ import type { PersonId, RouteStore } from './routeStore';
 import { PERSONS } from './stage5Data';
 import { detainReady } from './stage5Engine';
 import { Stage5Room } from './Stage5Room';
-import { Stage5ProtocolEditor } from './Stage5ProtocolEditor';
+import { PersonPortrait } from './PersonPortrait';
 import { Stage5Detention } from './Stage5Detention';
 import { PhoneCall } from './PhoneCall';
 import { useNow, saidaSay } from './expertiseClock';
@@ -75,30 +75,20 @@ export const Stage5Interrogations: React.FC<{ store: RouteStore }> = ({ store })
         {phone}
       </>
     );
-  if (s5.active) {
-    const p = s5.persons[s5.active];
-    return p.finished ? (
-      <div className="space-y-3">
-        <button type="button" onClick={() => open(null)} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-ds-border text-sm text-ds-muted hover:text-ds-fg cursor-pointer">
-          ← Doska
-        </button>
-        <Stage5ProtocolEditor store={store} pid={s5.active} />
-        {phone}
-      </div>
-    ) : (
+  if (s5.active)
+    return (
       <>
         <Stage5Room store={store} pid={s5.active} onBack={() => open(null)} />
         {phone}
       </>
     );
-  }
 
   return (
     <div className="space-y-4">
       <section className="rounded-[28px] bg-ds-surface px-5 py-4 ds-rise">
         <h2 className="text-lg font-bold text-ds-fg flex items-center gap-2"><MessageSquareText className="w-5 h-5 text-ds-accent" /> So‘roqlar doskasi</h2>
         <p className="text-[13px] text-ds-muted mt-1">
-          Har bir shaxsni alohida so‘roq qiling: tayyorgarlik → erkin hikoya → savollar → bayonnoma. Tartibni o‘zingiz tanlaysiz; gumon qilinuvchi ushlangandan keyin 24 soat ichida so‘roq qilinadi (JPK 110).
+          Har bir shaxsni alohida so‘roq qiling: tayyorgarlik → erkin hikoya va savollar, bayonnomani shu payt parallel yozasiz. Tartibni o‘zingiz tanlaysiz; gumon qilinuvchi ushlangandan keyin 24 soat ichida so‘roq qilinadi (JPK 110).
         </p>
       </section>
 
@@ -117,9 +107,20 @@ export const Stage5Interrogations: React.FC<{ store: RouteStore }> = ({ store })
               className={`text-left rounded-[24px] p-4 border-2 transition-colors ${st.lock ? 'border-ds-border bg-ds-surface opacity-60 cursor-not-allowed' : st.done ? 'border-ds-success/40 bg-ds-surface cursor-pointer' : st.now ? 'border-ds-accent bg-ds-accent/5 cursor-pointer' : 'border-ds-border bg-ds-surface hover:border-ds-border-strong cursor-pointer'}`}
             >
               <div className="flex items-center gap-2">
-                <span className={`w-10 h-10 rounded-2xl flex items-center justify-center ${st.done ? 'bg-ds-success/15 text-ds-success' : 'bg-ds-primary/12 text-ds-primary'}`}>
-                  {st.lock ? <Lock className="w-4 h-4" /> : <Icon className="w-5 h-5" />}
-                </span>
+                {id === 'ushlash' ? (
+                  <span className={`w-10 h-10 rounded-2xl flex items-center justify-center ${st.done ? 'bg-ds-success/15 text-ds-success' : 'bg-ds-primary/12 text-ds-primary'}`}>
+                    {st.lock ? <Lock className="w-4 h-4" /> : <Icon className="w-5 h-5" />}
+                  </span>
+                ) : (
+                  <span className="relative">
+                    <PersonPortrait pid={id} size="sm" concealed={st.lock} />
+                    {(st.lock || st.done) && (
+                      <span className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-ds-surface ${st.done ? 'bg-ds-success text-white' : 'bg-ds-surface-2 text-ds-muted'}`}>
+                        {st.lock ? <Lock className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
+                      </span>
+                    )}
+                  </span>
+                )}
                 <span className="text-[12px] font-bold uppercase tracking-wider text-ds-accent">{title}</span>
                 {!st.lock && <ChevronRight className="w-4 h-4 ml-auto text-ds-muted" />}
               </div>

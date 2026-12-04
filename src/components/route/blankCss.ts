@@ -40,5 +40,16 @@ export const SHEET_CSS = `
 .bn-val{border-bottom:1px solid #000;padding:0 2px}
 .bn-valf{padding:0 2px;white-space:pre-wrap}
 .bn-text{white-space:pre-wrap}
+
+.bn-table{width:100%;border-collapse:collapse;margin:.35em 0 .5em;font-size:12.5pt;line-height:1.3;text-align:left;text-indent:0}
+.bn-table td{border:1px solid #000;padding:1px 5px;vertical-align:top}
+.bn-table td.bn-tn{width:2.4em;text-align:right;font-weight:bold}
+.bn-table td.bn-tl{width:44%;font-weight:bold}
+.bn-table .bn-f{display:block;width:100% !important}
+.bn-table .bn-in{border-bottom:0;text-align:left}
+.bn-table .bn-filled .bn-in{display:block}
+.bn-qa{margin:0;text-indent:1.25cm}
+.bn-sg{display:grid;grid-template-columns:auto 1fr auto;column-gap:1em;align-items:end;margin:.15em 0 .45em;text-align:left}
+.bn-sg .bn-ln{border-bottom:1px solid #000;height:1.1em;max-width:9em;width:100%;justify-self:center}
 @media print{.bn-page{margin:0;page-break-after:always}}
 `;

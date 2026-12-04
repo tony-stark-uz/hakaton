@@ -34,6 +34,11 @@ const TTS_MODEL = process.env.ELEVENLABS_TTS_MODEL || 'eleven_v4';
 const STT_MODEL = process.env.ELEVENLABS_STT_MODEL || 'scribe_v2';
 const LANG = 'uz';
 const TIMEOUT_MS = Number(process.env.VOICE_TIMEOUT_MS || 9000);
+/** Nutq tezligi (ElevenLabs: 0.7–1.2). Standart — biroz tezroq, jonli suhbatdek */
+const SPEED = Math.min(1.2, Math.max(0.7, Number(process.env.ELEVENLABS_SPEED || 1.15)));
+/** Hissiyot teglari (Audio Tags, v3/v4). ELEVENLABS_EMOTIONS=off — o'chirish */
+const EMOTIONS = process.env.ELEVENLABS_EMOTIONS !== 'off';
+let speedRejected = false;
 
 /** Rollar: kim gapiradi */
 export type VoiceRole = 'saida' | 'operator' | 'caller' | 'guvoh' | 'jabrlanuvchi' | 'gumon' | 'boss' | 'tezkor' | 'doctor' | 'narrator';
@@ -60,9 +65,9 @@ export function voiceStatus() {
   return { voice: Boolean(key()) };
 }
 
-async function call(url: string, init: RequestInit): Promise<Response> {
+async function call(url: string, init: RequestInit, ms = TIMEOUT_MS): Promise<Response> {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const t = setTimeout(() => ctrl.abort(), ms);
   try {
     return await fetch(url, { ...init, signal: ctrl.signal, headers: { 'xi-api-key': key() as string, ...(init.headers || {}) } });
   } finally {
@@ -79,6 +84,24 @@ interface VoiceInfo {
 }
 let voicesCache: VoiceInfo[] | null = null;
 const roleCache = new Map<VoiceRole, string>();
+
+/** Har bir rolning odatiy ohangi; mijoz alohida satr uchun `mood` yuborib, uni almashtirishi mumkin */
+const ROLE_MOOD: Partial<Record<VoiceRole, string>> = {
+  caller: 'frightened, urgent, speaking fast, out of breath',
+  operator: 'calm, professional, brisk',
+  guvoh: 'nervous, a little hesitant',
+  jabrlanuvchi: 'shaken, emotional, voice trembling',
+  gumon: 'defensive, irritated, guarded',
+  boss: 'stern, impatient, pressing',
+  tezkor: 'energetic, brisk, focused',
+  doctor: 'tired, matter-of-fact',
+  saida: 'warm, encouraging, lively',
+};
+const cleanMood = (m: unknown) =>
+  String(m ?? '')
+    .replace(/[^a-zA-Z ,'-]/g, '')
+    .trim()
+    .slice(0, 80);
 
 async function listVoices(): Promise<VoiceInfo[]> {
   if (voicesCache) return voicesCache;
@@ -133,15 +156,38 @@ export async function voiceTts(body: any): Promise<AiResult> {
     .slice(0, 1200);
   if (!text) return { status: 400, body: { error: 'Matn bo‘sh.' } };
   const role = (Object.keys(ROLE_WANT).includes(body?.role) ? body.role : 'narrator') as VoiceRole;
+  const mood = EMOTIONS ? cleanMood(body?.mood) || ROLE_MOOD[role] || '' : '';
+  const spoken = mood ? `[${mood}] ${text}` : text;
+  let withSpeed = SPEED !== 1 && !speedRejected;
+  // Uzun javob yaratish ko'proq vaqt oladi — kutish muddati matn uzunligiga qarab (javob chala qolmasin)
+  const ttsTimeout = Math.min(30000, Math.max(TIMEOUT_MS, 8000 + spoken.length * 25));
   try {
     const voiceId = await voiceFor(role);
     const tts = (model: string) =>
       call(`${API}/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-        body: JSON.stringify({ text, model_id: model, language_code: LANG }),
-      });
+        body: JSON.stringify({
+          text: spoken,
+          model_id: model,
+          language_code: LANG,
+          ...(withSpeed ? { voice_settings: { speed: SPEED } } : {}),
+        }),
+      }, ttsTimeout);
     let res = await tts(TTS_MODEL);
+    if (!res.ok && withSpeed && res.status >= 400 && res.status < 500) {
+      // Model tezlik sozlamasini qabul qilmasa — sozlamasiz qayta urinish
+      const d0 = `${res.status} ${(await res.text()).slice(0, 300)}`;
+      if (/speed|voice_settings/i.test(d0)) {
+        await logErr(`tts speed=${SPEED} rad etildi`, d0);
+        withSpeed = false;
+        speedRejected = true;
+        res = await tts(TTS_MODEL);
+      } else {
+        await logErr(`tts ${TTS_MODEL} voice=${voiceId}`, d0);
+        return { status: 502, body: { error: 'Ovoz yaratilmadi.', detail: d0, useFallback: true } };
+      }
+    }
     if (!res.ok) {
       const detail = `${res.status} ${(await res.text()).slice(0, 300)}`;
       await logErr(`tts ${TTS_MODEL} voice=${voiceId}`, detail);

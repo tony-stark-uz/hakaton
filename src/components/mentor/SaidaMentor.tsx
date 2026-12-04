@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Send, X } from 'lucide-react';
 import { SaidaAvatar } from './SaidaAvatar';
 import { speak } from '../voice/voice';
-import { MicButton, SpeakButton } from '../voice/VoiceUi';
+import { MicButton, SpeakButton, SpokenText } from '../voice/VoiceUi';
 import { SAIDA_GREETING, SAIDA_NAME, mentorStage, offlineAnswer } from './mentorData';
 import type { RouteViolation } from '../route/routeStore';
 
@@ -218,7 +218,7 @@ export const SaidaMentor: React.FC<{
                       {m.tone === 'task' && <div className="text-[10px] font-mono uppercase tracking-wider text-[#E2C77A] mb-0.5">Vazifa</div>}
                       {m.tone === 'warn' && <div className="text-[10px] font-mono uppercase tracking-wider text-rose-300 mb-0.5">Xato bo‘ldi</div>}
                       {m.tone === 'news' && <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 mb-0.5">Yangi xabar</div>}
-                      {m.text} <SpeakButton text={m.text} role="saida" className="align-middle text-slate-200" />
+                      <SpokenText text={m.text} /> <SpeakButton text={m.text} role="saida" className="align-middle text-slate-200" />
                     </div>
                   </div>
                 )

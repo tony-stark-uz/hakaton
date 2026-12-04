@@ -109,9 +109,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
           <button
             type="button"
             onClick={() => onNavigate('route')}
-            className="relative mt-6 w-full inline-flex items-center justify-center gap-3 py-5 rounded-2xl bg-white text-[#1E3A8A] font-extrabold text-xl tracking-tight shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)] hover:bg-blue-50 hover:scale-[1.02] active:scale-[0.99] transition-[transform,background-color] cursor-pointer"
+            className="ep-cta group relative mt-6 w-full inline-flex items-center justify-center gap-3 py-5 rounded-2xl bg-white text-[#1E3A8A] font-extrabold text-xl tracking-tight overflow-hidden hover:bg-blue-50 active:scale-[0.99] transition-[background-color] cursor-pointer"
           >
-            {started ? 'Davom ettirish' : 'Tergovni boshlash'} <ArrowRight className="w-6 h-6" />
+            <span aria-hidden="true" className="ep-cta-sheen" />
+            <span className="relative">{started ? 'Davom ettirish' : 'Tergovni boshlash'}</span>
+            <ArrowRight className="ep-cta-arrow relative w-6 h-6" />
           </button>
         </section>
 
