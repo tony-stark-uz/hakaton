@@ -165,7 +165,7 @@ export const SaidaMentor: React.FC<{
   };
 
   const ui = (
-    <div ref={rootRef} data-theme="dark" className="fixed bottom-5 right-5 z-[75] flex flex-col items-end gap-3 pointer-events-none">
+    <div ref={rootRef} data-theme="dark" className="fixed bottom-20 right-5 z-[75] flex flex-col items-end gap-3 pointer-events-none">
       <AnimatePresence>
         {open && (
           <motion.section

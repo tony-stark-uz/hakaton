@@ -28,6 +28,17 @@ interface AuthData {
 }
 
 const KEY = 'epoligon-auth-v1';
+/** Kirish faqat shu tab ochiq turguncha saqlanadi (sessionStorage): sayt yangidan ochilganda — login sahifasi.
+ *  Hisoblar va natijalar localStorage'da qoladi. */
+const SESSION_KEY = 'epoligon-auth-session-v1';
+
+function readSession(): string | null {
+  try {
+    return sessionStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
 
 export const FACULTIES = [
   'Tergov fakulteti',
@@ -55,17 +66,20 @@ const listeners = new Set<() => void>();
 function read(): AuthData {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...empty, ...JSON.parse(raw) };
+    // Eski versiyada sessionId localStorage'da edi — e'tiborga olinmaydi
+    if (raw) return { ...empty, ...JSON.parse(raw), sessionId: readSession() };
   } catch {
     /* e'tiborsiz */
   }
-  return empty;
+  return { ...empty, sessionId: readSession() };
 }
 
 function write(next: AuthData) {
   data = next;
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(KEY, JSON.stringify({ users: next.users, sessionId: null }));
+    if (next.sessionId) sessionStorage.setItem(SESSION_KEY, next.sessionId);
+    else sessionStorage.removeItem(SESSION_KEY);
   } catch {
     /* joy tugagan bo'lishi mumkin (katta avatar) */
   }
@@ -76,7 +90,8 @@ function subscribe(l: () => void) {
   listeners.add(l);
   const onStorage = (e: StorageEvent) => {
     if (e.key === KEY) {
-      data = read();
+      // Boshqa tabda hisob o'zgardi — foydalanuvchilar yangilanadi, bu tabning kirishi saqlanadi
+      data = { ...read(), sessionId: data.sessionId };
       l();
     }
   };
