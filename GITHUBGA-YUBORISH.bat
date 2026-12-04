@@ -23,6 +23,10 @@ if exist ".commit-msg.txt" (
 if errorlevel 1 goto err
 
 :push
+rem GitHub'da boshqa joydan qo'shilgan o'zgarishlar bo'lsa, avval ularni olib, ustiga qo'yamiz
+echo  GitHub'dagi yangiliklar tekshirilmoqda...
+git pull --rebase --autostash origin main
+if errorlevel 1 goto conflict
 git push origin main
 if errorlevel 1 goto err
 if exist ".commit-msg.txt" del ".commit-msg.txt"
@@ -34,6 +38,15 @@ exit /b 0
 
 :nogit
 echo  [!] Git topilmadi. https://git-scm.com dan o'rnating.
+pause
+exit /b 1
+
+:conflict
+git rebase --abort >nul 2>nul
+echo.
+echo  [!] GitHub'dagi o'zgarishlar sizning fayllaringiz bilan to'qnashdi.
+echo      Hech narsa yo'qolmadi: kompyuteringizdagi holat avvalgidek qoldi.
+echo      Bu oyna matnini Claude'ga yuboring - birga hal qilamiz.
 pause
 exit /b 1
 
