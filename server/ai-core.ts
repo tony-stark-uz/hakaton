@@ -17,11 +17,24 @@ export interface AiResult {
   body: Record<string, unknown>;
 }
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+/** Google modeli band (503) yoki javob bermasa — navbatdagisi sinab ko'riladi (2026-12-04 da tekshirilgan: 3.6-flash ~3 s, 3.1-flash-lite ~2 s) */
+const GEMINI_FALLBACKS = (process.env.GEMINI_FALLBACKS || 'gemini-3.1-flash-lite,gemini-3.5-flash-lite').split(',').map((x) => x.trim()).filter(Boolean);
 // Haiku answers well within Netlify's ~10 s function limit; override with CLAUDE_MODEL if needed.
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
-/** Netlify's synchronous functions stop at ~10 s, so the model call must finish sooner. */
-const MODEL_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 8500);
+/** Netlify's synchronous functions stop at ~10 s, so the model call must finish sooner there; locally we can wait longer. */
+const GEMINI_THINKING = process.env.GEMINI_THINKING || 'none';
+function thinkingFor(level: string): { thinkingConfig?: { thinkingLevel: ThinkingLevel } } {
+  const v = level.toUpperCase();
+  if (v === 'NONE' || !(v in ThinkingLevel)) return {};
+  return { thinkingConfig: { thinkingLevel: ThinkingLevel[v as keyof typeof ThinkingLevel] } };
+}
+const ON_NETLIFY = Boolean(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT);
+const MODEL_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || (ON_NETLIFY ? 8500 : 20000));
+
+/** Oxirgi AI xatosi — /api/ai/test orqali ko'rinadi (kalitsiz) */
+let lastAiError: { at: string; engine: string; label: string; message: string } | null = null;
+const errText = (e: unknown) => String((e as { message?: string })?.message ?? e).replace(/key=[^&\s"]+/gi, 'key=***').slice(0, 400);
 
 function geminiKey(): string | null {
   const key = process.env.GEMINI_API_KEY || process.env.API_KEY || '';
@@ -75,7 +88,8 @@ async function callJson(
   system: string,
   user: string,
   fields: Record<string, FieldType>,
-  maxTokens: number
+  maxTokens: number,
+  over: { model?: string; think?: string } = {}
 ): Promise<Record<string, unknown>> {
   if (engine === 'claude') {
     const client = new Anthropic({ apiKey: claudeKey() as string });
@@ -101,20 +115,38 @@ async function callJson(
   const typeMap = { string: Type.STRING, integer: Type.INTEGER, boolean: Type.BOOLEAN };
   const properties: Record<string, { type: Type }> = {};
   for (const [k, t] of Object.entries(fields)) properties[k] = { type: typeMap[t] };
-  const response = await withTimeout(
-    ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: user,
-      config: {
-        systemInstruction: system,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        responseMimeType: 'application/json',
-        responseSchema: { type: Type.OBJECT, properties, required: Object.keys(fields) },
-      },
-    }),
-    MODEL_TIMEOUT_MS
-  );
-  return JSON.parse((response.text ?? '{}').trim());
+  const models = over.model ? [over.model] : [GEMINI_MODEL, ...GEMINI_FALLBACKS.filter((m) => m !== GEMINI_MODEL)];
+  const deadline = Date.now() + MODEL_TIMEOUT_MS;
+  let lastErr: unknown = null;
+  for (const model of models) {
+    const left = deadline - Date.now();
+    if (left < 1500) break;
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: user,
+          config: {
+            systemInstruction: system,
+            maxOutputTokens: maxTokens,
+            // GEMINI_THINKING: none | LOW | MEDIUM | HIGH (modelga qarab); jonli so'roq uchun tezlik muhim
+            ...thinkingFor(over.think ?? GEMINI_THINKING),
+            responseMimeType: 'application/json',
+            responseSchema: { type: Type.OBJECT, properties, required: Object.keys(fields) },
+          },
+        }),
+        // birinchi model vaqtning ko'p qismini olmasin: zaxira uchun joy qoladi
+        models.length > 1 && model === models[0] ? Math.min(left, Math.round(MODEL_TIMEOUT_MS * 0.6)) : left
+      );
+      return JSON.parse((response.text ?? '{}').trim());
+    } catch (e) {
+      lastErr = e;
+      const msg = errText(e);
+      // Kalit yoki so'rov xatosi — boshqa model yordam bermaydi
+      if (/API key|PERMISSION_DENIED|INVALID_ARGUMENT/.test(msg) && !/not supported|not found/i.test(msg)) break;
+    }
+  }
+  throw lastErr ?? new Error('AI javob bermadi');
 }
 
 async function run(
@@ -137,6 +169,7 @@ async function run(
     return { status: 200, body: { ...parsed, source: engine } };
   } catch (err) {
     console.error(`${label} (${engine}) error:`, err);
+    lastAiError = { at: new Date().toISOString(), engine, label, message: errText(err) };
     return {
       status: 502,
       body: { error: 'AI xizmati bilan bog‘lanishda xatolik — lokal baholash ishlatiladi.', useFallback: true },
@@ -430,4 +463,20 @@ Tergovchining savoli: "${question.slice(0, 600)}"
 
 JSON kalitlari: reply, light (green/yellow/red), coach (1 gap izoh), law (masalan «JPK 102»), revealed, refuse (boolean).`;
   return run(engine, system, user, { reply: 'string', light: 'string', coach: 'string', law: 'string', revealed: 'string', refuse: 'boolean' }, 1000, 'Route interrogation');
+}
+
+/** Tashxis: kichik so'rov bilan AI ishlashini tekshirish (kalit ko'rsatilmaydi) */
+export async function aiTest(q: { model?: string; think?: string } = {}): Promise<AiResult> {
+  const engine = pickEngine('gemini');
+  const model = typeof q.model === 'string' && /^[\w.-]{3,60}$/.test(q.model) ? q.model : undefined;
+  const think = typeof q.think === 'string' && /^\w{3,10}$/.test(q.think) ? q.think : undefined;
+  const info = { engines: enginesStatus(), model: engine === 'claude' ? CLAUDE_MODEL : model || GEMINI_MODEL, thinking: think ?? GEMINI_THINKING, timeoutMs: MODEL_TIMEOUT_MS, lastError: lastAiError };
+  if (!engine) return { status: 503, body: { ok: false, ...info, error: 'AI kaliti topilmadi (.env)' } };
+  const t0 = Date.now();
+  try {
+    const r = await callJson(engine, 'Qisqa javob bering.', 'Salom deb javob bering. JSON: {"reply": "..."}', { reply: 'string' }, 100, { model, think });
+    return { status: 200, body: { ok: true, ms: Date.now() - t0, reply: r.reply, ...info } };
+  } catch (e) {
+    return { status: 502, body: { ok: false, ms: Date.now() - t0, error: errText(e), ...info } };
+  }
 }

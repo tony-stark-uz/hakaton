@@ -168,7 +168,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
     let silent: boolean | undefined;
     try {
       const ctrl = new AbortController();
-      const timer = window.setTimeout(() => ctrl.abort(), 12000);
+      const timer = window.setTimeout(() => ctrl.abort(), 25000);
       const res = await fetch('/api/route/interrogate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -409,7 +409,18 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
                         <button
                           key={st}
                           type="button"
-                          onClick={() => setQ((x) => (x ? x : `${st} `))}
+                          onClick={() => {
+                            // Savol boshlanmasini qo'yadi (oldingi boshlanma almashtiriladi, yozilgan matn saqlanadi) va maydonga fokus
+                            setQ((x) => {
+                              const rest = STARTERS.reduce((t, b) => (t.startsWith(b) ? t.slice(b.length) : t), x).trimStart();
+                              return `${st} ${rest}`;
+                            });
+                            window.setTimeout(() => {
+                              const el = document.getElementById(`q-${pid}`) as HTMLInputElement | null;
+                              el?.focus();
+                              el?.setSelectionRange(el.value.length, el.value.length);
+                            }, 0);
+                          }}
                           className="shrink-0 px-2.5 py-1 rounded-full border border-white/12 text-[11.5px] text-white/70 hover:text-white hover:border-ds-accent cursor-pointer"
                         >
                           {st}…

@@ -8,6 +8,7 @@ import {
   courtVerdict,
   documentReview,
   enginesStatus,
+  aiTest,
   expertAnalysis,
   interrogate,
   mentorChat,
@@ -38,6 +39,7 @@ async function startServer() {
 
   // Same handlers as the Netlify Function (netlify/functions/api.mts), so local and live behave alike.
   app.get('/api/ai/engines', (_req, res) => res.json(enginesStatus()));
+  app.get('/api/ai/test', async (_req, res) => send(res, await aiTest({ model: String(_req.query.model ?? ''), think: String(_req.query.think ?? '') || undefined })));
   app.post('/api/tts', (_req, res) => res.status(200).json({ useFallback: true }));
   app.post('/api/interrogate', async (req, res) => send(res, await interrogate(req.body)));
   app.post('/api/court/challenge', async (req, res) => send(res, await courtChallenge(req.body)));

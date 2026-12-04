@@ -11,6 +11,7 @@ import {
   courtVerdict,
   documentReview,
   enginesStatus,
+  aiTest,
   expertAnalysis,
   interrogate,
   mentorChat,
@@ -39,6 +40,12 @@ export default async (req: Request): Promise<Response> => {
 
   if (req.method === 'GET' && route === 'ai/engines') {
     return json({ status: 200, body: { ...enginesStatus() } });
+  }
+  if (req.method === 'GET' && route === 'ai/test') {
+    {
+      const u = new URL(req.url);
+      return json(await aiTest({ model: u.searchParams.get('model') ?? '', think: u.searchParams.get('think') ?? undefined }));
+    }
   }
   if (req.method === 'GET' && route === 'voice/status') {
     return json({ status: 200, body: voiceStatus() });

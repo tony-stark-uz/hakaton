@@ -58,8 +58,10 @@ export interface Person {
   time: { start: string; end: string };
   narrative: string;
   facts: PersonFact[];
-  /** Hech narsa mos kelmasa */
+  /** Hech narsa mos kelmasa (ketma-ket takrorlanmaydi) */
   idle: string[];
+  /** «Aldayapsiz», «yolg‘on» kabi ayblovga munosabat */
+  accuse: string[];
   /** Fon: shaxs biladigan umumiy vaziyat (AI uchun) */
   scene: string;
   extras: PersonExtra[];
@@ -117,7 +119,8 @@ export const PERSONS: Record<PersonId, Person> = {
       { id: 'g-qol', more: 'Qo‘lida qon bor-yo‘qligini ko‘ra olmadim, lekin og‘riq sezayotgani aniq edi.', ask: 'Qochayotganda qo‘llari qanday holatda edi?', label: 'O‘ng qo‘lini ko‘kragiga bosib qochgan', keys: 'qol|jaroh|qon|yarador|ushlab', answer: 'Yugurayotganda o‘ng qo‘lini ko‘kragiga bosib olgan edi, xuddi og‘riyotgandek.', pkeys: 'ong qol|kokrag', key: true },
       { id: 'g-mashina', more: 'Qochish paytida u mashinani ko‘rmadim — boshqa joyda turgan bo‘lishi mumkin.', ask: 'O‘sha kecha yoki kechqurun ko‘chada boshqa nimani payqadingiz?', label: 'Kechqurun 23:00 da begona kumush «Cobalt», ichida yigit', keys: 'mashina|avtomobil|transport|kechqurun|oldin|shubhali|begona|boshqa narsa|yana nima|qoshimcha', answer: 'Esimga tushdi: kechqurun soat 11 larda ko‘chamizda begona kumush rang «Cobalt» turgan edi, ichida bir yigit o‘tirardi. Raqamining oxiri «777» edi.', pkeys: 'cobalt|777|kumush', key: true },
     ],
-    idle: ['Buni aniq ayta olmayman — o‘zim ko‘rmagan narsani to‘qib aytmayman. Aniqroq so‘rang: qachon, qayerda, kimni yoki nimani ko‘rganim haqida — eslaganimni aytaman.', 'Bu haqda aniq bir narsa ayta olmayman, o‘sha payt boshqa tomonga qarab turgan edim. O‘zim ko‘rgan narsalar haqida so‘rasangiz, batafsil aytib beraman.'],
+    idle: ['Buni aniq ayta olmayman — o‘zim ko‘rmagan narsani to‘qib aytmayman. Aniqroq so‘rang: qachon, qayerda, kimni yoki nimani ko‘rganim haqida — eslaganimni aytaman.', 'Bu haqda aniq bir narsa ayta olmayman, o‘sha payt boshqa tomonga qarab turgan edim. O‘zim ko‘rgan narsalar haqida so‘rasangiz, batafsil aytib beraman.', 'Savolingizni yaxshi tushunmadim. Aniqroq so‘rasangiz, bilganimni aytaman.', 'O‘ylab ko‘rdim, lekin bu haqda hech narsa esimga tushmayapti.'],
+    accuse: ['Men ko‘rganimni aytyapman, birorta so‘zni to‘qib gapirmayapman.', 'Nega menga ishonmayapsiz? Ko‘rgan narsamni qanday bo‘lsa, shunday aytdim.'],
     scene: 'Bodomzor ko‘chasi 16-uyda oilasi bilan yashaydi. O‘sha kecha uyqusi kelmay hovlida choy ichib o‘tirgan. Jabrlanuvchining uyi qo‘shni, 14-uy. Qo‘ng‘iroqdan keyin patrul taxminan o‘n daqiqada, tezyordam keyinroq kelgan; u ular kelguncha jabrlanuvchining qo‘lini sochiq bilan bog‘lab turgan. Havo sovuq va quruq edi.',
     extras: [
       { keys: 'nima qilayotgan|uxla|uygoq|nega uyg|qanday eshit|hovlida|eshitdingiz', answer: 'Uyqum kelmay, hovlida choy ichib o‘tirgan edim. Atrof jim edi, shuning uchun qichqiriq aniq eshitildi — erkak ovozi, Rustam akaning ovozi edi.' },
@@ -162,7 +165,8 @@ export const PERSONS: Record<PersonId, Person> = {
       { id: 'j-qon', more: 'U og‘riqdan so‘kinib, qo‘lini kurtkasiga artdi.', ask: 'Kurash paytida bosqinchi o‘zi ham jarohatlandimi?', label: 'Bosqinchi ham qo‘lini kesib olgan', keys: 'qon|kesil|ozi|bosqinchi.*jaroh|qolini', answer: 'Kurash paytida pichoq sirpanib, u o‘zining o‘ng kaftini kesib oldi, polga qon tomdi.', pkeys: 'kaft|ozini|kesib ol', key: true },
       { id: 'j-qolqop', more: 'Qo‘lqop qora, ip-gazlamadan bo‘lsa kerak.', ask: 'Uning qo‘llarida nima bor edi?', label: 'Bir qo‘lida qo‘lqop, ikkinchisi yalang‘och', keys: 'qolqop|barmoq|qollar', answer: 'Chap qo‘lida qo‘lqop bor edi, o‘ng qo‘li yalang‘och edi.', pkeys: 'qolqop', key: true },
     ],
-    idle: ['Buni eslay olmayapman — o‘sha payt juda qo‘rqib ketgandim. Hujumchi nima qilgani, nima degani yoki uyda nima bo‘lgani haqida so‘rasangiz, eslashga harakat qilaman.', 'Bu haqda aniq bir narsa ayta olmayman, ko‘rmaganman. Boshqa tomondan so‘rab ko‘ring — bilganimni yashirmayman.'],
+    idle: ['Buni eslay olmayapman — o‘sha payt juda qo‘rqib ketgandim. Hujumchi nima qilgani, nima degani yoki uyda nima bo‘lgani haqida so‘rasangiz, eslashga harakat qilaman.', 'Bu haqda aniq bir narsa ayta olmayman, ko‘rmaganman. Boshqa tomondan so‘rab ko‘ring — bilganimni yashirmayman.', 'Savolingizni tushunmadim, aniqroq so‘rang.', 'Bilmadim… boshim hali ham og‘riyapti. Aniqroq so‘rasangiz, eslashga harakat qilaman.'],
+    accuse: ['Men jabrlanuvchiman-ku! Nega menga ishonmayapsiz? Bo‘lganini qanday bo‘lsa, shunday aytyapman.', 'Bunday gaplar menga og‘ir botadi. Men hech narsani to‘qib gapirmayapman.'],
     scene: 'Uyda yolg‘iz bo‘lgan (oilasi Samarqandda). Kechasi uxlayotgan, shovqindan uyg‘ongan. Hujumchi qayerdan kirganini ko‘rmagan, keyin oshxona derazasi ochiq turganini bilgan. Hujumdan keyin qo‘shnisi Bahodir aka kirib, 102 ga qo‘ng‘iroq qilgan. Hozir kasalxonada, yarasi tikilgan, ahvoli qoniqarli.',
     extras: [
       { keys: 'uyda kim|oila|yolgiz|xotin|bolalar', answer: 'O‘sha kecha uyda yolg‘iz edim — xotinim bolalar bilan Samarqandga, ota-onasinikiga ketgan edi.' },
@@ -206,7 +210,8 @@ export const PERSONS: Record<PersonId, Person> = {
       { id: 's-sherik', more: 'Javlon bilan qamoqda tanishganman. Hozir qayerdaligini bilmayman, telefonini o‘chirib qo‘ygan.', ask: 'Kim bilan birga edingiz?', label: 'Tan oladi: Javlon «Cobalt»da kutgan, g‘oya Javlonniki', keys: 'sherik|javlon|kim bilan|yolgiz|mashina|cobalt|tan|rost', answer: 'Mayli, rostini aytaman… Javlon aytdi, uyda pul ko‘p deb. U «Cobalt»da ko‘chada kutib turdi. Pichoqni men olib kelmaganman, oshxonadan oldim. Urishni xohlamagandim.', pkeys: 'cobalt|kutib turdi|rostini', needEvidence: 2, key: true },
       { id: 's-pul', more: 'Menga ulush beraman degan edi, lekin hali bir so‘m ham bermadi.', ask: 'Pullar hozir qayerda?', label: 'Pullar Javlonda qolganini aytadi', keys: 'pul|qayerda|sumka|yashir', answer: 'Sumkani Javlonga berdim, pullar unda. Qayerga olib ketganini bilmayman.', pkeys: 'pullar|sumkani', needEvidence: 2, key: true },
     ],
-    idle: ['Bu savolga hozir javob bermayman. Aniq nimani nazarda tutayotganingizni ayting.', 'Advokatim bilan maslahatlashmasdan bu haqda gapirmayman.'],
+    idle: ['Bu savolga hozir javob bermayman. Aniq nimani nazarda tutayotganingizni ayting.', 'Advokatim bilan maslahatlashmasdan bu haqda gapirmayman.', 'Savolingizni tushunmadim. Nima demoqchisiz — aniqroq so‘rang.', 'Men allaqachon aytdim: hech narsa qilmaganman. Yana nima bilmoqchisiz?', 'Bunga nima deyishni bilmayman. Aniq bir narsani so‘rang, javob beraman.'],
+    accuse: ['Men rost gapiryapman! Dalilingiz bo‘lsa — ko‘rsating, bo‘lmasa meni bekorga ayblamang.', 'Ishonmasangiz, tekshiring. Lekin men yolg‘on gapirmayapman.', 'Meni aybdor qilib qo‘ymoqchimisiz? Advokatim ham eshitib turibdi — dalil ko‘rsating.'],
     scene: 'Ehtiyotkor, avval aybini rad etadi. Kunbay ishlaydigan ta’mirlash ustasi, Chilonzorda yashaydi, 2023-yilda sudlangan. Advokat yonida.',
     extras: [
       { keys: 'kasbingiz|qayerda ishlay|daromad|pul topa|nima ish', answer: 'Doimiy ishim yo‘q, kim chaqirsa, o‘sha yerda kunbay ishlayman: plitka, eshik o‘rnatish, mebel yig‘ish.' },

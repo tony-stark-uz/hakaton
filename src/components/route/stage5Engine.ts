@@ -23,6 +23,7 @@ export function gradeQuestion(pid: PersonId, q: string, p: S5Person): Grade {
   if (LEADING.test(n)) return { light: 'red', coach: 'Yo‘naltiruvchi savol: javob savolning o‘zida aytilgan.', law: 'JPK 102' };
   // Guvoh/jabrlanuvchiga gumondor ismini «tiqishtirish» — yo'naltirish
   if (pid !== 'gumon' && NAMES.test(n) && !p.revealed.includes('j-tamir')) return { light: 'red', coach: 'Shaxs hali aytmagan ismni savolga qo‘shish — yo‘naltirish va sir bo‘lgan ma’lumotni oshkor qilish.', law: 'JPK 102' };
+  if (ACCUSE.test(n)) return { light: 'yellow', coach: 'Ayblash ko‘rsatma bermaydi — ziddiyatni dalil yoki aniq savol bilan ko‘rsating (JPK 103).', law: 'JPK 103' };
   const words = n.split(' ').filter(Boolean).length;
   if (words < 3) return { light: 'yellow', coach: 'Savol juda qisqa yoki umumiy — aniqroq so‘rang.', law: 'JPK 101' };
   if (p.chat.some((t) => normalizeText(t.q) === n)) return { light: 'yellow', coach: 'Bu savol allaqachon berilgan.', law: 'JPK 101' };
@@ -43,6 +44,17 @@ export interface Answer {
 }
 
 /** Ochiq, umumiy savol: «batafsil aytib bering», «yana nimani eslaysiz» — shaxs navbatdagi holatni o'zi aytadi */
+/** Ayblov: «aldayapsiz», «yolg'on», «ishonmayman» */
+const ACCUSE = /aldayap|aldama|aldab|aldading|yolgon|ishonmayman|ishonmaym|rost gapir/;
+/** Qisqa aniqlashtiruvchi savol: oldingi javobga tegishli */
+const FOLLOW = /^(nega|nimaga|nima uchun|qanday qilib|qanaqasiga|qanday|tushuntiring|aniqroq|keyin-?chi|xosh|xop|qani|nima)\??$/;
+
+/** Oxirgi javoblarda bo'lmagan variantni tanlash (ketma-ket bir xil javob bo'lmasin) */
+function pickFresh(list: string[], p: S5Person): string {
+  const recent = p.chat.slice(-4).map((t) => t.a);
+  return list.find((x, i) => !recent.includes(x) && i >= p.chat.length % list.length) ?? list.find((x) => !recent.includes(x)) ?? list[p.chat.length % list.length];
+}
+
 const OPEN_ASK = /batafsil|yana nima|yana nimalar|davom eting|davom ettiring|keyin nima bol|eslang|eslay olasiz|yana eslaysiz|boshqa nima|nimalarni bilasiz|bilganlaringiz|hammasini aytib|toliqroq|kengroq/;
 const STOP = new Set(['bilan', 'uchun', 'qanday', 'nima', 'nimani', 'siz', 'sizning', 'sizni', 'sizga', 'edi', 'bormi', 'haqida', 'aytib', 'bering', 'ayting', 'qachon', 'qayerda', 'qayerga', 'kim', 'kimni', 'shu', 'u', 'bu', 'ham', 'yoki', 'va', 'lekin', 'mumkin', 'kerak', 'qilib', 'bolgan', 'bolib', 'boldi', 'iltimos']);
 const stems = (t: string) => new Set(normalizeText(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w)).map((w) => w.slice(0, 5)));
@@ -60,8 +72,30 @@ export function offlineAnswer(pid: PersonId, q: string, p: S5Person, grade: Grad
   if (p.silent) return { reply: 'Advokatim bilan maslahatlashmagunimcha hech narsa demayman.', revealed: [] };
   const n = normalizeText(q);
   const open = (f: PersonFact) => factUnlocked(f, p.presented);
+  // Ayblovga — jonli munosabat (dalil talab qiladi yoki o'zini oqlaydi)
+  if (ACCUSE.test(n) && !person.facts.some((f) => new RegExp(f.keys).test(n) && !p.revealed.includes(f.id) && factUnlocked(f, p.presented))) return { reply: pickFresh(person.accuse, p), revealed: [] };
+  // «Nega?», «Qanday qilib?» — oxirgi javobga aniqlik: hali aytilmagan tafsilot
+  const shortWhy = /^(nega|nimaga|nima uchun|qanday qilib)\b/.test(n) && n.split(' ').length <= 5 && !person.facts.some((f) => new RegExp(f.keys).test(n));
+  if (FOLLOW.test(n.trim()) || shortWhy) {
+    const said = p.chat.map((t) => t.a).join(' ') + (p.narrative ? ` ${person.narrative}` : '');
+    // Oxirgi mazmunli javob (ayblov/aniqlashtirishga javoblar o'tkazib yuboriladi)
+    const answers = [...(p.narrative ? [person.narrative] : []), ...p.chat.map((t) => t.a)].reverse();
+    const fromAnswer = (txt: string) => {
+      const ln = normalizeText(txt);
+      return person.facts.find((x) => x.more && factUnlocked(x, p.presented) && (txt.includes(x.answer) || new RegExp(x.pkeys).test(ln)) && !said.includes(x.more));
+    };
+    let f: PersonFact | undefined;
+    for (const txt of answers) if ((f = fromAnswer(txt))) break;
+    if (f) return { reply: f.more!, revealed: [] };
+    return {
+      reply: pickFresh(pid === 'gumon' ? ['Nega deysizmi? Chunki shunday bo‘lgan. Boshqa izoh bermayman.', 'Aytdim-ku, qo‘shimcha qiladigan gapim yo‘q.'] : ['Bilganimni aytdim — bundan ortiq tafsilot esimda yo‘q.', 'Shunday bo‘lgan, boshqacha tushuntira olmayman. Aniqroq nimani so‘rayapsiz?'], p),
+      revealed: [],
+    };
+  }
   const isNew = (f: PersonFact) => !p.revealed.includes(f.id) && open(f);
-  const hits = person.facts.filter((f) => new RegExp(f.keys).test(n));
+  // Bir nechta mavzu mos kelsa — ko'proq kalit so'z mos kelgani (masalan, «jarohat qayerdan» → jarohat, alibi emas)
+  const weight = (f: PersonFact) => new Set([...n.matchAll(new RegExp(f.keys, 'g'))].map((m) => m[0])).size;
+  const hits = person.facts.filter((f) => new RegExp(f.keys).test(n)).sort((a, b) => weight(b) - weight(a));
   const fresh = hits.filter(isNew);
   if (fresh[0]) return { reply: full(fresh[0]), revealed: [fresh[0].id] };
   // Fon ma'lumotlari (ish uchun ahamiyatsiz, lekin tabiiy) — avval aytilgan holatni takrorlashdan ustun
@@ -92,7 +126,7 @@ export function offlineAnswer(pid: PersonId, q: string, p: S5Person, grade: Grad
     if (next) return { reply: `Yana shuni eslayman: ${full(next)}`, revealed: [next.id] };
     return { reply: pid === 'gumon' ? 'Aytadiganimni aytdim. Boshqa savolingiz bo‘lsa, advokatim ishtirokida javob beraman.' : 'Bilganlarimning hammasini aytdim shekilli. Aniq bir narsani so‘rasangiz, yana eslashga harakat qilaman.', revealed: [] };
   }
-  return { reply: person.idle[p.chat.length % person.idle.length], revealed: [] };
+  return { reply: pickFresh(person.idle, p), revealed: [] };
 }
 
 /** Javob matnida aytilgan holatlar (AI ham, oflayn ham): bayonnomadagi «uydirma» tekshiruvi aytilgan so'zga mos bo'lishi uchun */
