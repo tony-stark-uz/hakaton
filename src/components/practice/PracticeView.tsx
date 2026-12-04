@@ -185,7 +185,6 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
                 Obyekt: {PRACTICE_CASE.object}
               </span>
             </div>
-            <p className="text-[11px] text-cyan-200/70">{PRACTICE_CASE.disclaimer}</p>
           </div>
           <div className="flex items-center gap-4 bg-[#090E18]/85 border border-ds-accent/35 rounded-2xl px-5 py-4 shrink-0">
             <ScoreRing value={overall} size={76} stroke={7} tone="dark" />

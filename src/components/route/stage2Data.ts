@@ -110,3 +110,126 @@ export const SCENE_ZONES: SceneZone[] = [
     ],
   },
 ];
+
+/**
+ * Dala daftari: dalil topilganda tergovchi ruletka bilan o'lchab yozib oladigan ma'lumotlar.
+ * Bayonnomada har bir dalil shu o'lchovlar bilan tavsiflanishi kerak (JPK 141-modda).
+ * `key` — normallashtirilgan matnda (lotin, kichik harf, tutuq belgilarisiz) dalilni topish uchun regex;
+ * `nums` — bayonnomada kamida bittasi ko'rsatilishi shart bo'lgan o'lchovlar.
+ * Ma'lumotlar o'quv maqsadida to'qilgan.
+ */
+export interface EvidenceNote {
+  pos: string;
+  size: string;
+  signs: string;
+  nums: string[];
+  key: string;
+}
+
+export const EVIDENCE_NOTES: Record<string, EvidenceNote> = {
+  telefon: {
+    pos: 'Hovlidagi beton yo‘lakda: darvozadan 4,2 m, uy eshigidan 7,6 m masofada.',
+    size: '15,8 × 7,4 sm, qora rangli, orqa qopqog‘ida «Samsung» yozuvi.',
+    signs: 'Ekrani pastga qaragan, yorilgan; qurilma o‘chiq holatda.',
+    nums: ['4,2', '7,6', '15,8'],
+    key: 'smartfon|telefon|mobil',
+  },
+  kiyim: {
+    pos: 'Hovlida, tok tagida: uy eshigidan 5,3 m, darvozadan 6,1 m.',
+    size: 'Taxminan 40 × 25 sm, kulrang paxta mato.',
+    signs: 'Qizil-qo‘ng‘ir dog‘lar bilan, bir uchi tugib bog‘langan.',
+    nums: ['5,3', '6,1'],
+    key: 'latta|mato',
+  },
+  tomchi: {
+    pos: 'Hovlida, uy eshigidan darvoza tomon 9,4 m uzunlikdagi zanjir.',
+    size: '27 ta tomchi, diametri 3–6 mm.',
+    signs: 'Faqat UV nurida ko‘rinadi; tomchilar cho‘zinchoq — darvoza tomon harakatni ko‘rsatadi.',
+    nums: ['9,4'],
+    key: 'tomchi',
+  },
+  kukun: {
+    pos: 'Ayvon zinasida, uy eshigidan 1,2 m.',
+    size: 'Ikki dona, 10 litrli, ko‘k rangli.',
+    signs: 'Bo‘sh, shikastlanmagan.',
+    nums: ['1,2'],
+    key: 'chelak',
+  },
+  deraza: {
+    pos: 'Oshxonaning hovli tomondagi derazasi, poldan 1,1 m balandlikda.',
+    size: 'Rom zulfin yonida 12 × 4 mm o‘lchamli qisish izi.',
+    signs: 'Deraza ochiq, zulfin singan; tokchada tuproq zarralari.',
+    nums: ['1,1'],
+    key: 'deraza|zulfin',
+  },
+  tortma: {
+    pos: 'Oshxona polida: plitadan 0,8 m, kirish eshigidan 2,3 m.',
+    size: '45 × 38 × 12 sm, yog‘ochdan.',
+    signs: 'Katta pichoq uyasi bo‘sh; o‘ng chetida qo‘l izlari.',
+    nums: ['0,8', '2,3'],
+    key: 'tortma',
+  },
+  sous: {
+    pos: 'Oshxona polida, ag‘darilgan axlat chelagi yonida, eshikdan 1,9 m.',
+    size: '0,5 litrli shisha.',
+    signs: 'Butun, qopqog‘i yopiq.',
+    nums: ['1,9'],
+    key: 'sous',
+  },
+  zargarlik: {
+    pos: 'Yotoqxonada, karavot ustida: karavotning chap chetidan 0,4 m, eshikdan 3,1 m.',
+    size: '18 × 12 × 7 sm, qora baxmal qoplamali.',
+    signs: 'Qopqog‘i ochiq, ichi bo‘sh; sirtida qo‘l izlari.',
+    nums: ['0,4', '3,1'],
+    key: 'zargarlik',
+  },
+  krujka: {
+    pos: 'Yotoqxona deraza tokchasida, burchakdan 0,7 m.',
+    size: '0,3 litrli sopol krujka.',
+    signs: 'Ichida choy qoldig‘i.',
+    nums: ['0,7'],
+    key: 'krujka',
+  },
+  qon: {
+    pos: 'Mehmonxona gilami o‘rtasida: ag‘darilgan stuldan 0,5 m, dahliz eshigidan 3,8 m.',
+    size: '22 × 15 sm o‘lchamli dog‘.',
+    signs: 'To‘q qizil, hali qurimagan.',
+    nums: ['0,5', '3,8'],
+    key: 'qon dog',
+  },
+  pichoq: {
+    pos: 'Mehmonxona gilami ustida: qon dog‘idan 0,3 m, dahliz eshigidan 3,5 m.',
+    size: 'Umumiy uzunligi 31 sm, tig‘i 19,5 sm, qora plastik dasta.',
+    signs: 'Tig‘ida qon; dastasida qo‘l izlari bo‘lishi mumkin.',
+    nums: ['0,3', '3,5', '19,5'],
+    key: 'pichoq(?!lar|\\s+(tortma|joy|uya))',
+  },
+  qolqop: {
+    pos: 'Mehmonxonada, divan ustida: divanning o‘ng chetidan 0,6 m.',
+    size: 'Qora sintetik, o‘ng qo‘l uchun, o‘lchami L.',
+    signs: 'Ichki tomoni qonli, kesilgan joyi bor.',
+    nums: ['0,6'],
+    key: 'qolqop(?!lar)',
+  },
+  tutqich: {
+    pos: 'Mehmonxonadan dahlizga chiqadigan eshik tutqichi yonida, poldan 1,05 m balandlikda.',
+    size: 'Barmoq izi 18 × 15 mm.',
+    signs: 'Qonli, papillyar chiziqlari aniq ko‘rinadi.',
+    nums: ['1,05'],
+    key: 'tutqich',
+  },
+  'oyoq-izi': {
+    pos: 'Mehmonxonada, dahliz eshigidan 1,4 m, eshik tomon yo‘nalgan.',
+    size: 'Uzunligi 29 sm, kengligi 11 sm.',
+    signs: 'Faqat UV nurida ko‘rinadi; tagcharm naqshi «archa» shaklida.',
+    nums: ['1,4'],
+    key: 'oyoq iz|poyabzal iz|tagcharm',
+  },
+  kitob: {
+    pos: 'Mehmonxona mebel stenkasida, televizor yonida, poldan 1,6 m.',
+    size: 'Uch qatorli javon.',
+    signs: 'Kitoblar tartibda, tegilmagan.',
+    nums: ['1,6'],
+    key: 'kitob|javon',
+  },
+};

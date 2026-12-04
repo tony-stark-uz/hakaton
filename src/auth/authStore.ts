@@ -1,11 +1,11 @@
-// Kursant hisoblari: ro'yxatdan o'tish, kirish, profil.
+// Talaba hisoblari: ro'yxatdan o'tish, kirish, profil.
 // DIQQAT: bu o'quv trenajyori — hisoblar faqat shu brauzerda (localStorage) saqlanadi,
 // parol SHA-256 xeshi bilan yoziladi. Haqiqiy server autentifikatsiyasi emas.
 import { useSyncExternalStore } from 'react';
 
 export interface StudentProfile {
   id: string;
-  login: string; // email yoki kursant ID raqami (kichik harflarda)
+  login: string; // email yoki talaba ID raqami (kichik harflarda)
   passHash: string;
   lastName: string;
   firstName: string;

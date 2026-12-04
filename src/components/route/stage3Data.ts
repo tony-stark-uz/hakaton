@@ -3,14 +3,17 @@
 // Huquqiy atamalar va moddalar huquqshunos tomonidan tekshirilishi kerak.
 import { ExpertiseId } from './routeStore';
 
+/** O'yin vaqti: 1 ekspertiza kuni = 20 soniya (30 kun ≈ 10 daqiqa) */
+export const DAY_MS = 20_000;
+
 export const EXPERTISES: Array<{ id: ExpertiseId; title: string; what: string; days: number }> = [
-  { id: 'daktilo', title: 'Daktiloskopik', what: 'Barmoq va qo‘l izlari, AFIS bazasi bilan solishtirish', days: 3 },
-  { id: 'biologik', title: 'Biologik (DNK)', what: 'Qon, ter, so‘lak — DNK profili', days: 10 },
-  { id: 'trasologik', title: 'Trasologik', what: 'Poyabzal, asbob va buzish izlari', days: 5 },
-  { id: 'sovuqqurol', title: 'Sovuq qurol', what: 'Buyum sovuq qurolmi yoki yo‘qmi', days: 5 },
-  { id: 'kompyuter', title: 'Kompyuter-texnik', what: 'Telefon xotirasi, qo‘ng‘iroqlar, joylashuv', days: 7 },
-  { id: 'sudtibbiy', title: 'Sud-tibbiy', what: 'Tirik shaxsdagi tan jarohati og‘irligi', days: 3 },
-  { id: 'xatshunoslik', title: 'Xatshunoslik', what: 'Qo‘lyozma muallifi', days: 7 },
+  { id: 'daktilo', title: 'Daktiloskopik', what: 'Barmoq va qo‘l izlari, AFIS bazasi bilan solishtirish', days: 15 },
+  { id: 'biologik', title: 'Biologik (DNK)', what: 'Qon, ter, so‘lak — DNK profili', days: 30 },
+  { id: 'trasologik', title: 'Trasologik', what: 'Poyabzal, asbob va buzish izlari', days: 20 },
+  { id: 'sovuqqurol', title: 'Sovuq qurol', what: 'Buyum sovuq qurolmi yoki yo‘qmi', days: 20 },
+  { id: 'kompyuter', title: 'Kompyuter-texnik', what: 'Telefon xotirasi, qo‘ng‘iroqlar, joylashuv', days: 25 },
+  { id: 'sudtibbiy', title: 'Sud-tibbiy', what: 'Tirik shaxsdagi tan jarohati og‘irligi', days: 15 },
+  { id: 'xatshunoslik', title: 'Xatshunoslik', what: 'Qo‘lyozma muallifi', days: 25 },
 ];
 
 /** Har bir ob'ekt uchun: qaysi ekspertizalar zarur, qaysilari ortiqcha emas (ruxsat), va xulosalar */

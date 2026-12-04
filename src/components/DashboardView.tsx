@@ -14,7 +14,7 @@ interface DashboardViewProps {
   onActivateCase: (caseId: string, navigateToInvestigation?: boolean) => void;
 }
 
-const READY_STAGES = [1, 2, 3];
+const READY_STAGES = [1, 2, 3, 4];
 const TOTAL_EVIDENCE = SCENE_ZONES.flatMap((z) => z.evidence).filter((e) => !e.distractor).length;
 
 /** Silliq egri chiziq (Catmull-Rom → Bezier) */
@@ -38,7 +38,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
   const firstName = state.studentName.split(' ')[1] ?? state.studentName;
   const penalty = route.violations.reduce((s, v) => s + v.cost, 0);
   const score = Math.max(0, 100 - penalty);
-  const completed = [route.maxStage > 1, route.stage2Done, route.s3.done].filter(Boolean).length;
+  const completed = [route.maxStage > 1, route.stage2Done && route.s2p.accepted, route.s3.done, route.s4?.done].filter(Boolean).length;
   const started = route.registered || route.priority.length > 0 || route.maxStage > 1;
 
   // Ball dinamikasi: har yakunlangan bosqichdan keyingi ball
@@ -56,7 +56,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
   for (let k = completed + 1; k <= 8; k++) futurePts.push([x(k), last[1]]);
 
   const stageStatus = (n: number) => {
-    if ((n === 1 && route.maxStage > 1) || (n === 2 && route.stage2Done) || (n === 3 && route.s3.done)) return 'done';
+    if ((n === 1 && route.maxStage > 1) || (n === 2 && route.stage2Done && route.s2p.accepted) || (n === 3 && route.s3.done) || (n === 4 && route.s4?.done)) return 'done';
     if (n === route.stage) return 'current';
     return READY_STAGES.includes(n) && n <= route.maxStage ? 'open' : 'locked';
   };
@@ -82,8 +82,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
           <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-white/10 blur-2xl" />
           <div className="absolute right-6 top-6 w-24 h-24 rounded-full border border-white/20" />
           <div className="relative flex items-center justify-between text-sm">
-            <span className="font-semibold">Ish yo‘li</span>
-            <span className="font-mono text-blue-100">№ {CASE_164.caseNumber}</span>
+            <span className="font-semibold">Ish maydoni</span>
+            {route.regNo && <span className="font-mono text-blue-100">№ {route.regNo}</span>}
           </div>
           <div className="relative mt-6 flex items-end gap-3">
             <span className="text-7xl font-extrabold tracking-tight tabular-nums leading-none">{score}</span>

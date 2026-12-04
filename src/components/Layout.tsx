@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   RotateCcw,
   Radio,
   Route,
-  Briefcase,
   Trophy,
   Menu,
   X,
@@ -37,16 +36,15 @@ const NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'dashboard', label: 'Bosh sahifa', icon: Radio },
-  { id: 'route', label: 'Ish yo‘li', icon: Route },
+  { id: 'route', label: 'Ish maydoni', icon: Route },
   { id: 'practice', label: 'Virtual amaliyot', icon: FileSignature },
-  { id: 'investigation', label: 'Tergov ishi', icon: Briefcase },
   { id: 'leaderboard', label: 'Reyting', icon: Trophy },
 ];
 
 // Qidiruvda bo'limlardan tashqari topiladigan narsalar
 const SEARCH_EXTRA: Array<{ key: string; label: string; hint: string; view: NavView }> = [
-  { key: 's-102', label: '102 xabari va guruhni yig‘ish', hint: 'Ish yo‘li · 1-bosqich', view: 'route' },
-  { key: 's-joy', label: 'Voqea joyini ko‘zdan kechirish', hint: 'Ish yo‘li · 2-bosqich', view: 'route' },
+  { key: 's-102', label: '102 xabari va guruhni yig‘ish', hint: 'Ish maydoni · 1-bosqich', view: 'route' },
+  { key: 's-joy', label: 'Voqea joyini ko‘zdan kechirish', hint: 'Ish maydoni · 2-bosqich', view: 'route' },
   { key: 's-hujjat', label: '16 ta tergov harakati hujjatlari', hint: 'Virtual amaliyot', view: 'practice' },
   { key: 's-profil', label: 'Profil sozlamalari', hint: 'Hisob · parol · avatar', view: 'profile' },
   { key: 's-3d', label: '3D xona (eski)', hint: 'Voqea joyi', view: 'crime_scene_3d' },
@@ -79,6 +77,21 @@ export const Layout: React.FC<LayoutProps> = ({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  // Profil menyusi: tashqariga bosilganda yoki Esc — yopiladi
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!userMenuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
   // Mavzu: yorug' (standart) yoki qorong'i. Tanlov brauzerda eslab qolinadi.
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -104,6 +117,33 @@ export const Layout: React.FC<LayoutProps> = ({
     return () => window.removeEventListener('epoligon-set-theme', on);
   }, []);
 
+  // Desktop menyu: odatda faqat logo ko'rinadi; sichqoncha olib borilganda logodan "suyuq tomchi" bo'lib menyu oqib chiqadi.
+  const [railOpen, setRailOpen] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const openRail = () => {
+    window.clearTimeout(closeTimer.current);
+    setRailOpen(true);
+  };
+  const closeRail = () => {
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setRailOpen(false), 220);
+  };
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+  // Panel balandligi kontentga qarab o'lchanadi (tomchi aynan menyuni o'rab oladi)
+  const [panelH, setPanelH] = useState(520);
+  const railRo = useRef<ResizeObserver | null>(null);
+  const railContentRef = useCallback((n: HTMLDivElement | null) => {
+    railRo.current?.disconnect();
+    railRo.current = null;
+    if (!n || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => {
+      const h = e.contentRect.height;
+      if (h > 120) setPanelH(Math.round(h - 34 + 6));
+    });
+    ro.observe(n);
+    railRo.current = ro;
+  }, []);
+
   const handleSelectNav = (view: NavView) => {
     onNavigate(view);
     setMobileNavOpen(false);
@@ -124,6 +164,7 @@ export const Layout: React.FC<LayoutProps> = ({
       ].filter((r) => r.label.toLowerCase().includes(q) || r.hint.toLowerCase().includes(q))
     : [];
 
+
   return (
     <div data-theme={theme} className="simple-ui min-h-screen flex text-ds-fg overflow-x-hidden bg-ds-bg">
       <a
@@ -132,53 +173,124 @@ export const Layout: React.FC<LayoutProps> = ({
       >
         Asosiy kontentga o‘tish
       </a>
-      {/* Ikonkali tor menyu (desktop) */}
-      <aside className="no-print hidden lg:flex w-[88px] shrink-0 flex-col items-center gap-2 py-5 bg-ds-sidebar border-r border-ds-border sticky top-0 h-screen">
-        <button type="button" onClick={() => handleSelectNav('dashboard')} className="mb-4 cursor-pointer" aria-label="Bosh sahifa">
-          <EPoligonLogo size="md" />
-        </button>
-        <nav className="flex-1 flex flex-col items-center gap-1.5 w-full px-2" aria-label="Asosiy menyu">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = state.activeView === item.id;
-            return (
-              <a
-                key={item.id}
-                href={`?view=${item.id}`}
-                onClick={navClick(item.id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`group relative w-full flex flex-col items-center gap-1 py-2.5 rounded-2xl transition-colors cursor-pointer ${
-                  isActive ? 'text-ds-fg' : 'text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2'
-                }`}
+      {/* Desktop menyu — "liquid glass" tomchi: logo + undan oqib chiqadigan panel (goo-filtr bilan qo'shilib ketadi) */}
+      <svg aria-hidden width="0" height="0" className="absolute">
+        <filter id="ep-goo">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+          <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="goo" />
+          <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+        </filter>
+      </svg>
+      <div
+        className="no-print hidden lg:block fixed left-4 top-2 z-50 w-[84px]"
+        onMouseEnter={openRail}
+        onMouseLeave={closeRail}
+        onFocus={openRail}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closeRail();
+        }}
+      >
+        {/* Suyuqlik qatlami: shakllar goo-filtr bilan bir tomchiga qo'shiladi */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[640px]" style={{ filter: 'url(#ep-goo)' }}>
+          <div className="absolute left-[12px] top-[2px] w-[60px] h-[60px] rounded-[22px] bg-ds-sidebar" />
+          <motion.div
+            className="absolute left-0 top-[34px] w-[84px] rounded-[30px] bg-ds-sidebar origin-top"
+            initial={false}
+            animate={{ height: railOpen ? panelH : 0 }}
+            transition={railOpen ? { type: 'spring', stiffness: 170, damping: 17, mass: 0.9 } : { type: 'spring', stiffness: 260, damping: 30 }}
+          />
+          {/* Tushayotgan tomchi */}
+          <AnimatePresence>
+            {railOpen && (
+              <motion.div
+                key="drop"
+                className="absolute left-[31px] w-[22px] h-[22px] rounded-full bg-ds-sidebar"
+                initial={{ top: 40, scale: 0.6 }}
+                animate={{ top: [40, 200, panelH + 10], scale: [0.6, 1, 0] }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.55, ease: 'easeIn' }}
+              />
+            )}
+          </AnimatePresence>
+        </div>
+        {/* Shisha yaltirashi (filtrsiz) */}
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute left-0 top-[34px] w-[84px] rounded-[30px] border border-white/15 bg-gradient-to-b from-white/[0.08] via-transparent to-white/[0.04] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)]"
+          initial={false}
+          animate={{ height: railOpen ? panelH : 0, opacity: railOpen ? 1 : 0 }}
+          transition={railOpen ? { type: 'spring', stiffness: 170, damping: 17, mass: 0.9 } : { duration: 0.18 }}
+        />
+        <div aria-hidden className="pointer-events-none absolute left-[12px] top-[2px] w-[60px] h-[60px] rounded-[22px] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_30px_-12px_rgba(0,0,0,0.6)]" />
+
+        {/* Kontent */}
+        <div ref={railContentRef} className="relative flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => handleSelectNav('dashboard')}
+            aria-label="Bosh sahifa"
+            aria-expanded={railOpen}
+            className="w-[60px] h-[64px] flex items-center justify-center cursor-pointer"
+          >
+            <EPoligonLogo size="md" />
+          </button>
+          <AnimatePresence>
+            {railOpen && (
+              <motion.div
+                key="rail"
+                className="w-full flex flex-col items-center gap-1 pt-4 pb-3"
+                initial="hide"
+                animate="show"
+                exit="hide"
+                variants={{ show: { transition: { staggerChildren: 0.035, delayChildren: 0.12 } }, hide: { transition: { staggerChildren: 0.02, staggerDirection: -1 } } }}
               >
-                {isActive && <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full bg-ds-accent" />}
-                <span
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-[background-color,box-shadow,color] ${
-                    isActive ? 'bg-gradient-to-br from-ds-primary to-[#3B82F6] text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.9)]' : ''
-                  }`}
+                <nav className="flex flex-col items-center gap-1 w-full px-1.5" aria-label="Asosiy menyu">
+                  {NAV_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = state.activeView === item.id;
+                    return (
+                      <motion.a
+                        key={item.id}
+                        variants={{ hide: { opacity: 0, y: -10, scale: 0.9 }, show: { opacity: 1, y: 0, scale: 1 } }}
+                        href={`?view=${item.id}`}
+                        onClick={navClick(item.id)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`relative w-full flex flex-col items-center gap-1 py-2 rounded-2xl transition-colors cursor-pointer ${
+                          isActive ? 'text-ds-fg' : 'text-ds-muted hover:text-ds-fg hover:bg-white/[0.06]'
+                        }`}
+                      >
+                        <span
+                          className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-[background-color,box-shadow,color] ${
+                            isActive ? 'bg-gradient-to-br from-ds-primary to-[#3B82F6] text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.9)]' : ''
+                          }`}
+                        >
+                          <Icon className="w-5 h-5" />
+                        </span>
+                        <span className="text-[10.5px] font-medium leading-tight text-center px-1">{item.label}</span>
+                      </motion.a>
+                    );
+                  })}
+                </nav>
+                <motion.button
+                  variants={{ hide: { opacity: 0, y: -10 }, show: { opacity: 1, y: 0 } }}
+                  type="button"
+                  onClick={() => setConfirmResetOpen(true)}
+                  title="Qayta boshlash"
+                  aria-label="Qayta boshlash"
+                  className="mt-1 w-11 h-11 rounded-2xl flex items-center justify-center text-ds-muted hover:text-ds-fg hover:bg-white/[0.06] cursor-pointer"
                 >
-                  <Icon className="w-5 h-5" />
-                </span>
-                <span className="text-[10.5px] font-medium leading-tight text-center px-1">{item.label}</span>
-              </a>
-            );
-          })}
-        </nav>
-        <button
-          type="button"
-          onClick={() => setConfirmResetOpen(true)}
-          title="Qayta boshlash"
-          aria-label="Qayta boshlash"
-          className="w-11 h-11 rounded-2xl flex items-center justify-center text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2 cursor-pointer"
-        >
-          <RotateCcw className="w-4.5 h-4.5" />
-        </button>
-      </aside>
+                  <RotateCcw className="w-4.5 h-4.5" />
+                </motion.button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Yuqori qator: sarlavha, qidiruv, kursant */}
+        {/* Yuqori qator: sarlavha, qidiruv, talaba */}
         <header className="no-print sticky top-0 z-30 bg-ds-bg/80 backdrop-blur-md">
-          <div className="h-[72px] px-4 sm:px-6 lg:px-8 flex items-center gap-4">
+          <div className="h-[72px] px-4 sm:px-6 lg:pl-28 lg:pr-8 flex items-center gap-4">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -245,7 +357,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 <Sun className={`absolute w-5 h-5 text-amber-500 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-500 ${theme === 'light' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'}`} />
                 <Moon className={`absolute w-5 h-5 text-blue-300 transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-500 ${theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'}`} />
               </button>
-              <div className="relative">
+              <div className="relative" ref={userMenuRef}>
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
@@ -263,7 +375,6 @@ export const Layout: React.FC<LayoutProps> = ({
                 <AnimatePresence>
                   {menuOpen && (
                     <>
-                      <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
                       <motion.div
                         role="menu"
                         initial={{ opacity: 0, y: -8, scale: 0.96 }}
@@ -347,7 +458,6 @@ export const Layout: React.FC<LayoutProps> = ({
                 <button type="button" onClick={() => setConfirmResetOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-ds-muted hover:text-ds-fg cursor-pointer">
                   <RotateCcw className="w-3.5 h-3.5" /> Qayta boshlash
                 </button>
-                <p className="text-[11px] text-ds-muted leading-snug">O‘quv trenajyori: barcha ishlar o‘ylab topilgan, real tizimlarga ulanmagan.</p>
               </div>
             </aside>
           </div>
@@ -370,9 +480,6 @@ export const Layout: React.FC<LayoutProps> = ({
             {children}
           </main>
         </div>
-        <p className="no-print px-8 pb-4 text-[11px] text-ds-muted hidden lg:block">
-          O‘quv trenajyori: barcha ishlar o‘ylab topilgan, real tizimlarga ulanmagan.
-        </p>
       </div>
 
       {/* Offline Connectivity Indicator */}

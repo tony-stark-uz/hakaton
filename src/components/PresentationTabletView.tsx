@@ -427,20 +427,6 @@ export const PresentationTabletView: React.FC<PresentationTabletViewProps> = ({
                       img: VISUAL_ASSETS.crimeSceneLab,
                       onClick: () => onNavigate('crime_scene_3d'),
                     },
-                    {
-                      key: 'poly',
-                      title: 'AI-So‘roq',
-                      sub: 'Poligraf · Svetofor',
-                      img: VISUAL_ASSETS.aiPolygraph,
-                      onClick: () => onStartInvestigation(4),
-                    },
-                    {
-                      key: 'court',
-                      title: 'Virtual Sud',
-                      sub: 'Hukm · A4 PDF',
-                      img: VISUAL_ASSETS.courtroomGavel,
-                      onClick: () => onStartInvestigation(6),
-                    },
                   ].map((plate) => (
                     <button data-theme="dark"
                       key={plate.key}
@@ -530,7 +516,7 @@ export const PresentationTabletView: React.FC<PresentationTabletViewProps> = ({
                 className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-ds-primary hover:bg-ds-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Virtual tergovni boshlash</span>
+                <span>Ish maydonini ochish</span>
               </button>
             </div>
           </div>

@@ -16,7 +16,9 @@ export const Stage2Debrief: React.FC<{
   violations: RouteViolation[];
   onShowMissed: () => void;
   onClose: () => void;
-}> = ({ open, found, missed, packedOk, violations, onShowMissed, onClose }) => {
+  /** "Bayonnomani yozish" — modal yopiladi va bayonnoma blankasiga o'tiladi */
+  onWrite: () => void;
+}> = ({ open, found, missed, packedOk, violations, onShowMissed, onClose, onWrite }) => {
   const penalty = violations.reduce((s, v) => s + v.cost, 0);
   const total = found.length + missed.length;
   const zoneName = (id: string) => SCENE_ZONES.find((z) => z.id === id)?.name ?? id;
@@ -122,10 +124,10 @@ export const Stage2Debrief: React.FC<{
               )}
               <button
                 type="button"
-                onClick={onClose}
+                onClick={onWrite}
                 className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-ds-primary hover:bg-ds-primary-hover text-white font-bold cursor-pointer transition-colors"
               >
-                <FileText className="w-5 h-5" /> Bayonnomani ko‘rish
+                <FileText className="w-5 h-5" /> Bayonnomani yozish
               </button>
             </div>
           </motion.div>

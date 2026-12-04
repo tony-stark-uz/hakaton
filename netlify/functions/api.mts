@@ -13,6 +13,8 @@ import {
   enginesStatus,
   expertAnalysis,
   interrogate,
+  mentorChat,
+  caseOpeningReview,
   type AiResult,
 } from '../../server/ai-core';
 
@@ -59,6 +61,10 @@ export default async (req: Request): Promise<Response> => {
       return json(await expertAnalysis(body));
     case 'practice/review':
       return json(await documentReview(body));
+    case 'mentor':
+      return json(await mentorChat(body));
+    case 'prosecutor/case-review':
+      return json(await caseOpeningReview(body));
     case 'tts':
       return json({ status: 200, body: { useFallback: true } });
     default:

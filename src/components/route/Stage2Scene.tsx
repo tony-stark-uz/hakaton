@@ -1,26 +1,38 @@
 // 2-bosqich: voqea joyini real fotosuratlar asosida ko'zdan kechirish (JPK 135–141).
 // Voqea joyida faqat 1-bosqichda olingan jihozlar bo'ladi.
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Camera,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Circle,
   FileText,
   Flashlight,
   Lock,
+  MapPin,
+  Maximize2,
+  Minimize2,
   Minus,
   Package,
   Plus,
   RotateCcw,
+  ScanSearch,
   ShieldAlert,
+  Ruler,
   Video,
+  X,
 } from 'lucide-react';
-import { PACKAGES, PackageKind, SCENE_CASE, SCENE_ZONES } from './stage2Data';
+import { EVIDENCE_NOTES, PACKAGES, PackageKind, SCENE_CASE, SCENE_ZONES } from './stage2Data';
 import { Mail, Package as PackageIcon, ShoppingBag, WifiOff, type LucideIcon } from 'lucide-react';
-import { RouteStore, SeizedItem, Stage2State } from './routeStore';
+import { INITIAL_S2P, RouteStore, SeizedItem, Stage2State } from './routeStore';
+import { Stage2Protocol } from './Stage2ProtocolEditor';
 import { ChoiceIcon, IconTone } from './ChoiceIcon';
 import { AnimatePresence, motion } from 'motion/react';
 import { playShutter, playSuccess } from './sfx';
+import { DemoSkip } from './DemoSkip';
+import { demoSection } from './demoAutopass';
 import { ScenePlan, roomAt } from './ScenePlan';
 import { Stage2Debrief } from './Stage2Debrief';
 import { panoAngle } from './panoMath';
@@ -32,6 +44,10 @@ const Pano360 = lazy(() => import('./Pano360'));
 const UV_FILTER = 'grayscale(1) brightness(0.4) sepia(1) hue-rotate(215deg) saturate(3.5)';
 /** Dalilni "topish" radiusi (gradus) */
 const HIT_DEG = 5;
+
+// Panorama ustidagi shisha panel va ikonka-tugma uslubi
+const GLASS = 'bg-black/45 backdrop-blur-xl border border-white/10 shadow-[0_8px_24px_rgba(0,0,0,0.35)]';
+const TOOL = 'w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-white/10';
 
 const PKG_ICONS: Record<PackageKind, { icon: LucideIcon; tone: IconTone }> = {
   qogoz: { icon: Mail, tone: 'warning' },
@@ -79,6 +95,30 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
   const setRecAt = setS2('recAt');
   const [uv, setUv] = useState(false);
   const [zoom, setZoom] = useState(1);
+  // Dalil skaneri va to'liq ekran rejimi
+  const [scan, setScan] = useState(false);
+  const [isFull, setIsFull] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
+  const [showDone, setShowDone] = useState(false);
+  const callRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!callOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!callRef.current?.contains(e.target as Node)) setCallOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCallOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [callOpen]);
+  // Umumiy sarlavha kartochkasidagi joy (RouteView)
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setHeaderSlot(document.getElementById('route-header-slot')), []);
   const seized = s2.seized;
   const overview = s2.overview ?? [];
   const setOverview = setS2('overview');
@@ -91,12 +131,81 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
   const [ping, setPing] = useState<{ x: number; y: number; hit: boolean; key: number } | null>(null);
   const finished = store.route.stage2Done;
   const frame = useRef<HTMLDivElement>(null);
+  const protocolRef = useRef<HTMLElement>(null);
+  const protocolAccepted = store.route.s2p.accepted;
   const setFinished = (v: boolean) => store.patch({ stage2Done: v });
 
   const zone = SCENE_ZONES.find((z) => z.id === zoneId)!;
+  // Skaner xonadagi barcha haqiqiy dalillar konturini yoritadi (olinganlari ham; chalg'ituvchilar — yo'q); UV-izlar faqat UV yoqilganda
+  const scanPoints = zone.evidence
+    .filter((e) => !e.distractor && (!e.uvOnly || uv))
+    .map((e) => ({ x: e.x, y: e.y }));
+  // To'liq ekran: ko'ruvchi portal orqali butun sahifa ustiga chiqadi (bosqich o'ramidagi CSS filter `fixed`ni buzmasligi uchun);
+  // brauzer ruxsat bersa — tizim to'liq ekrani ham yoqiladi. Esc yoki tizim rejimidan chiqish — yopadi.
+  const toggleFull = () => {
+    if (isFull) {
+      setIsFull(false);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    } else {
+      setIsFull(true);
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+  };
+  useEffect(() => {
+    if (!isFull) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFull(false);
+    };
+    const onFs = () => {
+      if (!document.fullscreenElement) setIsFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('fullscreenchange', onFs);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFs);
+      document.body.style.overflow = prev;
+    };
+  }, [isFull]);
   const evById = (id: string) => ALL.find((e) => e.id === id)!;
 
   const addViolation = (v: Violation, cost = 5) => store.addViolation({ ...v, id: `s2-${v.id}`, stage: 2, cost });
+
+  // Tanlangan dalil kartochkasi: boshqa joy bosilsa yopiladi; o'sha dalil qayta bosilsa — tanlov bekor
+  const selCardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!selected) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t || selCardRef.current?.contains(t) || t.closest('[data-ev-trigger]')) return;
+      setSelected(null);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [selected]);
+  // O'ng paneldan dalil tanlanganda — kamera unga buriladi va yaqinlashtiriladi (markazda ko'rinadi)
+  const [focus, setFocus] = useState<{ x: number; y: number; key: number; sx: number; sy: number } | undefined>(undefined);
+  const pickSeized = (x: { id: string; zoneId: string }) => {
+    if (selected === x.id) {
+      setSelected(null);
+      setZoom(1);
+      return;
+    }
+    focusEv(x);
+  };
+  /** Dalilni tanlash va kamerani unga qaratish (kartochka ichidagi almashtirish uchun ham) */
+  const focusEv = (x: { id: string; zoneId: string }) => {
+    if (x.zoneId !== zoneId) goZone(x.zoneId);
+    setSelected(x.id);
+    const ev = evById(x.id);
+    setFocus((f) => ({ x: ev.x, y: ev.y, key: (f?.key ?? 0) + 1, sx: 0.5, sy: 0.5 }));
+    setZoom(2.5);
+    // Panorama ekrandan chiqib ketgan bo'lsa — unga yumshoq aylantiriladi
+    const r = frame.current?.getBoundingClientRect();
+    if (r && (r.top < 0 || r.bottom > window.innerHeight)) frame.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
 
   const goZone = (id: string) => {
     setZoneId(id);
@@ -124,14 +233,14 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
   }, [realFound.length]);
   const packedOk = realFound.filter((s) => s.photographed && s.sealed && s.pkg === evById(s.id).pkg);
   const steps = [
-    { label: 'Joyni qo‘riqlashga olish', done: cordon },
-    { label: 'Videoyozuvni yoqish', done: recAt !== null },
-    { label: `Statik: xonalarni umumiy suratga olish (${overview.length}/${SCENE_ZONES.length})`, done: staticDone },
-    { label: 'Barcha xonalarni ko‘rish', done: visited.length === SCENE_ZONES.length },
-    { label: `Dalillarni topish (${realFound.length}/${REAL.length})`, done: realFound.length === REAL.length },
-    { label: `Suratga olish va muhrlash (${packedOk.length}/${REAL.length})`, done: packedOk.length === REAL.length },
-    { label: `Sxemaga joylashtirish (${seized.filter(planOk).length}/${seized.length})`, done: planDone },
-    { label: 'Bayonnomani tuzish', done: finished },
+    { label: 'Joyni qo‘riqlash', done: cordon },
+    { label: 'Videoyozuv', done: recAt !== null },
+    { label: `Umumiy suratlar ${overview.length}/${SCENE_ZONES.length}`, done: staticDone },
+    { label: `Xonalar ${visited.length}/${SCENE_ZONES.length}`, done: visited.length === SCENE_ZONES.length },
+    { label: `Dalillar ${realFound.length}/${REAL.length}`, done: realFound.length === REAL.length },
+    { label: `Surat va muhr ${packedOk.length}/${REAL.length}`, done: packedOk.length === REAL.length },
+    { label: `Sxema ${seized.filter(planOk).length}/${seized.length}`, done: planDone },
+    { label: 'Bayonnoma', done: protocolAccepted },
   ];
 
   // Panoramada bosilgan nuqta (x, y — rasm foizlarida); dalil burchak masofasi bo'yicha qidiriladi
@@ -188,21 +297,9 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
     update(id, { sealed: true });
   };
 
-  const protocol = useMemo(() => {
-    const lines = seized
-      .filter((s) => s.sealed)
-      .map((s) => {
-        const e = evById(s.id);
-        const z = SCENE_ZONES.find((zz) => zz.id === s.zoneId)!;
-        const p = PACKAGES.find((pp) => pp.id === s.pkg);
-        return `${s.no}. ${e.title} — ${z.name.toLowerCase()}da topildi. ${e.detail} ${s.photographed ? 'Masshtab bilan suratga olindi.' : ''} ${p ? p.label.toLowerCase() + 'ga' : ''} joylandi va muhrlandi.`;
-      });
-    return lines;
-  }, [seized]);
-
   const reset = () => {
     setZoneId(SCENE_ZONES[0].id);
-    store.patch({ s2: { visited: [SCENE_ZONES[0].id], cordon: false, recAt: null, seized: [], overview: [] } });
+    store.patch({ s2: { visited: [SCENE_ZONES[0].id], cordon: false, recAt: null, seized: [], overview: [] }, s2p: INITIAL_S2P });
     setShowMissed(false);
     setUv(false);
     setZoom(1);
@@ -241,6 +338,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
               type="button"
               onPointerUp={(ev) => ev.stopPropagation()}
               onPointerDown={(ev) => ev.stopPropagation()}
+              data-ev-trigger=""
               onClick={() => setSelected((cur) => (cur === s.id ? null : s.id))}
               className={`origin-bottom flex flex-col items-center cursor-pointer ${selected === s.id ? 'scale-110' : ''}`}
               aria-label={`${s.no}-dalil: ${e.title}`}
@@ -279,111 +377,76 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
   const sel = selected ? seized.find((s) => s.id === selected) : null;
   const selEv = selected ? evById(selected) : null;
 
-  return (
-    <div className="space-y-4">
-      {/* Sarlavha */}
-      <section className="rounded-[28px] bg-ds-surface p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="text-xs font-mono text-ds-accent">Voqea joyini ko‘zdan kechirish · JPK 135–141 · yetib keldingiz {arrival}</div>
-          <h1 className="text-2xl font-extrabold text-ds-fg mt-1">{SCENE_CASE.address}</h1>
-          <p className="text-sm text-ds-muted mt-1 max-w-3xl">{SCENE_CASE.call}</p>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
+  // Ixcham sarlavha qatori: manzil, 102 xabari (bosilsa — matn), AI belgisi, qo'riqlash va REC
+  const shortAddress = SCENE_CASE.address.split(', ').slice(-2).join(', ');
+  const sceneBar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <MapPin className="w-4 h-4 text-ds-muted shrink-0 cursor-default" aria-hidden />
+        <span className="text-[15px] font-semibold text-ds-fg cursor-default select-none" title={SCENE_CASE.address}>{shortAddress}</span>
+        <div ref={callRef} className="relative">
           <button
             type="button"
-            onClick={() => setCordon(true)}
-            disabled={cordon}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer disabled:cursor-default ${cordon ? 'border-ds-success/40 bg-ds-success/10 text-ds-success' : 'border-ds-border-strong bg-ds-surface-2 text-ds-fg hover:border-ds-accent'}`}
+            onClick={() => setCallOpen((v) => !v)}
+            aria-expanded={callOpen}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[12px] font-mono cursor-pointer transition-colors ${callOpen ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-muted hover:text-ds-fg'}`}
           >
-            <Lock className="w-4 h-4" /> {cordon ? 'Joy qo‘riqlanmoqda' : 'Joyni qo‘riqlashga olish'}
+            102 · {SCENE_CASE.call.slice(0, 5)}
           </button>
-          <button
-            type="button"
-            onClick={() => setRecAt((v) => (v === null ? Date.now() : v))}
-            disabled={!hasVideo}
-            title={hasVideo ? undefined : 'Videokamera olinmagan'}
-            className={`disabled:opacity-40 disabled:cursor-not-allowed ${`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer ${recAt !== null ? 'border-ds-danger/50 bg-ds-danger/10 text-ds-danger' : 'border-ds-border-strong bg-ds-surface-2 text-ds-fg hover:border-ds-accent'}`}`}
-          >
-            {recAt !== null ? <span className="w-2.5 h-2.5 rounded-full bg-ds-danger animate-pulse" /> : <Video className="w-4 h-4" />}
-            {!hasVideo ? 'Videokamera yo‘q' : recAt !== null ? 'REC · videoyozuv' : 'Videoyozuvni yoqish'}
-          </button>
+          <AnimatePresence>
+            {callOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.15 }}
+                className="absolute left-0 top-[calc(100%+6px)] z-30 w-[min(420px,80vw)] rounded-2xl bg-ds-surface border border-ds-border shadow-2xl p-3.5 text-[13px] leading-snug text-ds-fg"
+              >
+                {SCENE_CASE.call}
+                <div className="mt-2 text-[11px] text-ds-muted font-mono">JPK 135–141 · yetib keldingiz {arrival}</div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </section>
+        <span
+          className="px-2.5 py-1 rounded-full border border-ds-border text-[12px] text-ds-muted cursor-default select-none"
+          title="Voqea joyi AI yordamida sahnalashtirilgan 360° panoramalarda ko‘rsatilgan — faqat o‘quv maqsadida"
+        >
+          AI · 360°
+        </span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setCordon(true)}
+          disabled={cordon}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer disabled:cursor-default ${cordon ? 'border-ds-success/40 bg-ds-success/10 text-ds-success' : 'border-ds-border-strong bg-ds-surface-2 text-ds-fg hover:border-ds-accent'}`}
+        >
+          <Lock className="w-3.5 h-3.5" /> {cordon ? 'Qo‘riqlanmoqda' : 'Qo‘riqlashga olish'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setRecAt((v) => (v === null ? Date.now() : v))}
+          disabled={!hasVideo}
+          title={hasVideo ? undefined : 'Videokamera olinmagan'}
+          className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${recAt !== null ? 'border-ds-danger/50 bg-ds-danger/10 text-ds-danger' : 'border-ds-border-strong bg-ds-surface-2 text-ds-fg hover:border-ds-accent'}`}
+        >
+          {recAt !== null ? <span className="w-2 h-2 rounded-full bg-ds-danger animate-pulse" /> : <Video className="w-3.5 h-3.5" />}
+          {!hasVideo ? 'Kamera yo‘q' : recAt !== null ? 'REC' : 'Video yoqish'}
+        </button>
+      </div>
+    </div>
+  );
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4 items-start">
-        {/* Ko'ruvchi */}
-        <section className="space-y-3">
-          {/* Ko'zdan kechirish bosqichlari: statik → dinamik */}
-          <div className="grid sm:grid-cols-2 gap-2" aria-label="Ko‘zdan kechirish bosqichlari">
-            {[
-              { n: 1, t: 'Statik bosqich', d: `Hech narsaga tegmang — har bir xonani umumiy suratga oling (${overview.length}/${SCENE_ZONES.length})`, on: !staticDone && !finished, done: staticDone },
-              { n: 2, t: 'Dinamik bosqich', d: 'Dalillarni toping, masshtab bilan suratga oling, qadoqlang va muhrlang', on: staticDone && !finished, done: finished },
-            ].map((ph) => (
-              <div
-                key={ph.n}
-                className={`relative overflow-hidden rounded-2xl border p-3 flex gap-3 transition-colors ${ph.on ? 'border-ds-accent bg-ds-accent/10' : ph.done ? 'border-ds-success/40 bg-ds-success/10' : 'border-ds-border bg-ds-surface'}`}
-              >
-                <span className={`w-8 h-8 shrink-0 rounded-xl flex items-center justify-center text-sm font-black ${ph.done ? 'bg-ds-success text-white' : ph.on ? 'bg-ds-accent text-[#04121A]' : 'bg-ds-bg text-ds-muted'}`}>
-                  {ph.done ? <CheckCircle2 className="w-4 h-4" /> : ph.n}
-                </span>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-ds-fg">{ph.t}</div>
-                  <div className="text-[12px] text-ds-muted leading-snug">{ph.d}</div>
-                </div>
-                {ph.n === 1 && (
-                  <motion.span
-                    className="absolute left-0 bottom-0 h-[3px] bg-ds-success"
-                    initial={false}
-                    animate={{ width: `${(overview.length / SCENE_ZONES.length) * 100}%` }}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Xonalar">
-              {SCENE_ZONES.map((z) => (
-                <button
-                  key={z.id}
-                  role="tab"
-                  aria-selected={z.id === zoneId}
-                  type="button"
-                  onClick={() => goZone(z.id)}
-                  className={`group relative w-28 h-16 rounded-xl overflow-hidden border-2 transition-[color,background-color,border-color,box-shadow,transform,opacity] cursor-pointer ${z.id === zoneId ? 'border-ds-accent' : 'border-transparent opacity-70 hover:opacity-100'}`}
-                >
-                  <img src={z.img} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                  <span className="absolute left-2 bottom-1 text-[11px] font-semibold text-white">{z.name}</span>
-                  {overview.includes(z.id) ? (
-                    <Camera className="absolute right-1.5 top-1.5 w-3.5 h-3.5 text-ds-success" aria-label="umumiy surat olingan" />
-                  ) : visited.includes(z.id) ? (
-                    <CheckCircle2 className="absolute right-1.5 top-1.5 w-3.5 h-3.5 text-white/70" />
-                  ) : null}
-                  {showMissed && missed.some((e) => e.zoneId === z.id) && (
-                    <span className="absolute left-1.5 top-1.5 min-w-5 h-5 px-1 rounded-full bg-ds-danger text-white text-[10px] font-bold flex items-center justify-center">
-                      {missed.filter((e) => e.zoneId === z.id).length}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setUv((v) => !v)}
-                disabled={!hasUV}
-                title={hasUV ? undefined : 'UV-fonar olinmagan'}
-                className={`disabled:opacity-40 disabled:cursor-not-allowed ${`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${uv ? 'border-violet-400/60 bg-ds-accent-2/25 text-violet-200 light:text-violet-700' : 'border-ds-border-strong bg-ds-surface text-ds-fg hover:border-ds-accent'}`}`}
-              >
-                <Flashlight className="w-4 h-4" /> {hasUV ? 'UV-fonar' : 'UV-fonar yo‘q'}
-              </button>
-              <button type="button" aria-label="Kichraytirish" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} className="w-9 h-9 rounded-xl border border-ds-border-strong bg-ds-surface flex items-center justify-center text-ds-fg hover:border-ds-accent cursor-pointer"><Minus className="w-4 h-4" /></button>
-              <span className="w-12 text-center text-xs font-mono text-ds-muted">{Math.round(zoom * 100)}%</span>
-              <button type="button" aria-label="Kattalashtirish" onClick={() => setZoom((z) => Math.min(4, z + 0.5))} className="w-9 h-9 rounded-xl border border-ds-border-strong bg-ds-surface flex items-center justify-center text-ds-fg hover:border-ds-accent cursor-pointer"><Plus className="w-4 h-4" /></button>
-            </div>
-          </div>
-
-          <div ref={frame} className="relative rounded-[28px] overflow-hidden bg-black select-none h-[62vh] min-h-[420px]">
+  // 360° ko'ruvchi (oddiy joyida yoki to'liq ekranda); boshqaruv — panorama ichidagi shisha panellarda
+  const viewer = (
+          <div
+            ref={frame}
+            role={isFull ? 'dialog' : undefined}
+            aria-modal={isFull || undefined}
+            aria-label={isFull ? `${zone.name} — to‘liq ekranda ko‘rish` : undefined}
+            className={`overflow-hidden bg-black select-none ${isFull ? 'fixed inset-0 z-[80] overscroll-contain' : 'relative rounded-[28px] h-[62vh] min-h-[420px]'}`}
+          >
             <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-sm text-white/70">Panorama yuklanmoqda…</div>}>
               <Pano360
                 key={zone.id}
@@ -395,6 +458,10 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 filter={uv ? UV_FILTER : undefined}
                 onPick={onSearchClick}
                 overlays={overlays}
+                focus={focus}
+                scan={scan}
+                scanPoints={scanPoints}
+                wheelAlways={isFull}
               />
             </Suspense>
             {/* Fotoapparat chaqnashi */}
@@ -409,153 +476,444 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 />
               )}
             </AnimatePresence>
-            {/* Umumiy surat tugmasi */}
-            <div className="absolute right-3 top-3" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
-              {overview.includes(zone.id) ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/60 text-[12px] font-semibold text-emerald-300">
-                  <CheckCircle2 className="w-4 h-4" /> Umumiy surat olingan
-                </span>
-              ) : (
+            {/* Umumiy surat tugmasi (faqat olinmagan bo'lsa; olingani — xona tugmasidagi yashil nuqta) */}
+            {!overview.includes(zone.id) && (
+              <div className="absolute right-3 top-3" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
                 <motion.button
                   type="button"
                   onClick={takeOverview}
                   animate={{ boxShadow: ['0 0 0 0 rgba(0,194,255,0.7)', '0 0 0 12px rgba(0,194,255,0)'] }}
                   transition={{ duration: 1.4, repeat: Infinity }}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-ds-accent text-[#04121A] text-sm font-bold cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-ds-accent text-[#04121A] text-[13px] font-bold cursor-pointer"
                 >
-                  <Camera className="w-4 h-4" /> Umumiy surat (obzor)
+                  <Camera className="w-4 h-4" /> Umumiy surat
                 </motion.button>
-              )}
-            </div>
-            <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
-              {recAt !== null && <span className="px-2 py-1 rounded-md bg-black/60 text-[11px] font-mono text-red-300 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />REC</span>}
-              <span className="px-2 py-1 rounded-md bg-black/60 text-[11px] text-white">{zone.name}</span>
-            </div>
-            {zone.credit && (
-              <span className="pointer-events-none absolute right-3 bottom-3 px-2 py-0.5 rounded bg-black/50 text-[10px] text-white/80">{zone.credit}</span>
+              </div>
             )}
+            {/* Holat: REC, skaner */}
+            {(recAt !== null || scan) && (
+              <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5">
+                {recAt !== null && (
+                  <span className={`${GLASS} h-7 px-2.5 rounded-full text-[11px] font-mono font-semibold text-red-300 flex items-center gap-1.5`}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />REC
+                  </span>
+                )}
+                {scan && (
+                  <span className="h-7 px-2.5 rounded-full bg-yellow-400/20 border border-yellow-300/50 backdrop-blur-xl text-[11px] font-mono font-bold text-yellow-200 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-yellow-300 animate-pulse" />
+                    {scanPoints.length} ta dalil
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Pastki panel: xonalar (chapda) va asboblar (o'ngda) */}
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-2">
+              <div
+                role="tablist"
+                aria-label="Xonalar"
+                className={`${GLASS} pointer-events-auto flex items-center gap-0.5 p-1 rounded-full`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+              >
+                {SCENE_ZONES.map((z) => {
+                  const active = z.id === zoneId;
+                  const shot = overview.includes(z.id);
+                  const miss = showMissed ? missed.filter((e) => e.zoneId === z.id).length : 0;
+                  return (
+                    <button
+                      key={z.id}
+                      role="tab"
+                      aria-selected={active}
+                      type="button"
+                      onClick={() => goZone(z.id)}
+                      title={shot ? 'Umumiy surat olingan' : visited.includes(z.id) ? 'Ko‘rilgan' : undefined}
+                      className={`relative inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] font-semibold cursor-pointer transition-colors ${active ? 'bg-white text-[#0B1220]' : 'text-white/75 hover:text-white hover:bg-white/10'}`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`w-1.5 h-1.5 rounded-full ${shot ? 'bg-emerald-400' : visited.includes(z.id) ? (active ? 'bg-slate-400' : 'bg-white/50') : active ? 'bg-slate-300' : 'bg-white/20'}`}
+                      />
+                      {z.name}
+                      {miss > 0 && (
+                        <span className="min-w-4 h-4 px-1 rounded-full bg-ds-danger text-white text-[10px] font-bold flex items-center justify-center">{miss}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                className={`${GLASS} pointer-events-auto flex items-center gap-0.5 p-1 rounded-full text-white`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => setUv((v) => !v)}
+                  disabled={!hasUV}
+                  aria-pressed={uv}
+                  aria-label={hasUV ? 'UV-fonar' : 'UV-fonar olinmagan'}
+                  title={hasUV ? 'UV-fonar' : 'UV-fonar olinmagan'}
+                  className={`${TOOL} disabled:opacity-35 disabled:cursor-not-allowed ${uv ? 'bg-violet-500/40 text-violet-100 shadow-[0_0_14px_rgba(139,92,246,0.6)]' : ''}`}
+                >
+                  <Flashlight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScan((v) => !v)}
+                  aria-pressed={scan}
+                  aria-label="Dalil skaneri"
+                  title="Dalil skaneri: dalillar konturini yoritadi"
+                  className={`${TOOL} ${scan ? 'bg-yellow-400/30 text-yellow-100 shadow-[0_0_14px_rgba(250,204,21,0.55)]' : ''}`}
+                >
+                  <ScanSearch className="w-4 h-4" />
+                </button>
+                <span aria-hidden className="w-px h-5 bg-white/15 mx-1" />
+                <button type="button" aria-label="Kichraytirish" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} className={`${TOOL} disabled:opacity-35 disabled:cursor-not-allowed`}><Minus className="w-4 h-4" /></button>
+                <span className="w-10 text-center text-[11px] font-mono text-white/70 tabular-nums">{Math.round(zoom * 100)}%</span>
+                <button type="button" aria-label="Kattalashtirish" onClick={() => setZoom((z) => Math.min(4, z + 0.5))} disabled={zoom >= 4} className={`${TOOL} disabled:opacity-35 disabled:cursor-not-allowed`}><Plus className="w-4 h-4" /></button>
+                <span aria-hidden className="w-px h-5 bg-white/15 mx-1" />
+                <button
+                  type="button"
+                  onClick={toggleFull}
+                  aria-label={isFull ? 'To‘liq ekrandan chiqish' : 'To‘liq ekran'}
+                  title={isFull ? 'To‘liq ekrandan chiqish (Esc)' : 'To‘liq ekran'}
+                  className={TOOL}
+                >
+                  {isFull ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
           </div>
-          <p className="text-[13px] text-ds-muted">
-            <b className="text-ds-fg">{zone.name}:</b> {zone.note} 360°: sudrab atrofga qarang (yoki strelkalar) · g‘ildirak bilan
-            yaqinlashtiring · dalil deb hisoblagan joyni bosing · yashirin izlar uchun UV-fonarni yoqing.
-          </p>
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Voqea joyi qatori: umumiy sarlavha kartochkasi ichiga (RouteView) portal orqali chiqadi */}
+      {headerSlot ? createPortal(sceneBar, headerSlot) : <section className="rounded-[28px] bg-ds-surface px-5 py-3">{sceneBar}</section>}
+
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4 items-start">
+        {/* Ko'ruvchi */}
+        <section className="space-y-3">
+          {/* Ko'zdan kechirish bosqichi: faqat joriy bosqich ko'rsatiladi (bajarilgani — kichik belgi) */}
+          <AnimatePresence mode="wait" initial={false}>
+            {!finished && (
+              <motion.div
+                key={staticDone ? 'dyn' : 'stat'}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+                className="relative overflow-hidden rounded-2xl border border-ds-accent/50 bg-ds-accent/10 px-3.5 py-2.5 flex items-center gap-3"
+                aria-label="Ko‘zdan kechirish bosqichi"
+              >
+                {staticDone && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ds-success/15 text-ds-success text-[11px] font-semibold shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Statik
+                  </span>
+                )}
+                <span className="text-sm font-bold text-ds-fg shrink-0">{staticDone ? 'Dinamik bosqich' : 'Statik bosqich'}</span>
+                <span className="text-[13px] text-ds-muted truncate">
+                  {staticDone ? 'Dalillarni toping, suratga oling va muhrlang' : `Hech narsaga tegmang — xonalarni umumiy suratga oling · ${overview.length}/${SCENE_ZONES.length}`}
+                </span>
+                <span className="ml-auto shrink-0 relative z-10">
+                  {staticDone ? (
+                    seized.filter((x) => x.sealed).length < REAL.filter((e) => !e.uvOnly || hasUV).length && (
+                      <DemoSkip label="Demo: dalillar" onClick={() => { setSelected(null); store.patch((r) => demoSection.s2Seize(r)); }} />
+                    )
+                  ) : (
+                    <DemoSkip label="Demo: statik" onClick={() => store.patch((r) => demoSection.s2Static(r))} />
+                  )}
+                </span>
+                {!staticDone && (
+                  <motion.span
+                    className="absolute left-0 bottom-0 h-[3px] bg-ds-accent"
+                    initial={false}
+                    animate={{ width: `${(overview.length / SCENE_ZONES.length) * 100}%` }}
+                  />
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {isFull ? (
+            <>
+              <div className="rounded-[28px] bg-black/80 h-[62vh] min-h-[420px] flex items-center justify-center text-sm text-white/60">To‘liq ekran rejimi ochiq — Esc bilan chiqing</div>
+              {createPortal(<div data-theme="dark">{viewer}</div>, document.body)}
+            </>
+          ) : (
+            viewer
+          )}
+
+          {/* Protsessual xatolar — panorama ostida, bo'sh joyni to'ldiradi */}
+          {violations.length > 0 && (
+            <div className="rounded-[28px] border border-ds-danger/40 bg-ds-danger/10 p-4 space-y-3" aria-live="polite">
+              <div className="text-sm font-semibold text-ds-danger flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4" /> Protsessual xatolar ({violations.length})
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <AnimatePresence initial={false}>
+                  {violations.map((v) => (
+                    <motion.div
+                      key={v.id}
+                      layout
+                      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.97 }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                      className="rounded-2xl bg-ds-surface/80 border border-ds-danger/25 px-3.5 py-2.5 text-[13px] text-ds-fg/90 leading-snug"
+                    >
+                      {v.text} <span className="font-mono text-[11px] text-ds-danger whitespace-nowrap">{v.law}</span>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* O'ng panel */}
         <aside className="space-y-3">
+          {/* Tartib: bajarilganlar yig'iladi, keyingi qadam ajratib ko'rsatiladi */}
           <div className="rounded-[28px] bg-ds-surface p-4">
-            <div className="text-xs font-semibold text-ds-muted mb-2">Ko‘zdan kechirish tartibi</div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-semibold text-ds-muted">Tartib</span>
+              <span className="text-xs font-mono text-ds-muted">{steps.filter((x) => x.done).length}/{steps.length}</span>
+            </div>
+            <div className="h-1 rounded-full bg-ds-border overflow-hidden mb-3">
+              <motion.div className="h-full bg-ds-success" initial={false} animate={{ width: `${(steps.filter((x) => x.done).length / steps.length) * 100}%` }} />
+            </div>
+            {steps.some((x) => x.done) && (
+              <button
+                type="button"
+                onClick={() => setShowDone((v) => !v)}
+                aria-expanded={showDone}
+                className="w-full flex items-center gap-2 text-[13px] text-ds-success mb-1.5 cursor-pointer hover:underline"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" /> {steps.filter((x) => x.done).length} ta bajarildi
+                <span className="ml-auto text-[11px] text-ds-muted">{showDone ? 'yashirish' : 'ko‘rsatish'}</span>
+              </button>
+            )}
             <ol className="space-y-1.5">
-              {steps.map((s, i) => (
-                <li key={i} className={`flex items-center gap-2 text-sm ${s.done ? 'text-ds-fg' : 'text-ds-muted'}`}>
-                  {s.done ? <CheckCircle2 className="w-4 h-4 text-ds-success shrink-0" /> : <Circle className="w-4 h-4 shrink-0" />}
-                  {s.label}
-                </li>
-              ))}
+              <AnimatePresence initial={false}>
+                {steps.map((st, i) => {
+                  if (st.done && !showDone) return null;
+                  const next = i === steps.findIndex((x) => !x.done);
+                  return (
+                    <motion.li
+                      key={i}
+                      layout
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className={`flex items-center gap-2 text-sm rounded-lg ${next ? 'text-ds-fg font-semibold bg-ds-accent/10 px-2 py-1 -mx-2' : st.done ? 'text-ds-muted' : 'text-ds-muted'}`}
+                    >
+                      {st.done ? <CheckCircle2 className="w-4 h-4 text-ds-success shrink-0" /> : <Circle className={`w-4 h-4 shrink-0 ${next ? 'text-ds-accent' : ''}`} />}
+                      {st.label}
+                    </motion.li>
+                  );
+                })}
+              </AnimatePresence>
             </ol>
           </div>
 
-          {sel && selEv && (
-            <div className="rounded-[28px] border border-amber-400/40 bg-ds-surface p-4 space-y-3">
-              <div>
-                <div className="text-[11px] font-mono text-amber-300 light:text-amber-600">{sel.no}-raqamli dalil</div>
-                <div className="text-base font-bold text-ds-fg">{selEv.title}</div>
-                <div className="text-xs text-ds-muted mt-0.5">{selEv.detail}</div>
-              </div>
-              <button
-                type="button"
-                disabled={sel.photographed || !hasScale}
-                onClick={() => update(sel.id, { photographed: true })}
-                className={`w-full inline-flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold border cursor-pointer disabled:cursor-default ${sel.photographed ? 'border-ds-success/40 text-ds-success bg-ds-success/10' : 'border-ds-border-strong text-ds-fg bg-ds-surface-2 hover:border-ds-accent'}`}
-              >
-                <Camera className="w-4 h-4" /> {!hasScale ? 'Masshtab va belgilar olinmagan' : sel.photographed ? 'Masshtab bilan suratga olindi' : 'Masshtab bilan suratga olish'}
-              </button>
-              <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-ds-muted flex items-center gap-1.5"><Package className="w-3.5 h-3.5" /> Qadoqlash</div>
-                {packOptions.length === 0 && <div className="text-[12px] text-ds-danger">Qadoqlash materiallari olinmagan.</div>}
-                {packOptions.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    disabled={sel.sealed}
-                    onClick={() => choosePkg(sel.id, p.id)}
-                    className={`group w-full text-left px-3 py-2.5 rounded-2xl border text-sm cursor-pointer disabled:cursor-default flex items-center gap-3 ${sel.pkg === p.id ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-fg/85 hover:border-ds-border-strong'}`}
-                  >
-                    <ChoiceIcon icon={PKG_ICONS[p.id].icon} tone={PKG_ICONS[p.id].tone} active={sel.pkg === p.id} size="sm" />
-                    <span className="min-w-0">
-                      <span className="block font-semibold">{p.label}</span>
-                      <span className="block text-[11px] text-ds-muted">{p.hint}</span>
-                    </span>
+          {sel && selEv && (() => {
+            const order = [...seized].sort((p, q) => p.no - q.no);
+            const idx = order.findIndex((x) => x.id === sel.id);
+            const go = (d: number) => focusEv(order[(idx + d + order.length) % order.length]);
+            const note = EVIDENCE_NOTES[selEv.id];
+            return (
+              <div ref={selCardRef} className="rounded-[24px] border border-amber-400/40 bg-ds-surface p-3 space-y-2.5">
+                {/* Dalillar orasida almashtirish */}
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={() => go(-1)} aria-label="Oldingi dalil" className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2 cursor-pointer transition-colors">
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                disabled={!sel.pkg || sel.sealed}
-                onClick={() => sealedNotPhoto(sel.id)}
-                className="w-full py-2.5 rounded-xl text-sm font-bold bg-ds-primary hover:bg-ds-primary-hover text-white disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-              >
-                {sel.sealed ? 'Muhrlangan ✓' : 'Muhrlash va birkalash'}
-              </button>
-            </div>
-          )}
-
-          <div className="rounded-[28px] bg-ds-surface p-4">
-            <div className="text-xs font-semibold text-ds-muted mb-2">Olib qo‘yilganlar ({seized.length})</div>
-            {seized.length === 0 && <div className="text-sm text-ds-muted">Hali hech narsa topilmadi.</div>}
-            <ul className="space-y-1">
-              {seized.map((s) => {
-                const e = evById(s.id);
-                return (
-                  <li key={s.id}>
-                    <button type="button" onClick={() => { goZone(s.zoneId); setSelected(s.id); }} className="w-full flex items-center justify-between gap-2 text-sm py-1 text-left cursor-pointer hover:text-ds-accent">
-                      <span className="truncate"><b className="font-mono text-amber-300 light:text-amber-600 mr-1.5">{s.no}</b>{e.title}</span>
-                      <span className="text-[11px] shrink-0 text-ds-muted">{s.sealed ? 'muhrlangan' : s.pkg ? 'qadoqlangan' : 'ochiq'}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {violations.length > 0 && (
-            <div className="rounded-[28px] border border-ds-danger/40 bg-ds-danger/10 p-4 space-y-2">
-              <div className="text-xs font-semibold text-ds-danger flex items-center gap-1.5"><ShieldAlert className="w-4 h-4" /> Protsessual xatolar ({violations.length})</div>
-              {violations.map((v) => (
-                <div key={v.id} className="text-[13px] text-ds-fg/90 leading-snug">
-                  {v.text} <span className="font-mono text-[11px] text-ds-danger">{v.law}</span>
+                  <div className="flex-1 min-w-0 flex gap-1 overflow-x-auto [scrollbar-width:none] py-0.5" role="tablist" aria-label="Olib qo‘yilgan dalillar">
+                    {order.map((x) => {
+                      const on = x.id === sel.id;
+                      return (
+                        <button
+                          key={x.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={on}
+                          title={evById(x.id).title}
+                          onClick={() => !on && focusEv(x)}
+                          className={`w-7 h-7 shrink-0 rounded-lg text-[12px] font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
+                            on
+                              ? 'bg-amber-400 text-[#1F1300]'
+                              : x.sealed
+                                ? 'bg-ds-success/12 text-ds-success hover:bg-ds-success/20'
+                                : x.pkg
+                                  ? 'bg-ds-warning/12 text-ds-warning hover:bg-ds-warning/20'
+                                  : 'bg-ds-surface-2 text-ds-muted hover:text-ds-fg'
+                          }`}
+                        >
+                          {x.no}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button type="button" onClick={() => go(1)} aria-label="Keyingi dalil" className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2 cursor-pointer transition-colors">
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  <button type="button" onClick={() => { setSelected(null); setZoom(1); }} aria-label="Yopish" className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2 cursor-pointer transition-colors">
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-              ))}
+
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div key={sel.id} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.15 }} className="space-y-2.5">
+                    <div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-[11px] font-mono font-bold text-amber-500">№{sel.no}</span>
+                        <span className="text-[15px] font-bold text-ds-fg leading-tight">{selEv.title}</span>
+                        {sel.sealed && <Lock className="w-3.5 h-3.5 text-ds-success ml-auto shrink-0" aria-label="muhrlangan" />}
+                      </div>
+                      <div className="text-[12px] text-ds-muted leading-snug mt-0.5">{selEv.detail}</div>
+                      {note && (
+                        <div className="mt-1.5 flex gap-1.5 rounded-xl bg-ds-bg border border-ds-border px-2 py-1.5 text-[11.5px] leading-snug text-ds-fg/85" title="Dala daftariga yozildi (ruletka bilan o‘lchandi)">
+                          <Ruler className="w-3.5 h-3.5 text-ds-accent shrink-0 mt-0.5" />
+                          <span>
+                            {note.pos} {note.size}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={sel.photographed || !hasScale}
+                      onClick={() => update(sel.id, { photographed: true })}
+                      className={`w-full inline-flex items-center justify-center gap-1.5 h-8 rounded-xl text-[12px] font-semibold border cursor-pointer disabled:cursor-default transition-colors ${sel.photographed ? 'border-ds-success/40 text-ds-success bg-ds-success/10' : 'border-ds-border-strong text-ds-fg bg-ds-surface-2 hover:border-ds-accent'}`}
+                    >
+                      <Camera className="w-3.5 h-3.5" /> {!hasScale ? 'Masshtab va belgilar olinmagan' : sel.photographed ? 'Masshtab bilan suratga olindi' : 'Masshtab bilan suratga olish'}
+                    </button>
+
+                    <div>
+                      <div className="text-[11px] font-semibold text-ds-muted flex items-center gap-1 mb-1"><Package className="w-3 h-3" /> Qadoqlash</div>
+                      {packOptions.length === 0 && <div className="text-[12px] text-ds-danger">Qadoqlash materiallari olinmagan.</div>}
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {packOptions.map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            disabled={sel.sealed}
+                            onClick={() => choosePkg(sel.id, p.id)}
+                            title={p.hint}
+                            className={`group text-left px-2 py-1.5 rounded-xl border text-[12px] cursor-pointer disabled:cursor-default flex items-center gap-2 transition-colors ${sel.pkg === p.id ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-fg/85 hover:border-ds-border-strong'} ${sel.sealed && sel.pkg !== p.id ? 'opacity-45' : ''}`}
+                          >
+                            <ChoiceIcon icon={PKG_ICONS[p.id].icon} tone={PKG_ICONS[p.id].tone} active={sel.pkg === p.id} size="sm" />
+                            <span className="font-semibold leading-tight">{p.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!sel.pkg || sel.sealed}
+                      onClick={() => sealedNotPhoto(sel.id)}
+                      className={`w-full h-9 rounded-xl text-[13px] font-bold cursor-pointer disabled:cursor-not-allowed transition-colors ${sel.sealed ? 'bg-ds-success/12 text-ds-success' : 'bg-ds-primary hover:bg-ds-primary-hover text-white disabled:opacity-45'}`}
+                    >
+                      {sel.sealed ? 'Muhrlangan ✓' : 'Muhrlash va birkalash'}
+                    </button>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            );
+          })()}
+
+          {/* Olib qo'yilganlar: ixcham raqamlar qatori (holat rangi bilan). Dalil tanlanganda yashirinadi — xuddi shu qator kartochkada bor */}
+          {!sel && (
+            <div className="rounded-[24px] bg-ds-surface p-3">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-semibold text-ds-muted">Olib qo‘yilgan</span>
+                {seized.length > 0 && (
+                  <span className="flex items-center gap-2 text-[10px] text-ds-muted" aria-label="Holat belgilari">
+                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-ds-muted/40" />qadoqsiz</span>
+                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-ds-warning" />muhrsiz</span>
+                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-ds-success" />muhrlangan</span>
+                  </span>
+                )}
+              </div>
+              {seized.length === 0 ? (
+                <div className="text-sm text-ds-muted">Hali hech narsa topilmadi.</div>
+              ) : (
+                <div className="flex flex-wrap gap-1">
+                  {[...seized]
+                    .sort((p, q) => p.no - q.no)
+                    .map((x) => (
+                      <button
+                        key={x.id}
+                        type="button"
+                        data-ev-trigger=""
+                        onClick={() => pickSeized(x)}
+                        title={`${evById(x.id).title} — ${x.sealed ? 'muhrlangan' : x.pkg ? 'muhr yo‘q' : 'qadoqlanmagan'}`}
+                        aria-label={`${x.no}. ${evById(x.id).title}`}
+                        className={`w-8 h-8 rounded-lg text-[12px] font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
+                          x.sealed
+                            ? 'bg-ds-success/12 text-ds-success hover:bg-ds-success/20'
+                            : x.pkg
+                              ? 'bg-ds-warning/12 text-ds-warning hover:bg-ds-warning/20'
+                              : 'bg-ds-surface-2 text-ds-fg hover:bg-ds-accent/15'
+                        }`}
+                      >
+                        {x.no}
+                      </button>
+                    ))}
+                </div>
+              )}
             </div>
           )}
 
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={!seized.some((s) => s.sealed) || !planDone}
-              onClick={() => {
-                setFinished(true);
-                store.patch({ stage2Done: true });
-                setDebriefOpen(true);
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-ds-primary hover:bg-ds-primary-hover text-white disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-            >
-              <FileText className="w-4 h-4" /> Bayonnomani tuzish
-            </button>
-            <button type="button" onClick={reset} aria-label="Voqea joyini qaytadan ko‘zdan kechirish" title="Qaytadan" className="px-3 rounded-xl border border-ds-border-strong text-ds-muted hover:text-ds-fg cursor-pointer"><RotateCcw className="w-4 h-4" /></button>
-          </div>
         </aside>
       </div>
-
-      {!finished && seized.length > 0 && !planDone && (
-        <p className="text-[13px] text-ds-muted -mt-1">Bayonnoma tuzish uchun barcha olib qo‘yilgan dalillarni pastdagi sxemaga to‘g‘ri xonaga joylashtiring.</p>
-      )}
 
       <ScenePlan
         items={seized.map((s) => ({ ...s, title: evById(s.id).title }))}
         onPlace={(id, pos) => update(id, { plan: pos })}
         readOnly={finished}
+        extra={!finished && seized.length > 0 && <DemoSkip label="Demo: sxema" onClick={() => store.patch((r) => demoSection.s2Plan(r))} />}
       />
+
+      {/* Yakunlash: sxemadan keyin — dalillar joylangach shu yerning o'zida bosiladi */}
+      {(() => {
+        const anySealed = seized.some((x) => x.sealed);
+        const ready = anySealed && planDone;
+        return (
+          <section className={`rounded-[24px] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors ${ready && !finished ? 'bg-ds-primary/10 border border-ds-primary/30' : 'bg-ds-surface'}`}>
+            <div className="flex-1 min-w-0 text-[13px]">
+              {finished ? (
+                <span className="inline-flex items-center gap-1.5 text-ds-success font-semibold"><CheckCircle2 className="w-4 h-4" /> Ko‘zdan kechirish yakunlandi — bayonnomani pastda yozing</span>
+              ) : !anySealed ? (
+                <span className="text-ds-muted">Yakunlash uchun dalillarni toping, suratga oling, qadoqlang va muhrlang.</span>
+              ) : !planDone ? (
+                <span className="text-ds-muted">Barcha olib qo‘yilgan dalillarni sxemada to‘g‘ri xonaga joylashtiring.</span>
+              ) : (
+                <span className="text-ds-fg font-semibold">Hammasi tayyor — ko‘zdan kechirishni yakunlab, bayonnomaga o‘ting.</span>
+              )}
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => {
+                  setFinished(true);
+                  store.patch({ stage2Done: true });
+                  setDebriefOpen(true);
+                }}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-ds-primary hover:bg-ds-primary-hover text-white disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
+              >
+                <FileText className="w-4 h-4" /> {finished ? 'Ko‘zdan kechirish yakunlandi' : 'Yakunlash va bayonnoma yozish'}
+              </button>
+              <button type="button" onClick={reset} aria-label="Voqea joyini qaytadan ko‘zdan kechirish" title="Qaytadan" className="px-3 rounded-xl border border-ds-border-strong text-ds-muted hover:text-ds-fg cursor-pointer transition-colors"><RotateCcw className="w-4 h-4" /></button>
+            </div>
+          </section>
+        );
+      })()}
 
       {finished && missed.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
@@ -587,30 +945,13 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
           frame.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }}
         onClose={() => setDebriefOpen(false)}
+        onWrite={() => {
+          setDebriefOpen(false);
+          window.setTimeout(() => protocolRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+        }}
       />
 
-      {finished && (
-        <section data-theme="light" className="rounded-[28px] bg-ds-surface text-ds-fg p-6 sm:p-8 space-y-3 font-serif">
-          <div className="text-center">
-            <div className="text-xs uppercase tracking-widest text-ds-muted">Jinoyat ishi № {SCENE_CASE.caseNumber}</div>
-            <h2 className="text-xl font-bold mt-1">Voqea sodir bo‘lgan joyni ko‘zdan kechirish bayonnomasi (loyiha)</h2>
-          </div>
-          <p className="text-sm leading-relaxed">
-            Tergovchi tergov-tezkor guruh tarkibida JPK 135–141-moddalariga muvofiq {SCENE_CASE.address} manzilidagi voqea joyini
-            ko‘zdan kechirdi. Ko‘zdan kechirish {recAt !== null ? 'videoyozuv orqali qayd etildi' : 'VIDEOYOZUVSIZ o‘tkazildi'}. Statik
-            bosqichda {overview.length} ta joy (hovli va xonalar) umumiy suratga olindi{overview.length < SCENE_ZONES.length ? ` (${SCENE_ZONES.length - overview.length} tasi olinmadi)` : ''}.
-            Bosqinchining kirish joyi — {SCENE_CASE.entry}; chiqish yo‘li — {SCENE_CASE.exit}.
-            Dinamik bosqichda quyidagilar topildi va olib qo‘yildi (joylashuvi ilova qilingan sxemada ko‘rsatilgan):
-          </p>
-          <ol className="text-sm leading-relaxed list-none space-y-1">
-            {protocol.map((l, i) => <li key={i}>{l}</li>)}
-          </ol>
-          <p className="text-xs text-ds-muted font-sans">
-            Topilmagan dalillar: {REAL.length - realFound.length} ta · Bu bosqichdagi protsessual xatolar: {violations.length} ta. Keyingi bosqichda
-            bayonnomani o‘zingiz to‘ldirasiz, AI rekvizitlarni tekshiradi.
-          </p>
-        </section>
-      )}
+      {finished && <Stage2Protocol ref={protocolRef} store={store} />}
     </div>
   );
 };

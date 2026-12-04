@@ -1,7 +1,7 @@
 # HANDOVER — E-TERGOV LAB / E-Poligon
 
 > Handover document for continuing development in a new Claude session/account.
-> Written 2026-12-03. Project root on the owner's PC: `C:\Users\Aziz\Desktop\hakaton-2`.
+> Written 2026-12-03, updated 2026-12-04 (session 2: stage 2 protocol workspace + demo autopass), **updated 2026-12-04 night (session 3: UI compaction, 360° scanner/fullscreen, liquid-glass menu, new stage 3 with expertise decision)**. Project root on the owner's PC: `C:\Users\Aziz\Desktop\hakaton-2`.
 > **Read `Project_Rules.md` first — the owner requires those rules to be followed.**
 
 ---
@@ -11,8 +11,11 @@
 - **What it is:** an educational web app (hackathon project for HMQA — the Law Enforcement Academy of Uzbekistan) that lets cadets practise being an **investigator**: from a 102 emergency call to court. UI language: **Uzbek (Latin script)**. The owner talks in Russian (sometimes English).
 - **Brand names in use:** "E-Poligon" (UI, logo, PWA), "E-Tergov Lab" (README, older docs), "E-TERGOV LAB" (Project_Rules). Do not rename anything without asking.
 - **Stack:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + `motion` 12 + lucide-react. Optional Express/Netlify Functions AI backend (Gemini/Anthropic) with a local fallback.
-- **Main thing built in the recent sessions:** the **"Ish yo‘li" (case route)** — an 8-stage cadet route for a JK 164 (Bosqinchilik / robbery-assault) case. **Stages 1–3 are playable; 4–8 are "Tez orada" (coming soon).**
-- **Latest task finished:** WebImages4Claude skill installed + first image candidates found (waiting for owner's choice). Before that: Stage 2 overhaul (static/dynamic inspection, floor plan, debrief).
+- **Main thing built in the recent sessions:** the **"Ish maydoni" (case route; renamed from "Ish yo‘li" in session 4)** — an 8-stage cadet route for a JK 164 (Bosqinchilik / robbery-assault) case. **Stages 1–4 are playable; 5–8 are "Tez orada" (coming soon).** Stage 4 added in session 5 (§3.16).
+- **Latest work (session 2, 2026-12-04):** stage 2 now ends with the cadet **writing the inspection protocol (bayonnoma) himself** on the official blank **«65-namuna»** inside a two-pane **workspace** (360° scene with evidence cards + A4 blank). Stage 3 opens only after the protocol is accepted. Plus a **demo-only "pass stage in one click"** button. See §3.7, §3.8, §8.
+- **Stage 2 scene is now 360° panoramas** (`Pano360.tsx`, three.js) with 4 zones hovli → oshxona → yotoqxona → mehmonxona and 11 real evidence items + 4 distractors (this changed after the first handover, before session 2).
+- **Session 3 (2026-12-04 night):** stage 3 rebuilt — sorting board (drag/click) → cadet writes **«Ekspertiza tayinlash to‘g‘risida QAROR»** on a blank (main type, usually biologik/DNK; other types auto-generated) → expert conclusions. Plus many UI changes: hidden desktop menu (logo → liquid-glass drop panel), compact route header, 360° viewer click-to-capture wheel zoom, evidence scanner (neon outline), fullscreen scene, compact stage-2 panels. See §3.9, §8.0.
+- Still pending from session 1: the image-candidates task (§8.2).
 - **GitHub:** the owner now pushes **manually**. **Do NOT push to GitHub** unless explicitly asked. Many recent changes are **not pushed yet** (see §7).
 - **Dev server:** `JONLI-REJIM.bat` → `npx vite --port 5173` → http://localhost:5173 (live reload).
 
@@ -73,7 +76,7 @@ index.html → src/main.tsx → src/App.tsx
 | `epoligon-auth-v1` | `src/auth/authStore.ts` | `{ users: StudentProfile[], sessionId }` |
 | `e_poligon_sim_state_v2` | `App.tsx` | Legacy `SimulationState` |
 | `e_poligon_amaliyot_v1` | practice store | Virtual amaliyot progress |
-| `epoligon-route-164-v1` | `routeStore.ts` | Route state (all stages) |
+| `epoligon-route-164-v1` | `routeStore.ts` | Route state (all stages), incl. `s2p` = stage 2 protocol `{ fields, attempts, lastScore, accepted }` |
 | `epoligon-theme` | `Layout.tsx` | `light` / `dark` |
 | `epoligon-sfx-muted` | `route/sfx.ts` | `'1'` muted (cached in memory) |
 
@@ -124,8 +127,9 @@ index.html → src/main.tsx → src/App.tsx
 - "Voqea joyiga chiqish" is disabled until everything is chosen (`missingSteps`). On click: silent violations `s1-reg`, `s1-team-*`, `s1-extra-*`, `s1-kitm-*`, `s1-kitx-*`; **debrief modal "1-bosqich yakuni"** (green successes, red errors, score count-down) → "Voqea joyiga jo‘nash" sets `departedAt`, `minutes = 2+6+14+mistakes*3`, `goStage(2)`.
 - **Pending owner decision:** a penalty stays even if the student later undoes the wrong order.
 
-**Stage 2 — `Stage2Scene.tsx` + `stage2Data.ts` + `ScenePlan.tsx` + `Stage2Debrief.tsx`** (overhauled in the latest dev task)
-- 4 photo zones (`SCENE_ZONES`: oshxona, yotoqxona, mehmonxona, yordamchi) with photos in `public/scene/razboy/*.jpg`. 10 real evidence items + 4 distractors; coordinates are **percent of the image**. `uvOnly` items are visible only with the UV lamp. Each real item has `pkg` (correct packaging), `pkgWhy` and `matters` (why it matters in court).
+**Stage 2 — `Stage2Scene.tsx` + `stage2Data.ts` + `ScenePlan.tsx` + `Stage2Debrief.tsx` + `Pano360.tsx`/`panoMath.ts`**
+- **Current state (supersedes older notes below):** 4 zones as **360° equirectangular panoramas** (`public/scene/razboy/360/{hovli,oshxona,yotoqxona,mehmonxona}.jpg`, labelled "AI yordamida sahnalashtirilgan… o‘quv maqsadida"), in the robber's path order: **hovli → oshxona → yotoqxona → mehmonxona**. **11 real evidence items** (telefon, kiyim=qonli latta, tomchi[UV], deraza, tortma, zargarlik, qon, pichoq, qolqop, tutqich, oyoq-izi[UV]) + 4 distractors (kukun=chelaklar, sous, krujka, kitob). Coordinates = percent of the panorama (x 0..100 around, y 0..100 top→bottom); hit radius `HIT_DEG = 5°` via `panoAngle`. `Pano360` props: `src, alt, initialX, zoom, onZoom, filter, onPick, overlays[]`, and (session 2) optional **`focus={x,y,key}`** — smoothly turns the camera to a point (slightly below it so the point sits above a bottom card).
+- Older description (photo zones incl. "yordamchi", 10 items) is outdated. `uvOnly` items are visible only with the UV lamp. Each real item has `pkg` (correct packaging), `pkgWhy` and `matters` (why it matters in court).
 - The kit from stage 1 gates tools: UV lamp (`uv`), video REC (`video`), scale photo (`belgilar`), packaging options (`qadoq` or only `polietilen`), gloves (`himoya`).
 - Viewer: zoom (wheel/buttons), pan (drag), click-to-search, ping, numbered amber markers dropping in with a spring, success sound.
 - **Inspection phases:** "Statik bosqich" (take an overview photo of each room — pulsing "Umumiy surat (obzor)" button, flash + shutter sound) → "Dinamik bosqich". Seizing evidence in a room **before its overview photo** → violation `s2-static-<zone>` (−5).
@@ -135,16 +139,90 @@ index.html → src/main.tsx → src/App.tsx
 - **Debrief (`Stage2Debrief`, portal modal)**: found x/10, correctly packed, penalties; each missed item with its `matters` text; "Topilmaganlarni suratda ko‘rsatish" draws red dashed pulsing circles on the photo + red counters on room tabs. Missed evidence does **not** cost points (only shown).
 - Protocol draft (light "paper" section): mentions static photos, seized items, packaging, the attached plan.
 - State: `route.s2 = { visited, cordon, recAt, seized: SeizedItem[] (id, zoneId, no, photographed, pkg?, sealed, plan?), overview: string[] }`.
+- **Session 2 changes in the scene:** the auto-generated protocol draft was **removed** (it is now only the "Namuna" after acceptance). Selected-evidence card shows "Dala daftariga yozildi (ruletka bilan o‘lchandi)" with position/size from `EVIDENCE_NOTES`. Finish button text: "Yakunlash va bayonnoma yozish" (sets `stage2Done`, opens debrief). Debrief button "Bayonnomani yozish" (`onWrite` prop) scrolls to the protocol workspace. Checklist last step: "Bayonnomani yozish va topshirish" (done = `s2p.accepted`). Reset also resets `s2p`.
+- **Stage 3 gate:** RouteView shows "3-bosqich: Ekspertizalar" only when `stage2Done && s2p.accepted`; stepper/dashboard/profile count stage 2 as done only then.
 
-**Stage 3 — `Stage3Experts.tsx` + `stage3Data.ts`**
-- "Ekspertiza tayinlash haqida qaror" toggle, expertise chips per sealed object (`EXPERTISES` with days: daktilo, biologik, trasologik, sovuqqurol, kompyuter, sudtibbiy, xatshunoslik) + the victim (`VICTIM_ID 'jabrlanuvchi'`).
-- Send → silent violations `s3-decision`, `s3-miss-*`, `s3-extra-*`, `s3-dis-*`; results reveal: badly packed biological samples come back spoiled, missing photo → warning, no video → banner. Suspect identified by fingerprint: **Karimov Sardor Baxtiyorovich, 1998**.
+**Stage 3 — `Stage3Experts.tsx` + `stage3Data.ts` + (session 3) `stage3Qaror.ts` + `Stage3DecisionEditor.tsx`** — 3 steps (chips "Saralash → Qaror → Xulosalar"):
+1. **Saralash (sorting board):** left list of sealed seized items + victim (`VICTIM_ID 'jabrlanuvchi'`), right 7 expertise columns (`EXPERTISES`: daktilo, biologik, trasologik, sovuqqurol, kompyuter, sudtibbiy, xatshunoslik). Assign by HTML5 drag-and-drop **or** click item → click column; × removes; one item can go to several columns. "Saralashni yakunlash va qaror yozish" → violations `s3-miss-*` (toast), `s3-extra-*`, `s3-dis-*` (silent) — same ids/costs as before; sets `s3.sorted`. (The old `s3-decision` violation is gone: the decision is now mandatory.)
+2. **Qaror (decision workspace):** `mainType()` = biologik if assigned, else the type with most objects. Cadet writes that decision on a blank (Latin, `bn-*` CSS from `blankCss.ts`): sana, hudud, tuzuvchi, ish №, ANIQLADIM, 1) turi, 2) muassasa, 3) savollar, 4) obyektlar, 5) static expert warning (JPK 68), 6) tanishtirish. Left dark pane tabs: **Obyektlar** (cards from the field notebook: room, position, package, seal; "Qarorga" inserts `№N title — `; status dot), **Ish** (case facts, comparison samples, institutions), **Tayyor qarorlar** (auto-generated read-only decisions for every other assigned type). Checks (`buildQarorChecks`, same scoring as stage 2: ≥70% and no critical missing): date, place, investigator+surname, case №1164, circumstances (Bodomzor + attack), inspection 3-dekabr, reason, type matches sorting, institution, ≥3 questions with "?", questions within expert competence, **no legal questions** (aybdor/qasd/javobgar…), **suspect not named** (Karimov unknown yet), comparison sample (bio/dakt), **each object with its real package + seal**, **no fabricated objects** (not seized / not assigned to this type), victim familiarised. Unlimited attempts, "Namuna" after acceptance, score not affected. State: `s3.dec {fields, attempts, lastScore, accepted}`, `s3.decision` = accepted.
+3. **Xulosalar:** "Ekspertizaga yuborish" (only after acceptance; "Saralashni o‘zgartirish" allowed until then) → results as before: badly packed biological samples spoiled, no photo warning, suspect by fingerprint **Karimov Sardor Baxtiyorovich, 1998**.
+- Verified offline: sample decision = 100% for all 6 types × 2 kits; empty ≈11%; fabrication / Karimov / legal question / missing package caught.
 - After stage 3 → "4-bosqich … Tez orada".
 
 **Effects & sound — `RouteFx.tsx`, `sfx.ts`**: `ViolationToaster`, `AnimatedScore`, `StageTransition`, `StageErrors`; WebAudio synth: `playError`, `playSuccess`, `playWhoosh`, `startIncomingCall` (siren + ring, returns stop), `playPickup`, `playBlip`, `playShutter`; mute cached in memory + localStorage.
 
+### 3.7 Stage 2 protocol — "Ish stoli" workspace (session 2) — `Stage2ProtocolEditor.tsx` + `stage2Protocol.ts`
+Owner's goal: **the platform is for cadets to draft procedural documents**, so stage 2's emphasis is writing the *Hodisa joyini ko‘zdan kechirish bayonnomasi*.
+- **Owner decisions (2026-12-04):** protocol errors **do NOT affect the route score** (`100 − Σ`); **unlimited attempts**; the **sample ("Namuna") is shown only after acceptance**; notebook measurements are **invented but plausible**; layout/fonts must **match the official blank 65-namuna** (owner sent scans: 65-namuna template + two filled real examples, Cyrillic Uzbek).
+- **Layout (workspace):** section heading "Ish stoli: voqea joyiga qarab bayonnoma yozing", then a 2-pane grid (`lg:` side by side, height `100vh−2rem`; stacked below 1024px); **fullscreen** button (portal, `Esc` exits).
+  - **Left pane (always dark):** tabs **"Voqea joyi" | "Dala daftari"**.
+    - *Voqea joyi:* room switcher (thumbnails + count of seized items), `Pano360` with numbered amber pins of seized items (pulse when selected; small blue ✓ = mentioned, green ✓ = complete). Click a pin or a chip in the **bottom evidence strip** → camera turns to the item (`focus`) and a glass **EvidenceCard** appears: №, title, room, photo status, **measurement chips** (distances cyan, sizes violet, extracted by `measures()`), rows Joyi (ruletka bilan) / O‘lchami / Belgilari / Qadoq va muhr, status line, and **"Bayonnomaga yozish"** — inserts only a heading `№N title — ` at the end of the *aniqlandi* field and focuses it (the cadet writes details). Counter "bayonnomada X/N" top right.
+    - *Dala daftari:* sections Umumiy (date, address, start/end time, 102 call), Sharoit va o‘zgarishlar, Ishtirokchilar (xolislar + chosen team), Texnika vositalari (only actually used), Dalillar (clickable, with status), Ilovalar.
+  - **Right pane:** toolbar (title "Bayonnoma · 65-namuna", attempts/last score, Mening|Namuna switch after acceptance, print, fullscreen, **Tekshirish**), result box (only failures, critical first, first 4 + "Yana N ta"; click → focus field; AI note if `/api/practice/review` answers), then the **blank**.
+- **The blank (65-namuna, Latin script):** 2 A4 pages, CSS class set `bn-*` in `SHEET_CSS` (also injected into the print window): `210mm × 297mm`, padding `20mm 15mm 20mm 25mm`, Times New Roman 14pt, line-height 1.5, justified, paragraph indent 1.25cm, captions 9pt under blanks, lined textareas (`field-sizing: content`). Fit-to-width via CSS `zoom` + ResizeObserver. Pre-printed text = template (JPK 135–137, 141, 78, 74, 70, 92 paragraphs in `STATIC`). Mirrored names (xolislar, mutaxassis) auto-fill repeated lines and signature table; footer "Yunusobod tumani IIB / Tergov bo‘limi tergovchisi (imzo) T.B.Qodirov" from the logged-in user. Failed fields get a red background. After acceptance everything is read-only.
+- **Fields (`FieldId`):** sana, hudud, vaqt1, vaqt2, tuzuvchi, xabar, manzil, mutaxassis, xolis1, xolis2, video, yoruglik, havo, harorat, ozgarish, aniqlandi, oqildi, mulohaza, boshqalar. Stored in `route.s2p.fields` (debounced 500 ms). Old-format drafts (kirish/tavsif/yakun from the first version) are discarded on load.
+- **Checks (`buildProtocolChecks(ctx)`, per field; `runProtocolChecks` = same scoring as practice: critical weight 2, accepted if ≥70% and no critical missing):** date, hudud, time (2 times; exact `ctx.start/end` non-critical), tuzuvchi (critical: "tergovchi" + student's surname), xabar, manzil (critical: Bodomzor + 14), mutaxassis (Nazarov if kriminalist in team, else must say not present), xolislar (critical: Tursunov + Yusupova + Bodomzor), **video (critical; truthfulness: if no video was recorded, the field must say so — claiming video = fail)**, yoritish (critical, artificial), havo, harorat (critical, +3/19), o‘zgarishlar, statik (if overview photos), **one critical check per seized item** (key word + one of its measurements + the package actually chosen, within a 500-char window), order of items, **fabrication (critical: an item not seized must not be written as seized/packed)**, texnika, muhr, ilovalar (fototablitsa, sxema, + video if recorded), oqildi, mulohaza, boshqalar (team surnames). Normalisation via `practiceEngine.normalizeText` (Latin/Cyrillic, apostrophes stripped).
+- **Context (`protocolCtx`):** student name, team, kit, video (recAt), overview, seized (sorted by no), start = arrival + 5 min, end = start + 115 min, uvUsed. Invented data: date **2026-yil 3-dekabr**, xolislar **Tursunov Akmal Rustamovich (Bodomzor 9-uy)**, **Yusupova Dilnoza Karimovna (Bodomzor 18-uy)**, team people Nazarov J.O. (ekspert-kriminalist), Ergashev B.Sh. (tezkor), Hamidov S.A. (kinolog, «Reks»), Mirzayev U.T. (profilaktika), conditions (night, +3 °C outside, +19 °C inside, artificial light), prior changes (patrol 02:26, ambulance 02:31 took R. Aliyev).
+- **Measurements:** `EVIDENCE_NOTES` in `stage2Data.ts` — per evidence `pos`, `size`, `signs`, `nums` (required numbers), `key` (regex on normalised text; e.g. pichoq excludes "pichoqlar/pichoq tortmasi"). Invented.
+- **Sample (`buildSample(ctx)`)** — fully filled blank built from the cadet's own actions; passes 100% in all variants (tested: video yes/no × full/partial team × all/some items). `itemStatus(text, item)` → none/mentioned/complete for the live ✓ marks. `assembleText` → plain text for AI review.
+- Print: clones the sheets, replaces inputs with spans, opens a window with `@page{size:A4;margin:0}` + `SHEET_CSS` (not browser-tested — popup).
+
+### 3.8 Demo autopass (session 2) — `demoAutopass.ts`, button in `RouteView.tsx`
+- Button **"Demo: bosqichni o‘tish"** (amber, Zap icon) in the route header — **only for `demo@hmqa.uz`** (`user.login === DEMO_LOGIN`) and only while the current ready stage is not done.
+- Stage 1: registered, correct order, needed team, needed kit, minutes 22 → stage 2. Stage 2: cordon, video (if kit), all overview photos, all real evidence (UV ones only if UV in kit), photographed, correct packaging, sealed, placed on the plan inside the correct room, `stage2Done`, protocol = sample, accepted → stage 3. Stage 3: decision + all `needed` expertises (incl. victim) → done. Each step clears that stage's violations. Verified: 3 clicks → stage 3, 0 violations, score 100.
+
+### 3.9 Session 3 UI changes (2026-12-04 night)
+- **Desktop menu (`Layout.tsx`):** the left rail is gone. Only the logo is fixed top-left; hover/focus → a "liquid glass" drop flows out of the logo (SVG goo filter `#ep-goo` + spring height, measured by ResizeObserver) and becomes the nav panel; leave → it flows back. Header has `lg:pl-28` for the logo. Mobile menu unchanged. Earlier experiments (rail hiding on scroll, centered logo) were removed at the owner's request (laggy).
+- **Footer/disclaimer "O‘quv trenajyori: barcha ishlar o‘ylab topilgan…" removed everywhere** (Layout footer + mobile menu, AuthScreen); practice `PRACTICE_CASE.disclaimer` no longer shown (data kept). Registration consent checkbox kept.
+- **Route header (`RouteView.tsx`):** one compact card: "JK 164 · Bosqinchilik" + "N · short title" (full title on hover), score, "+N daq", Demo, icon buttons (mute, reset); 8 stages = thin progress segments (tooltips). A slot `#route-header-slot` lets a stage portal its own row into the card (stage 2 uses it: short address, "102 · 02:17" popover with the call text, "AI · 360°" tooltip, compact cordon/REC buttons). Header section is `relative z-20` so popovers sit above content.
+- **Pano360:** wheel zoom only after the panorama is clicked ("captured": crosshair cursor + thin ring; click outside releases; first click never counts as a search); otherwise the page scrolls. Optional `focus.sx/sy` places a point at a screen position (used by the protocol workspace so the evidence card never covers the item; zoom resets to 1). **Scanner** (`scan`, `scanPoints`): shader draws neon-yellow Sobel contours only around real evidence points (seized or not; distractors excluded; UV-only items only with UV on); the rest of the image is untouched. `wheelAlways` for fullscreen.
+- **Stage 2 scene (`Stage2Scene.tsx`):** fullscreen viewer via portal (Esc; tries native fullscreen too) with rooms, scanner, UV, zoom; violations block moved under the panorama (card grid, animated); current phase as one slim banner (Statik → Dinamik); checklist "Tartib N/8" with done items collapsed and next step highlighted; seized list: unsealed items listed, sealed ones collapsed into "N ta muhrlangan" chips; selected evidence card closes on outside click, re-click deselects; scene info row moved into the route header; AI notice text moved to a chip.
+- **Protocol workspace (`Stage2ProtocolEditor.tsx`):** compact left pane (icon tab for inactive tab, text room buttons with counts, "✎ 0/12" counter, no overlay hints, slim evidence strip with status dots); evidence card smaller (340px, collapsible details) and the camera turns so the item is visible beside/above the card.
+- `blankCss.ts` — shared official-blank CSS (`SHEET_CSS`) for stage 2 and 3 documents.
+- **Blank field engine `BlankField.tsx` (session 4) — use it for EVERY new procedural document:** `BlankLine({id,value,onValue,label,width,caption,readOnly,error})` is an inline `contentEditable="plaintext-only"` span (Enter blocked). **Empty** → underlined blank of `width` with the caption below; **filled** → class `bn-filled`: plain text flowing inside the justified paragraph (no underline, no caption, no fixed width), like a neatly handwritten official document (owner's reference: real Cyrillic 65-namuna). `BlankArea` = multi-line ruled textarea; ruled lines disappear once filled. `flattenBlankFields(clone)` prepares print. Mirrored `bn-m` spans get `bn-full` (inline, no underline) when filled. Write running text as ONE `bn-p` paragraph with fields inside (e.g. tuzuvchi + xabar), not separate blocks per field. Never use plain `<input>` in a blank.
+
+### 3.10 AI Prokuror Saida — mentor/guide (session 4)
+- Files: `src/components/mentor/SaidaAvatar.tsx` (vector portrait from the owner's presentation: brown hair bun, blue uniform, gold epaulettes, star badge; blinks), `mentorData.ts` (per-stage task + guiding hints with `keys` for offline matching, `offlineAnswer`), `SaidaMentor.tsx` (floating avatar bottom-right, portal, z-75; panel: chat, "Vazifa" message on every stage change, comment on every new non-silent violation, hint chips, input).
+- Mounted once in `RouteView.tsx` (fragment, before both the CasePicker and the stage view, so the chat survives picking a case). Stage 0 = case picker.
+- AI: `POST /api/mentor` → `mentorChat()` in `server/ai-core.ts` (registered in `server.ts` and `netlify/functions/api.mts`), returns `{reply}`. **Owner decision: Saida guides, never gives the ready answer** (system prompt enforces it). No key / plain Vite → offline hints (status "Oflayn maslahatlar").
+- Owner decisions: floating in the corner (no auto popups), hints + AI chat, "guide, don't solve". Violation toaster moved to `bottom-24` so it does not cover the avatar.
+
+### 3.11 Session 4: section demo buttons and removal of «Tergov ishi»
+- **Section demo buttons** (`DemoSkip.tsx` + `demoSection` in `demoAutopass.ts`), only for `demo@hmqa.uz`: amber "Demo" pill per section — stage 1: call/registration, priority, team, kit; stage 2: "Demo: statik" (cordon, video, all overview photos), "Demo: dalillar" (all evidence photographed, packed correctly, sealed), "Demo: sxema" (plan), "Demo: namuna" in the protocol editor (sample → accepted 100%); stage 3: "Demo: saralash", "Demo: namuna" in the decision editor. Each clears that section's violations. The whole-stage "Demo" button in the route header still exists.
+- **«Tergov ishi» removed from the app (owner's decision, 2026-12-04):** nav item, lazy route and render block removed from `App.tsx`/`Layout.tsx`; `?view=investigation` and a saved `activeView: 'investigation'` fall back to `route`; `handleStartInvestigation` now opens «Ish maydoni»; Presentation tablet: "AI-So‘roq" and "Virtual Sud" plates removed, start button → «Ish maydonini ochish»; Analytics: "Simulyatorda ochish" button removed; taqdimot slide «Virtual so‘roq» card/button → «Ish maydoni». **Files `InvestigationWorkspace.tsx`, `components/steps/*`, legacy App handlers and AI endpoints are kept on purpose** (AI interrogation to be reused in stage 5 «So‘roq»). `NavView` type still contains `'investigation'` (harmless).
+
+### 3.12 Terminology (session 4, owner's decision)
+- The learner is called **«talaba»** everywhere (UI, AI prompts, comments) — the word «kursant» was replaced. Document editors' view switch is **«Talaba | Namuna»** (was «Mening | Namuna»). Do not reintroduce «kursant».
+
+### 3.13 Document animations (session 4)
+- **`SendToExpertise.tsx`** — "Ekspertizaga yuborish" scene (~7 s, skip with click/Esc): decision → cover letter «Kuzatuv xati» on top → kraft envelope, wax seal → flies to «IIV Ekspert-kriminalistika markazi» → registered, lab processing → «Natija muddati: 15–30 kun» → «Tushunarli». The real `send()` runs only after the scene. NOTE: per-type days in `stage3Data.EXPERTISES` (3–10) differ from the «15–30 kun» shown (owner's wording) — owner to decide.
+- **`FileIntoCase.tsx`** — after every accepted official document. **Owner's rule:** documents made BEFORE case initiation go into the «Tekshiruv materiali» folder (`mode 'folder'`); documents made AFTER initiation are SEWN into the criminal case (`mode 'sew'`: needle, red thread through 3 holes, sheet number). `fileModeFor(stage)` = `stage > CASE_OPENED_STAGE (4) ? 'sew' : 'folder'`; `caseMaterials(route)` lists the materials. Used in the protocol (stage 2) and decision (stage 3) editors on acceptance (also by "Demo: namuna"). **Use it for every new document in stages 4–8.**
+- Outside-click closing for the Saida panel and the profile avatar menu uses a document `pointerdown` listener in the CAPTURE phase (some components stop propagation).
+
+### 3.14 «Ish papkasi» — case materials folder (session 4)
+- `CaseFolder.tsx`, opened by the amber «Papka» button (with document count) in the route header (`RouteView.tsx`). Right-side drawer: left — automatic inventory «Ish materiallari ro‘yxati» (sheet 1) + document cards with sheet numbers; right — A4 preview (official blank CSS), «Chop etish».
+- Management: reorder by HTML5 drag-and-drop or ↑↓; «Xronologik» resets. Order stored in `route.folderOrder` (new field in `RouteState`, default `[]`); sheet numbers and inventory recompute.
+- Documents: 102 raport (auto-generated from the call + reg. №), inspection protocol (from `s2p.fields` via `assembleText`), scene plan (ScenePlan read-only), expertise decision (from `s3.dec.fields`), cover letter (after sending). Title follows the filing rule: «Tekshiruv materiali № <regNo>» before initiation, «Jinoyat ishi № …» after (`fileModeFor`). **Add every new stage document here** (+ `docCount` in RouteView).
+- Not yet in the folder: expert conclusions (their logic lives inside `Stage3Experts`).
+
+### 3.15 Expertise results arrive in game time (session 4)
+- `stage3Data.DAY_MS = 20 000` (1 expertise day = 20 s → 30 days ≈ 10 min). Terms now 15–30 days (daktilo 15, sudtibbiy 15, trasologik 20, sovuqqurol 20, kompyuter 25, xatshunoslik 25, biologik 30) — consistent with «15–30 kun» in `SendToExpertise`.
+- `expertiseClock.ts`: `arrivals(route, now)`, `useNow`, `mmss`, `saidaSay(text, tone)` (window event `saida-say` → `SaidaMentor` adds the message; tone `'news'` also shows a green speech bubble next to the avatar).
+- `RouteView` announces newly arrived types (`s3.announced`), plays `playBell()`, bumps `ringKey` → `InboxBell.tsx` (header bell after sending): envelope drops into the bell, bell swings, ripple, unread badge; dropdown lists arrived (unread highlighted; click → `s3.read`, go to stage 3, scroll to `#exp-<type>`) and pending (progress, days left, mm:ss).
+- `Stage3Experts` step 3 shows only arrived results (+ pending cards with hourglass/progress); suspect profile only after daktilo arrives. Demo account: «⏩ Tezlashtirish» shifts `sentAt` back so everything arrives.
+- Owner's idea: while waiting, the student continues with other work — stage 4 (case initiation) should be playable in parallel when built.
+
+### 3.16 Stage 4 «Jinoyat ishini qo‘zg‘atish» (session 5, 2026-12-04)
+Owner decisions: qualification/analysis errors cost points, document errors don't; requalification event + boss pressure call — YES; prosecutor check — AI; investigation plan — NOT now (maybe stage 5).
+Opens right after stage 3 sending (parallel with expertise waiting). Chips «Tahlil → Kvalifikatsiya → Qaror».
+- **Tahlil** (`Stage4Opening.tsx`, data `stage4Data.ts` FACTS/BINS/DECISIONS): 11 facts → Sabab (JPK 322) / Asos / Ahamiyatsiz (traps: anonymous SMS — JPK 323; "victim wrote no complaint" — JPK 321/325). Wrong bin = silent −2 (`s4-fact-*`); decision (JPK 330) ≠ qo‘zg‘atish = −10 (`s4-decision`). Then **boss call** (`PhoneCall.tsx`, reusable portal phone dialog, `startPhoneRing` in sfx): comply −10 (`s4-ethic-comply`), wait −5 (`s4-ethic-wait`), refuse (JPK 321) = correct.
+- **Kvalifikatsiya**: JK 164 features parts 1–4 (text from lex.uz current edition), each must be linked to evidence. Required: 1-qism, 2«a» (knife), 3«v» (window entry); after first confirm a **hospital call** brings the victim's statement (230 mln so‘m; training BHM 412 000 → 558 BHM = juda ko‘p) → required 4«a». Missing/unsupported features −5 each (`s4-q-miss-*`, `s4-q-over-*`, `s4-requal`). Thresholds: ancha 100–300, ko‘p 300–500, juda ko‘p 500+ BHM. **BHM value is a training constant — verify.**
+- **Qaror** (`Stage4DecisionEditor.tsx`, checks/sample `stage4Qaror.ts`): blank «…qo‘zg‘atish va uni o‘z ish yurituviga qabul qilish to‘g‘risida QAROR»; unlimited attempts; critical checks incl. «fakt bo‘yicha» (no Karimov/Sardor; cadet's own surname excluded), 164-4«a», sabab, asos, o‘z yurituviga, prokuror. Then **AI prosecutor** `POST /api/prosecutor/case-review` (`caseOpeningReview` in `server/ai-core.ts`, wired in `server.ts` + Netlify `api.mts`); without AI → local verdict. Returned → editing unlocks. Approved → `FileIntoCase` 'sew' → `s4.done`.
+- After approval the folder becomes «Jinoyat ishi» (`caseOpened(route)` in `FileIntoCase.tsx`, used by `CaseFolder.tsx`); new folder doc `qozgatish`. Demo: stage autopass + «Demo: tahlil», «Demo: kvalifikatsiya», «Demo: namuna». Saida stage-4 hints in `mentorData.ts`.
+- Known inconsistency (not changed — business logic): stage 3 decision text already says «№ …-sonli jinoyat ishi materiallari» before the case is opened in stage 4.
+
 ### 3.6 Legacy modules (still working, keep them)
-- **Tergov ishi** (`InvestigationWorkspace.tsx` + `components/steps/Step1..6`): a 6-step cyber-fraud case (`data/caseData.ts`: bank transactions, Telegram messages, telecom billing, agency requests, JPK audit, AI interrogation with "svetofor" + ethics dilemma, prosecutor review, virtual court with AI challenge/verdict). The prosecutor role was removed as a playable role; the prosecutor and court are AI/system checks.
+- **Tergov ishi — REMOVED from UI in session 4, code kept (see §3.11)** (`InvestigationWorkspace.tsx` + `components/steps/Step1..6`): a 6-step cyber-fraud case (`data/caseData.ts`: bank transactions, Telegram messages, telecom billing, agency requests, JPK audit, AI interrogation with "svetofor" + ethics dilemma, prosecutor review, virtual court with AI challenge/verdict). The prosecutor role was removed as a playable role; the prosecutor and court are AI/system checks.
 - **Virtual amaliyot** (`components/practice/*`, `data/practiceData.ts`, `utils/practiceEngine.ts`): 16 procedural documents to fill in, AI/local review. Light theme.
 - **3D xona** (`ThreeDSceneViewer.tsx`, `scene/*`, `public/models`): old three.js room; replaced in the route by real photos but kept, reachable via search.
 - **Reyting** (`LeaderboardView`, `CadetDuelModal`), **Analytics** (`InstructorAnalyticsView`), **Presentation** (`PresentationTabletView`, `public/taqdimot/*`, `docs/taqdimot-ssenariy.md`).
@@ -156,7 +234,7 @@ index.html → src/main.tsx → src/App.tsx
 
 | # | Issue | Severity | Notes |
 |---|---|---|---|
-| 1 | **Stage 2 photos are real crime-scene photos taken from the internet** (`public/scene/razboy/*.jpg`) | High (copyright + ethics) | Recommend staged photos taken by the team. Replacing requires re-mapping evidence `x`/`y` in `stage2Data.ts`. Don't replace without consent |
+| 1 | Stage 2 now uses AI-staged 360° panoramas (`public/scene/razboy/360/`). The old flat photos `public/scene/razboy/*.jpg` (real crime-scene photos from the internet) may still be in the repo / used as thumbnails elsewhere | Medium (copyright + ethics) | Verify they are unused, then delete only with consent |
 | 2 | Route stages 4–8 not implemented | High | Stepper shows lock + "Tez orada" |
 | 3 | Legal references (JPK/JK articles, inspection order, "statik/dinamik" wording) not verified by a lawyer | High for real use | Case data is fictional |
 | 4 | Auth is browser-only (localStorage), per device, not secure | Medium | Fine for demo; real use needs a backend |
@@ -173,6 +251,12 @@ index.html → src/main.tsx → src/App.tsx
 | 15 | Web interface/React best-practice fixes were applied only to new code (auth, profile, route, layout) | Low | Legacy views only got lazy loading |
 | 16 | Dev console: `dev-sw.js` service-worker registration errors in `vite` dev | Harmless | |
 | 17 | WebImages4Claude: free image APIs (Openverse/Wikimedia) are blocked from the cloud sandbox network | Tooling | Workaround: run the API calls/fetches inside the built-in browser on the owner's PC |
+| 18 | **`src/components/route/Stage2Protocol.tsx` is an obsolete 3-line re-export stub — owner must delete it manually** (Claude cannot delete files on the PC). It exists because on Windows `Stage2Protocol.tsx` and `stage2Protocol.ts` collide case-insensitively in imports; the real component is `Stage2ProtocolEditor.tsx` | Low | Delete the stub; never create files differing only by case |
+| 19 | Protocol checks are keyword/number based (not semantic): can be gamed; unusual wording may be rejected | Medium | AI review (`/api/practice/review`) only runs when the Express/Netlify server is up; with plain Vite it 404s and only local checks are shown |
+| 20 | Live ✓/◐ marks on evidence reveal whether an item counts as described — good for learning, a hint in an exam | Decision pending | Offered an "exam mode" without marks |
+| 21 | Blank is in **Latin** Uzbek; the owner's 65-namuna sample is Cyrillic | Decision pending | Asked; switch `STATIC`, captions and labels if wanted |
+| 22 | Single-line blank inputs clip long text on screen (print shows full text). If an item lies directly under the camera (e.g. pichoq at y≈88) the evidence card can still cover part of its pin (camera lat is clamped) | Low | |
+| 23 | Print of the blank not browser-tested (opens a popup) | Low | |
 
 ---
 
@@ -247,7 +331,11 @@ index.html → src/main.tsx → src/App.tsx
 | `components/route/routeStore.ts` | Route state/types/persistence |
 | `components/route/CasePicker.tsx` | Case selection screen |
 | `components/route/Stage1Call.tsx`, `stage1Data.ts`, `IncomingCall.tsx` | Stage 1 |
-| `components/route/Stage2Scene.tsx`, `stage2Data.ts`, `ScenePlan.tsx`, `Stage2Debrief.tsx` | Stage 2 |
+| `components/route/Stage2Scene.tsx`, `stage2Data.ts` (+ `EVIDENCE_NOTES`), `ScenePlan.tsx`, `Stage2Debrief.tsx`, `Pano360.tsx`, `panoMath.ts` | Stage 2 inspection (360°) |
+| `components/route/Stage2ProtocolEditor.tsx` | Stage 2 protocol workspace: scene pane + 65-namuna blank, EvidenceCard, NotebookPanel (session 2) |
+| `components/route/stage2Protocol.ts` | Protocol data (people, conditions), fields/captions, `STATIC` template text, per-field checks, `runProtocolChecks`, `buildSample`, `itemStatus`, `measures`, `assembleText` (session 2) |
+| `components/route/demoAutopass.ts` | Demo-only one-click stage completion (session 2) |
+| `components/route/Stage2Protocol.tsx` | **Obsolete stub — delete** (see issue #18) |
 | `components/route/Stage3Experts.tsx`, `stage3Data.ts` | Stage 3 |
 | `components/route/RouteFx.tsx`, `sfx.ts`, `ChoiceIcon.tsx` | Effects, sounds, choice icon tile |
 | `components/InvestigationWorkspace.tsx`, `components/steps/Step1Dispatch…Step6VirtualCourt.tsx` | Legacy 6-step investigation |
@@ -276,12 +364,35 @@ index.html → src/main.tsx → src/App.tsx
   6. Skills installed (`.agents/skills/vercel-react-best-practices`, `web-design-guidelines`, WebImages4Claude skills) and best-practice fixes (lazy loading, URL sync, derived state, a11y/forms, global CSS rules in `index.css`).
   7. Stage 2 overhaul (static/dynamic, floor plan, debrief, `matters` data, `overview` + `plan` state).
   8. `Project_Rules.md`, `HANDOVER.md`.
-- **Verified:** `tsc` (only the 4 prototype errors) and `vite build` pass; browser-tested: auth flows, profile save/back button, all views lazy-load, stage 1 call, stage 2 static violation, plan validation, debrief, missed-evidence overlay.
+  10. **Session 3 (2026-12-04 night):** `Layout.tsx`, `RouteView.tsx`, `Pano360.tsx`, `Stage2Scene.tsx`, `Stage2ProtocolEditor.tsx`, `Stage3Experts.tsx`, `routeStore.ts` (s3.sorted, s3.dec), `demoAutopass.ts` (stage 3 = sorted + accepted sample decision), new `stage3Qaror.ts`, `Stage3DecisionEditor.tsx`, `blankCss.ts`, `auth/AuthScreen.tsx`, `practice/PracticeView.tsx`, `HANDOVER.md`.
+  9. **Session 2 (2026-12-04):** `stage2Data.ts` (EVIDENCE_NOTES), `stage2Protocol.ts` (new), `Stage2ProtocolEditor.tsx` (new), `Stage2Protocol.tsx` (stub to delete), `routeStore.ts` (s2p), `Stage2Scene.tsx`, `Stage2Debrief.tsx`, `RouteView.tsx` (stage-3 gate + demo button), `demoAutopass.ts` (new), `Pano360.tsx` (optional `focus`), `DashboardView.tsx` + `auth/ProfileView.tsx` (stage 2 done = protocol accepted), `HANDOVER.md`.
+- **Session 2 verified:** `tsc --noEmit` clean (prototype folder not included in the cloud copy), `vite build` passes; check script: sample 100% in 8 variants, empty ≈6%, fabrication and false video caught; browser (built-in, emulated 1440×900): workspace, pins, card, camera focus, insert heading, live statuses, fullscreen/Esc, notebook tab, draft persistence, reject (23%) → accept (100%) → Namuna, demo autopass 1→2→3 (0 violations), demo button hidden for non-demo users. Test data cleaned (app opens on login page).
+- **Verified (session 1):** `tsc` (only the 4 prototype errors) and `vite build` pass; browser-tested: auth flows, profile save/back button, all views lazy-load, stage 1 call, stage 2 static violation, plan validation, debrief, missed-evidence overlay.
 - Test data was cleaned from the owner's browser (auth/route storage removed), so the app opens on the login page.
 
 ---
 
 ## 8. Latest task (exactly where we stopped)
+
+### 8.-1 Session 5 (2026-12-04) — DONE: stage 4 built (§3.16). Waiting for owner review; legal refs (JPK 321–336, JK 164, BHM) need lawyer check. Next: stage 5 «So‘roqlar».
+
+### 8.0 Session 3 (2026-12-04 night) — DONE
+Owner requests in order (RU): evidence card covered the item → camera framing + compact card; remove scene texts; hide menu → finally liquid-glass logo drop on hover; 360° wheel only after click, fullscreen, scanner (neon, only evidence, nothing else changes); violations under the panorama; remove disclaimer lines; compact header (variant A chosen); compact stage-2 panels (progressive disclosure); compact protocol workspace; evidence card closes on outside click; **stage 3 = sorting → decision (cadet writes one, others auto) → conclusions; no "operational tasks" block** (owner declined it).
+Open questions: should the scanner be limited (it reveals evidence locations); hide "Sxema 0/0" until first item; room names may be tight at 1440px in the protocol workspace; drag-and-drop not testable through the browser tool (click fallback verified; synthetic DragEvent drop verified).
+
+### 8.1 Session 2 (2026-12-04) — DONE, waiting for owner feedback
+Sequence of owner requests in this chat (RU):
+1. "Read Project rules and HANDOVER" → done.
+2. "Stage 2 must focus on writing the inspection protocol — how to do it most usefully?" → proposed plan; owner answered: score unaffected, unlimited attempts, sample after acceptance, invent plausible measurements.
+3. Built v1 (3 free-text sections + notebook + dynamic checks).
+4. "Demo profile: pass a stage with one click" → `demoAutopass.ts`.
+5. "Protocol UI too complex; keep proportions and fonts like the sample (65-namuna scans)" → rebuilt as the official A4 blank with blanks + captions, errors highlighted in place.
+6. "Student can't write without seeing the scene — workspace where he sees the scene and writes; clicking an item shows characteristics and measured distances; make it look awesome" → two-pane "Ish stoli" (§3.7).
+7. "Save everything into HANDOVER" → this update.
+
+**Open questions to the owner:** Cyrillic vs Latin blank (#21); exam mode without live ✓ marks (#20); delete stub `Stage2Protocol.tsx` (#18); manual push of all changes.
+
+### 8.2 Session 1 task (still pending): images
 
 **Task:** install and start using the **WebImages4Claude** skill (https://github.com/Eagle-digital-designs/WebImages4Claude) to pick legal images for E-TERGOV LAB.
 
@@ -305,8 +416,10 @@ index.html → src/main.tsx → src/App.tsx
 
 ## 9. Prioritized next steps
 
-1. **Owner review + manual push** of all unpushed work (§7). Don't push yourself.
-2. **Finish the image task** (§8) after the owner chooses.
+1. **Owner review + manual push** of all unpushed work (§7). Don't push yourself. Owner deletes `src/components/route/Stage2Protocol.tsx` first.
+2. Answer pending protocol questions (Cyrillic blank? exam mode?) and polish the workspace on owner feedback.
+3. Reuse the 65-namuna blank engine (`bn-*` CSS, field checks, sample, workspace pattern) for **other procedural documents** in later stages (qaror on criminal case opening — stage 4, so‘roq bayonnomasi — stage 5, ekspertiza tayinlash qarori — stage 3).
+4. **Finish the image task** (§8.2) after the owner chooses.
 3. **Replace the stage 2 crime-scene photos** with staged/legal photos (owner consent; re-map evidence coordinates; keep `matters`/`pkg` data).
 4. **Stage 4 "Jinoyat ishini qo‘zg‘atish"**: decision to open a criminal case under JK 164 — choose article part (qualifying features), grounds/reasons, deadlines, notifications; AI/prosecutor check; violations + debrief like stages 1–2; reuse `RouteFx`, `ChoiceIcon`, portal modals; add `s4` to `RouteState` and `READY`.
 5. Stages 5 (interrogations — the legacy AI interrogation engine can be reused), 6 (indictment + prosecutor review), 7 (court), 8 (results/error map/leaderboard).
@@ -334,6 +447,8 @@ index.html → src/main.tsx → src/App.tsx
 - Existing images (`public/scene/razboy`, `src/assets/images`, logo) — replace only with consent.
 - `GITHUBGA-YUBORISH.bat`, `JONLI-REJIM.bat`, `netlify.toml`, `vite.config.ts` "copy-unbundled-src-assets" plugin ("Do not remove").
 - `Project_Rules.md`.
+- (Session 3) Hidden desktop menu with the liquid-glass logo drop; compact route header with progress segments; click-to-capture wheel zoom; scanner = neon contours of evidence only; stage 3 order Saralash → Qaror → Xulosalar, decision mandatory before sending, no operational-tasks block.
+- (Session 2) Stage 2 protocol: the 65-namuna blank look (A4, Times 14pt, captions), workspace layout (scene left, blank right), truthfulness checks (video, fabrication), unlimited attempts, score not affected, sample only after acceptance, stage 3 gated by acceptance. Demo autopass only for the demo account.
 
 ---
 
@@ -344,3 +459,6 @@ index.html → src/main.tsx → src/App.tsx
 - Browser checks: built-in browser tab on http://localhost:5173 (the dev server must be running via `JONLI-REJIM.bat`). Use `?view=...` or `window.__epoligonNavigate(view)`. Log in with the demo button. Clean test data afterwards (`epoligon-route-164-v1`, `epoligon-auth-v1`).
 - Computer use on the PC is limited (Explorer and terminal at click tier); it was only needed for running the push `.bat`, which the owner now does manually.
 - Report format required by the owner after each task: files changed · what changed · checks done · remaining problems. Keep answers short.
+- (Session 2) **Windows is case-insensitive:** never create two files whose names differ only by case (`Stage2Protocol.tsx` vs `stage2Protocol.ts` broke import resolution risk). Claude has no shell on the PC (no `device_bash`), so it cannot delete or rename files there — ask the owner.
+- (Session 2) Cloud build recipe that worked: stage `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html` and all of `src` (except `prototype/` and the big JPGs) → `npm ci --ignore-scripts` → create tiny placeholder JPGs for `src/assets/images/*.jpg` referenced by `visuals.ts` (do NOT commit them) → `npx tsc --noEmit -p .` and `npx vite build`. Commit back from `/mnt/user-data/outputs/…`, wait ~6 s before committing, use `expectedMtimeMs` for existing files.
+- (Session 2) Fast browser testing: log in with the demo button, then write a crafted `epoligon-route-164-v1` JSON into localStorage (stage 2, `stage2Done:true`, seized items, team, kit) and reload to land on the protocol; fill fields via the native value setter + `input` event. The built-in browser pane is ~800px wide: use `resize_window` 1440×900 to see the 2-pane layout, reset to `desktop` afterwards. Remove `epoligon-route-164-v1` and `epoligon-auth-v1` when done.

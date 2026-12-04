@@ -95,7 +95,6 @@ export const AuthScreen: React.FC = () => {
           </ul>
         </div>
 
-        <div className="relative text-xs text-slate-400">O‘quv trenajyori: barcha ishlar o‘ylab topilgan, real tizimlarga ulanmagan.</div>
       </aside>
 
       {/* O'ng: forma */}
@@ -281,7 +280,7 @@ const LoginForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
     <motion.form onSubmit={submit} animate={controls} className="space-y-4" noValidate>
       <div>
         <h2 className="text-3xl font-black tracking-tight">Xush kelibsiz</h2>
-        <p className="text-sm text-ds-muted mt-1">Kursant hisobingizga kiring va tergovni davom ettiring.</p>
+        <p className="text-sm text-ds-muted mt-1">Talaba hisobingizga kiring va tergovni davom ettiring.</p>
       </div>
       <Field label="Email" icon={Mail}>
         <input ref={emailRef} type="email" name="email" inputMode="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ism@hmqa.uz…" autoComplete="username" className={inputCls(true)} />
@@ -396,7 +395,7 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   return (
     <form ref={formRef} onSubmit={submit} className="space-y-4" noValidate>
       <div>
-        <h2 className="text-3xl font-black tracking-tight">Yangi kursant</h2>
+        <h2 className="text-3xl font-black tracking-tight">Yangi talaba</h2>
         <p className="text-sm text-ds-muted mt-1">Hisob yarating — natijalaringiz va reytingingiz saqlanadi.</p>
       </div>
 

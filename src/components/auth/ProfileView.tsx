@@ -1,4 +1,4 @@
-// Kursant profili va sozlamalari.
+// Talaba profili va sozlamalari.
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -164,7 +164,7 @@ export const ProfileView: React.FC<{
 
   /* --- Statistika --- */
   const score = Math.max(0, 100 - route.violations.reduce((s, v) => s + v.cost, 0));
-  const stagesDone = [route.maxStage > 1, route.stage2Done, route.s3.done].filter(Boolean).length;
+  const stagesDone = [route.maxStage > 1, route.stage2Done && route.s2p.accepted, route.s3.done, route.s4?.done].filter(Boolean).length;
   const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
   const jd = new Date(user.createdAt);
   const joined = `${jd.getDate()}-${MONTHS[jd.getMonth()]}, ${jd.getFullYear()}`;
@@ -202,7 +202,7 @@ export const ProfileView: React.FC<{
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-xs font-mono tracking-widest text-cyan-200">KURSANT PROFILI</div>
+            <div className="text-xs font-mono tracking-widest text-cyan-200">TALABA PROFILI</div>
             <h1 className="text-3xl font-black tracking-tight mt-1 truncate">
               {user.lastName} {user.firstName}
             </h1>
@@ -490,7 +490,7 @@ export const ProfileView: React.FC<{
               <p className="text-sm text-ds-muted">
                 {confirm === 'delete'
                   ? 'Profil shu qurilmadan butunlay o‘chiriladi va siz tizimdan chiqasiz. Buni qaytarib bo‘lmaydi.'
-                  : 'Ish yo‘li, amaliyot va tergov ishidagi barcha natijalar, ball va xatolar o‘chiriladi. Profil saqlanib qoladi.'}
+                  : 'Ish maydoni va amaliyotdagi barcha natijalar, ball va xatolar o‘chiriladi. Profil saqlanib qoladi.'}
               </p>
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setConfirm(null)} className="px-4 py-2 rounded-xl border border-ds-border text-ds-fg text-sm cursor-pointer">

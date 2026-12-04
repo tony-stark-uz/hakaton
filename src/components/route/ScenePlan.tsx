@@ -1,4 +1,4 @@
-// Voqea joyi sxemasi: kursant topilgan dalillarni uy rejasiga o'zi joylashtiradi.
+// Voqea joyi sxemasi: talaba topilgan dalillarni uy rejasiga o'zi joylashtiradi.
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { CheckCircle2, MapPinned, MousePointerClick, TriangleAlert } from 'lucide-react';
@@ -26,7 +26,9 @@ export const ScenePlan: React.FC<{
   items: Array<SeizedItem & { title: string }>;
   onPlace: (id: string, pos: { x: number; y: number }) => void;
   readOnly?: boolean;
-}> = ({ items, onPlace, readOnly }) => {
+  /** Sarlavha yonidagi qo'shimcha element (masalan, demo tugmasi) */
+  extra?: React.ReactNode;
+}> = ({ items, onPlace, readOnly, extra }) => {
   const [active, setActive] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const placed = items.filter((i) => i.plan);
@@ -67,6 +69,7 @@ export const ScenePlan: React.FC<{
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs">
+          {extra}
           <span className="inline-flex items-center gap-1 text-ds-success"><CheckCircle2 className="w-4 h-4" /> {placed.length - wrong.length}/{items.length} joyida</span>
           {wrong.length > 0 && <span className="inline-flex items-center gap-1 text-ds-danger"><TriangleAlert className="w-4 h-4" /> {wrong.length} ta noto‘g‘ri xonada</span>}
         </div>

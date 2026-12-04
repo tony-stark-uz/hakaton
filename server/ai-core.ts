@@ -339,3 +339,55 @@ advice — 1–2 gap: hujjatni qanday yaxshilash kerak.`;
     'Document review'
   );
 }
+
+// ---------------------------------------------------------------- AI Prokuror Saida: ustoz-yo'lboshchi
+
+export async function mentorChat(body: any): Promise<AiResult> {
+  const { engine = 'claude', stage = 0, stageTitle = '', task = '', facts = [], history = [], question = '' } = body || {};
+  const q = String(question || '').trim().slice(0, 600);
+  if (q.length < 2) {
+    return { status: 400, body: { error: 'Savol bo‘sh.', useFallback: true } };
+  }
+  const system = `Siz — «AI Prokuror Saida», Huquqni muhofaza qilish akademiyasining E-Poligon o‘quv simulyatoridagi ustoz, yo‘lboshchi va nazoratchi prokurorsiz. Talaba tergovchi rolida o‘quv jinoyat ishini (barcha faktlar o‘ylab topilgan) tergov qilmoqda.
+Uslub: qattiqqo‘l nazoratchi, lekin mehribon ustoz; talabaga «siz» deb murojaat qiling.
+ASOSIY QOIDA: tayyor javobni bermang. Topshiriqning to‘g‘ri variantini (to‘g‘ri tartib, dalil qayerdaligi, qaysi qadoq, hujjatga aynan nima yozish) to‘g‘ridan-to‘g‘ri aytmang — yo‘naltiruvchi savol, tamoyil va norma orqali o‘zi topishiga yordam bering.
+Normani faqat ishonchingiz komil bo‘lsa ko‘rsating (O‘zR JPK, JK); shubha bo‘lsa — moddasiz tamoyilni ayting.
+Mavzudan tashqari savolga muloyimlik bilan tergov vazifasiga qaytaring. Javob 2–4 qisqa gapdan oshmasin. ${LANG_RULE}`;
+  const user = `Joriy bosqich: ${Number(stage) || 0} — ${String(stageTitle).slice(0, 160)}
+Bosqich vazifasi: ${String(task).slice(0, 500)}
+Ish faktlari: ${(Array.isArray(facts) ? facts : []).slice(0, 8).map(String).join(' | ').slice(0, 900)}
+Oxirgi suhbat:
+${(Array.isArray(history) ? history : []).slice(-6).map(String).join('\n').slice(0, 1800)}
+
+Talaba savoli: """${q}"""
+
+JSON kaliti: reply — Saidaning javobi.`;
+  return run(engine, system, user, { reply: 'string' }, 500, 'Mentor chat');
+}
+
+// ---------------------------------------------------------------- 4-bosqich: prokuror jinoyat ishini qo'zg'atish qarorini tekshiradi
+
+export async function caseOpeningReview(body: any): Promise<AiResult> {
+  const { engine = 'claude', text = '', expected = '', facts = [], localScore = 0 } = body || {};
+  const docText = String(text || '').slice(0, 6000);
+  if (docText.trim().length < 80) {
+    return { status: 400, body: { error: 'Qaror matni juda qisqa.', useFallback: true } };
+  }
+  const system = `Siz — Yunusobod tumani prokurori, tergov ustidan nazoratni amalga oshirasiz. Bu Huquqni muhofaza qilish akademiyasining o‘quv simulyatori: talaba-tergovchi jinoyat ishini qo‘zg‘atish va uni o‘z ish yurituviga qabul qilish to‘g‘risidagi qaror nusxasini sizga yubordi (barcha faktlar o‘ylab topilgan).
+Qarorning qonuniyligi va asosliligini tekshiring: sabab va asoslar ko‘rsatilganmi, qilmish to‘g‘ri kvalifikatsiya qilinganmi, ish fakt bo‘yicha qo‘zg‘atilganmi (gumon qilinuvchi hali aniqlanmagan — hech kim nomlanmasligi kerak), ish o‘z ish yurituviga qabul qilinganmi.
+Faqat jiddiy huquqiy kamchilik bo‘lsa qaytaring (approved=false); uslubiy mayda kamchiliklar uchun tasdiqlang va ularni notes'da ayting. Tayyor matnni yozib bermang. Ishonchingiz komil bo‘lmagan modda raqamini yozmang. ${LANG_RULE}`;
+  const user = `Ish faktlari: ${(Array.isArray(facts) ? facts : []).slice(0, 8).map(String).join(' | ').slice(0, 1500)}
+To‘g‘ri kvalifikatsiya (nazorat uchun): ${String(expected).slice(0, 200)}
+Avtomatik tekshiruv natijasi: ${Number(localScore) || 0}%
+
+TALABA YOZGAN QAROR:
+"""
+${docText}
+"""
+
+JSON kalitlari:
+approved — true (tasdiqlanadi) yoki false (qaytariladi);
+resolution — prokurorning 1 gapli rezolyutsiyasi;
+notes — 1–3 ta qisqa eslatma, har biri yangi qatorda.`;
+  return run(engine, system, user, { approved: 'boolean', resolution: 'string', notes: 'string' }, 600, 'Case opening review');
+}

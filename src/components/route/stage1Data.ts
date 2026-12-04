@@ -4,10 +4,30 @@ import { KitId, TeamId } from './routeStore';
 
 export const CASE_164 = {
   article: 'JK 164-modda — Bosqinchilik',
-  caseNumber: '102-2026/YUN-1164',
+  /** 102 xabarini ro'yxatga olish raqami prefiksi: M0126294/2026-<tartib raqami> */
+  regPrefix: 'M0126294/2026',
   address: 'Toshkent sh., Yunusobod tumani, Bodomzor ko‘chasi, 14-uy (xususiy uy)',
   time: '02:17',
 };
+
+const REG_SEQ_KEY = 'epoligon-102-seq';
+
+/** Navbatdagi ro'yxat raqami: M0126294/2026-1, -2, -3… (hisoblagich brauzerda saqlanadi) */
+export function nextRegNo(): string {
+  let n = 0;
+  try {
+    n = Number(localStorage.getItem(REG_SEQ_KEY)) || 0;
+  } catch {
+    /* e'tiborsiz */
+  }
+  n += 1;
+  try {
+    localStorage.setItem(REG_SEQ_KEY, String(n));
+  } catch {
+    /* e'tiborsiz */
+  }
+  return `${CASE_164.regPrefix}-${n}`;
+}
 
 export const CALL_TRANSCRIPT: Array<{ who: 'op' | 'caller'; text: string }> = [
   { who: 'op', text: '102, navbatchi operator. Nima sodir bo‘ldi?' },

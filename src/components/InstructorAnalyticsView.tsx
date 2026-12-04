@@ -397,7 +397,6 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
         </div>
         <div className="divide-y divide-ds-border">
           {state.customCases.map((c: CustomCase) => {
-            const isActive = state.activeCaseId === c.id;
             return (
               <div key={c.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
@@ -415,17 +414,6 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
                   <span className="text-xs font-mono text-ds-muted tabular-nums">
                     {c.createdAt}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => onActivateCase(c.id, true)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                      isActive
-                        ? 'bg-ds-success/10 text-ds-success border border-ds-success/30 hover:bg-ds-success/10'
-                        : 'bg-ds-primary text-white hover:bg-ds-primary'
-                    }`}
-                  >
-                    {isActive ? 'Faol kazus (Ochish)' : 'Simulyatorda ochish'}
-                  </button>
                 </div>
               </div>
             );

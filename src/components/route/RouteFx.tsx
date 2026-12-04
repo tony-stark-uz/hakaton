@@ -30,7 +30,7 @@ export const ViolationToaster: React.FC<{ violations: RouteViolation[] }> = ({ v
   }, [queue]);
 
   return createPortal(
-    <div className="fixed bottom-5 right-5 z-[70] flex flex-col gap-3 w-[min(420px,calc(100vw-2.5rem))] pointer-events-none" aria-live="assertive">
+    <div className="fixed bottom-24 right-5 z-[70] flex flex-col gap-3 w-[min(420px,calc(100vw-2.5rem))] pointer-events-none" aria-live="assertive">
       <AnimatePresence initial={false}>
         {queue.map((v) => (
           <motion.div

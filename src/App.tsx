@@ -13,7 +13,6 @@ import { displayName, loginDemo, useCurrentUser } from './auth/authStore';
 
 // Og'ir bo'limlar faqat ochilganda yuklanadi (three.js, hujjatlar, taqdimot) —
 // kirish sahifasi va bosh sahifa tezroq ochiladi. (vercel-react-best-practices: bundle-dynamic-imports)
-const InvestigationWorkspace = lazy(() => import('./components/InvestigationWorkspace').then((m) => ({ default: m.InvestigationWorkspace })));
 const LeaderboardView = lazy(() => import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView })));
 const InstructorAnalyticsView = lazy(() => import('./components/InstructorAnalyticsView').then((m) => ({ default: m.InstructorAnalyticsView })));
 const PresentationTabletView = lazy(() => import('./components/PresentationTabletView').then((m) => ({ default: m.PresentationTabletView })));
@@ -28,7 +27,8 @@ const ViewFallback: React.FC = () => (
   </div>
 );
 
-const VIEWS: SimulationState['activeView'][] = ['dashboard', 'route', 'profile', 'practice', 'investigation', 'crime_scene_3d', 'leaderboard', 'presentation', 'analytics'];
+// «Tergov ishi» (eski 6 bosqichli simulyatsiya) olib tashlandi — uning o'rnini «Ish maydoni» egallaydi
+const VIEWS: SimulationState['activeView'][] = ['dashboard', 'route', 'profile', 'practice', 'crime_scene_3d', 'leaderboard', 'presentation', 'analytics'];
 import {
   computeMetrics,
   formatSimTime,
@@ -89,6 +89,7 @@ export default function App() {
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<SimulationState>;
         base = { ...createInitialState(), ...parsed, maxUnlockedStep: 6 };
+        if ((base.activeView as string) === 'investigation') base = { ...base, activeView: 'route' };
       }
     } catch (e) {
       console.error('Failed to load state from localStorage', e);
@@ -119,7 +120,7 @@ export default function App() {
 
   const metrics = computeMetrics(state);
 
-  // Kursant hisobi: ismi va guruhi render paytida hisoblanadi — effekt orqali sinxronlash shart emas
+  // Talaba hisobi: ismi va guruhi render paytida hisoblanadi — effekt orqali sinxronlash shart emas
   // (vercel-react-best-practices: rerender-derived-state-no-effect)
   const user = useCurrentUser();
   const view = useMemo<SimulationState>(
@@ -199,7 +200,7 @@ export default function App() {
   const handleStartInvestigation = (step = 1) => {
     setState((prev) => ({
       ...prev,
-      activeView: 'investigation',
+      activeView: 'route',
       currentStep: step,
       maxUnlockedStep: Math.max(prev.maxUnlockedStep, step),
     }));
@@ -214,7 +215,7 @@ export default function App() {
         studentGroup: prev.studentGroup,
         aiEngine: prev.aiEngine,
         duelJoined: prev.duelJoined,
-        activeView: navigateToInvestigation ? 'investigation' : 'dashboard',
+        activeView: navigateToInvestigation ? 'route' : 'dashboard',
         currentStep: 1,
         maxUnlockedStep: 6,
       };
@@ -967,41 +968,6 @@ export default function App() {
         <PracticeView studentName={view.studentName} aiEngine={state.aiEngine} />
       )}
 
-      {state.activeView === 'investigation' && (
-        <InvestigationWorkspace
-          state={view}
-          metrics={metrics}
-          isSendingInterrogation={isSendingInterrogation}
-          isLoadingCourtChallenge={isLoadingCourtChallenge}
-          isLoadingCourtVerdict={isLoadingCourtVerdict}
-          onSelectStep={(step) =>
-            setState((prev) => ({
-              ...prev,
-              currentStep: step,
-              maxUnlockedStep: Math.max(prev.maxUnlockedStep, step),
-            }))
-          }
-          onSelectStep1Decision={handleSelectStep1Decision}
-          onToggleEvidenceClue={handleToggleEvidenceClue}
-          onCompleteStep2={handleCompleteStep2}
-          onSolveDfir={handleSolveDfir}
-          onSendAgencyRequest={handleSendAgencyRequest}
-          onUpdateDecisionForm={handleUpdateDecisionForm}
-          onRunJpkAudit={handleRunJpkAudit}
-          onSendInterrogationQuestion={handleSendInterrogationQuestion}
-          onOpenEthics={handleOpenEthics}
-          onAnswerEthics={handleAnswerEthics}
-          onCompleteStep4={handleCompleteStep4}
-          onToggleProsecutorChecklist={handleToggleProsecutorChecklist}
-          onSubmitToProsecutor={handleSubmitToProsecutor}
-          onRemediateProsecutorIssues={handleRemediateProsecutorIssues}
-          onProceedProsecutorWithRisk={handleProceedProsecutorWithRisk}
-          onStartCourtHearing={handleStartCourtHearing}
-          onSubmitCourtDefense={handleSubmitCourtDefense}
-          onNavigate={handleNavigate}
-          onSelectEngine={handleSetAiEngine}
-        />
-      )}
 
       {state.activeView === 'crime_scene_3d' && (
         <ThreeDSceneViewer

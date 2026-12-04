@@ -9,6 +9,8 @@ import {
   enginesStatus,
   expertAnalysis,
   interrogate,
+  mentorChat,
+  caseOpeningReview,
   type AiResult,
 } from './server/ai-core';
 
@@ -32,6 +34,8 @@ async function startServer() {
   app.post('/api/court/verdict', async (req, res) => send(res, await courtVerdict(req.body)));
   app.post('/api/ai-expert-analysis', async (req, res) => send(res, await expertAnalysis(req.body)));
   app.post('/api/practice/review', async (req, res) => send(res, await documentReview(req.body)));
+  app.post('/api/mentor', async (req, res) => send(res, await mentorChat(req.body)));
+  app.post('/api/prosecutor/case-review', async (req, res) => send(res, await caseOpeningReview(req.body)));
 
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
