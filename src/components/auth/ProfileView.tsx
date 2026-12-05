@@ -4,6 +4,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Camera,
+  Download,
+  HardDrive,
+  Upload,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -34,7 +37,8 @@ import {
   resizeAvatar,
   updateProfile,
 } from '../../auth/authStore';
-import { useRouteStore } from '../route/routeStore';
+import { completedStages, useRouteStore } from '../route/routeStore';
+import { buildProgressFile, downloadJson, removeUserData, restoreProgressFile } from '../../storage/storage';
 import { isMuted, setMuted } from '../route/sfx';
 import { UserAvatar } from './UserAvatar';
 
@@ -160,11 +164,25 @@ export const ProfileView: React.FC<{
   };
   const [muted, setMutedState] = useState(isMuted);
 
-  const [confirm, setConfirm] = useState<null | 'reset' | 'delete'>(null);
+  const [confirm, setConfirm] = useState<null | 'reset' | 'delete' | 'restore'>(null);
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const backupRef = useRef<HTMLInputElement>(null);
+  const exportProgress = () => {
+    const file = buildProgressFile(user.id, { lastName: user.lastName, firstName: user.firstName, middleName: user.middleName, group: user.group, login: user.login });
+    const date = new Date().toISOString().slice(0, 10);
+    downloadJson(`e-poligon-${user.lastName || 'talaba'}-${date}.json`.replace(/[^\w.-]+/g, '-'), file);
+    show({ kind: 'ok', text: 'Progress faylga saqlandi' });
+  };
+  const doRestore = async () => {
+    if (!restoreFile) return;
+    const err = await restoreProgressFile(user.id, restoreFile);
+    setRestoreFile(null);
+    show(err ? { kind: 'err', text: err } : { kind: 'ok', text: 'Progress fayldan tiklandi' });
+  };
 
   /* --- Statistika --- */
   const score = Math.max(0, 100 - route.violations.reduce((s, v) => s + v.cost, 0));
-  const stagesDone = [route.maxStage > 1, route.stage2Done && route.s2p.accepted, route.s3.done, route.s4?.done, route.s5?.done].filter(Boolean).length;
+  const stagesDone = completedStages(route);
   const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
   const jd = new Date(user.createdAt);
   const joined = `${jd.getDate()}-${MONTHS[jd.getMonth()]}, ${jd.getFullYear()}`;
@@ -228,7 +246,7 @@ export const ProfileView: React.FC<{
                 className="rounded-2xl bg-white/10 border border-white/10 p-3 text-center"
               >
                 <div className="text-2xl font-black tabular-nums">{s.v}</div>
-                <div className="text-[11px] text-slate-300">{s.l}</div>
+                <div className="text-xs text-slate-300">{s.l}</div>
               </motion.div>
             ))}
           </div>
@@ -258,7 +276,7 @@ export const ProfileView: React.FC<{
               </Lbl>
               <Lbl label="Email (aloqa uchun)" className="sm:col-span-2">
                 <input type="email" name="email" value={form.email} onChange={(e) => set('email', e.target.value)} className={inputCls} autoComplete="email" spellCheck={false} />
-                <span className="block text-[11px] text-ds-muted mt-1">Kirish logini o‘zgarmaydi: {user.login}</span>
+                <span className="block text-xs text-ds-muted mt-1">Kirish logini o‘zgarmaydi: {user.login}</span>
               </Lbl>
               <Lbl label="O‘zim haqimda" className="sm:col-span-2">
                 <textarea
@@ -270,7 +288,7 @@ export const ProfileView: React.FC<{
                   placeholder="Masalan: kiberjinoyatlar tergoviga qiziqaman…"
                   className={`${inputCls} h-auto py-2.5 resize-none`}
                 />
-                <span className="block text-[11px] text-ds-muted text-right mt-1">{form.bio.length}/240</span>
+                <span className="block text-xs text-ds-muted text-right mt-1">{form.bio.length}/240</span>
               </Lbl>
             </div>
           </Card>
@@ -420,6 +438,32 @@ export const ProfileView: React.FC<{
             </div>
           </Card>
 
+          <Card title="Zaxira nusxa" icon={HardDrive} delay={0.18}>
+            <p className="text-[13px] text-ds-muted mb-3">Natijalar shu brauzerda saqlanadi. Boshqa kompyuterga o‘tish yoki o‘qituvchiga topshirish uchun faylga saqlang.</p>
+            <div className="space-y-2">
+              <button type="button" onClick={exportProgress} className="w-full inline-flex items-center gap-3 px-4 py-3 rounded-2xl border border-ds-border text-sm font-semibold text-ds-fg hover:bg-ds-surface-2 cursor-pointer">
+                <Download className="w-4 h-4 text-ds-accent" /> Progressni faylga saqlash
+              </button>
+              <button type="button" onClick={() => backupRef.current?.click()} className="w-full inline-flex items-center gap-3 px-4 py-3 rounded-2xl border border-ds-border text-sm font-semibold text-ds-fg hover:bg-ds-surface-2 cursor-pointer">
+                <Upload className="w-4 h-4 text-ds-accent" /> Fayldan tiklash
+              </button>
+              <input
+                ref={backupRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) {
+                    setRestoreFile(f);
+                    setConfirm('restore');
+                  }
+                }}
+              />
+            </div>
+          </Card>
+
           <Card title="Hisob" icon={Trophy} delay={0.2}>
             <div className="space-y-2">
               <button type="button" onClick={logout} className="w-full inline-flex items-center gap-3 px-4 py-3 rounded-2xl border border-ds-border text-sm font-semibold text-ds-fg hover:bg-ds-surface-2 cursor-pointer">
@@ -482,7 +526,7 @@ export const ProfileView: React.FC<{
           <motion.div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true">
             <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} className="w-full max-w-sm rounded-[28px] bg-ds-surface border border-ds-border p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="font-bold text-ds-fg text-lg">{confirm === 'delete' ? 'Hisobni o‘chirasizmi?' : 'Natijalarni o‘chirasizmi?'}</div>
+                <div className="font-bold text-ds-fg text-lg">{confirm === 'delete' ? 'Hisobni o‘chirasizmi?' : confirm === 'restore' ? 'Progress fayldan tiklansinmi?' : 'Natijalarni o‘chirasizmi?'}</div>
                 <button type="button" onClick={() => setConfirm(null)} aria-label="Yopish" className="text-ds-muted hover:text-ds-fg cursor-pointer">
                   <X className="w-5 h-5" />
                 </button>
@@ -490,6 +534,8 @@ export const ProfileView: React.FC<{
               <p className="text-sm text-ds-muted">
                 {confirm === 'delete'
                   ? 'Profil shu qurilmadan butunlay o‘chiriladi va siz tizimdan chiqasiz. Buni qaytarib bo‘lmaydi.'
+                  : confirm === 'restore'
+                  ? `Joriy progress «${restoreFile?.name ?? ''}» faylidagi bilan almashtiriladi.`
                   : 'Ish maydoni va amaliyotdagi barcha natijalar, ball va xatolar o‘chiriladi. Profil saqlanib qoladi.'}
               </p>
               <div className="flex justify-end gap-2">
@@ -499,8 +545,11 @@ export const ProfileView: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    if (confirm === 'delete') {
+                    if (confirm === 'restore') {
+                      void doRestore();
+                    } else if (confirm === 'delete') {
                       onResetProgress();
+                      removeUserData(user.id);
                       deleteAccount();
                     } else {
                       onResetProgress();
@@ -510,7 +559,7 @@ export const ProfileView: React.FC<{
                   }}
                   className="px-4 py-2 rounded-xl bg-ds-danger text-white text-sm font-semibold cursor-pointer"
                 >
-                  {confirm === 'delete' ? 'Ha, o‘chirish' : 'Ha, tozalash'}
+                  {confirm === 'delete' ? 'Ha, o‘chirish' : confirm === 'restore' ? 'Ha, tiklash' : 'Ha, tozalash'}
                 </button>
               </div>
             </motion.div>

@@ -64,16 +64,13 @@ import { DemoSkip } from './DemoSkip';
 import { DictateButton } from '../voice/VoiceUi';
 import { FileIntoCase, caseMaterials, fileModeFor } from './FileIntoCase';
 import { BlankArea, BlankLine, flattenBlankFields } from './BlankField';
+import { initials } from './docEngine';
+import { DocFailures } from './DocFailures';
 
 // three.js og'ir — 360° ko'ruvchi faqat kerak bo'lganda yuklanadi
 const Pano360 = lazy(() => import('./Pano360'));
 
 
-const initials = (fio: string) => {
-  const [last, first, mid] = fio.trim().split(/\s+/);
-  if (!last) return '';
-  return `${first ? first[0] + '.' : ''}${mid ? mid[0] + '.' : ''}${last}`;
-};
 const lead = (v?: string) => (v ?? '').split(',')[0].trim();
 
 export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ store }, ref) => {
@@ -111,7 +108,6 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
   const wideCard = paneW === 0 || paneW >= 600;
   const [full, setFull] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
-  const [allErrors, setAllErrors] = useState(false);
   // Qabul qilingach — hujjatni papkaga/ishga qo'shish sahnasi
   const [filing, setFiling] = useState(false);
   const sheetsRef = useRef<HTMLDivElement>(null);
@@ -163,7 +159,6 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
   const submit = async () => {
     const r = runProtocolChecks(fields, checks);
     setReport(r);
-    setAllErrors(false);
     store.patch((st) => ({ s2p: { ...st.s2p, fields, attempts: st.s2p.attempts + 1, lastScore: r.score, accepted: st.s2p.accepted || r.accepted } }));
     if (r.accepted) playSuccess();
     else playError();
@@ -434,7 +429,7 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
               )}
             </span>
             <span className="w-0 h-0 border-x-[7px] border-x-transparent border-t-[8px] border-t-amber-400" />
-            <span className="mt-1 px-2 py-0.5 rounded-md bg-black/70 text-[11px] font-semibold text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">{e.title}</span>
+            <span className="mt-1 px-2 py-0.5 rounded-md bg-black/70 text-xs font-semibold text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">{e.title}</span>
           </button>
         ),
       };
@@ -445,7 +440,7 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
       className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-3 ${full ? 'h-full' : 'lg:h-[calc(100vh-2rem)] lg:min-h-[680px]'}`}
     >
       {/* ---------------- Chap panel: voqea joyi / dala daftari ---------------- */}
-      <div data-theme="dark" className="relative rounded-[28px] overflow-hidden bg-[#0B111C] border border-white/10 flex flex-col min-h-[560px] lg:min-h-0">
+      <div data-theme="dark" className="relative rounded-[28px] overflow-hidden bg-ds-bg border border-white/10 flex flex-col min-h-[560px] lg:min-h-0">
         <div className="flex items-center gap-2 px-3 py-2.5 border-b border-white/10">
           <div className="shrink-0 inline-flex rounded-xl bg-white/5 p-0.5" role="tablist" aria-label="Chap panel">
             {[
@@ -480,7 +475,7 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
                       setZoneId(z.id);
                       setSelected(null);
                     }}
-                    className={`shrink-0 inline-flex items-center gap-1 h-8 px-2 rounded-lg text-[12.5px] font-semibold cursor-pointer transition-colors ${z.id === zoneId ? 'bg-white/12 text-white ring-1 ring-ds-accent/70' : 'text-white/55 hover:text-white hover:bg-white/5'}`}
+                    className={`shrink-0 inline-flex items-center gap-1 h-8 px-2 rounded-lg text-[13px] font-semibold cursor-pointer transition-colors ${z.id === zoneId ? 'bg-white/12 text-white ring-1 ring-ds-accent/70' : 'text-white/55 hover:text-white hover:bg-white/5'}`}
                   >
                     {z.name}
                     {n > 0 && <span className="min-w-4 h-4 px-1 rounded-full bg-amber-400/90 text-[9.5px] font-black text-[#1F1300] flex items-center justify-center">{n}</span>}
@@ -490,7 +485,7 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
             </div>
           )}
           <span
-            className="ml-auto shrink-0 inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-white/5 text-[11.5px] font-mono text-white/70 cursor-default select-none"
+            className="ml-auto shrink-0 inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-white/5 text-xs font-mono text-white/70 cursor-default select-none"
             title="Bayonnomada to‘liq tavsiflangan dalillar"
           >
             <PenLine className="w-3.5 h-3.5" /> {doneCount}/{ctx.seized.length}
@@ -554,14 +549,14 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
                     title={`${evidenceById(s.id).title} — ${st === 'complete' ? 'bayonnomada to‘liq' : st === 'mentioned' ? 'tilga olingan' : 'hali yozilmagan'}`}
                     className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 h-8 rounded-lg border text-left cursor-pointer transition-colors ${on ? 'border-amber-300 bg-amber-300/15' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}
                   >
-                    <span className="relative w-6 h-6 rounded-md bg-amber-400 text-[#1F1300] text-[11px] font-black font-mono flex items-center justify-center">
+                    <span className="relative w-6 h-6 rounded-md bg-amber-400 text-[#1F1300] text-xs font-black font-mono flex items-center justify-center">
                       {s.no}
                       <span
                         aria-hidden
                         className={`absolute -right-1 -top-1 w-2.5 h-2.5 rounded-full ring-2 ring-[#0B111C] ${st === 'complete' ? 'bg-emerald-400' : st === 'mentioned' ? 'bg-sky-400' : 'bg-white/30'}`}
                       />
                     </span>
-                    <span className="text-[12px] font-semibold text-white/90 max-w-[120px] truncate">{evidenceById(s.id).title}</span>
+                    <span className="text-xs font-semibold text-white/90 max-w-[120px] truncate">{evidenceById(s.id).title}</span>
                   </button>
                 );
               })}
@@ -578,9 +573,9 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
           <div className="mr-auto min-w-0">
             <div className="text-sm font-bold text-ds-fg flex items-center gap-2">
               <FileText className="w-4 h-4 text-ds-accent" /> Bayonnoma · 65-namuna
-              {locked && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ds-success/15 text-ds-success text-[11px]"><Lock className="w-3 h-3" /> imzolangan</span>}
+              {locked && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ds-success/15 text-ds-success text-xs"><Lock className="w-3 h-3" /> imzolangan</span>}
             </div>
-            <div className="text-[12px] text-ds-muted">
+            <div className="text-xs text-ds-muted">
               urinishlar: {p.attempts}
               {p.lastScore !== null && ` · oxirgi natija ${p.lastScore}%`}
             </div>
@@ -658,26 +653,7 @@ export const Stage2Protocol = forwardRef<HTMLElement, { store: RouteStore }>(({ 
                     <CheckCircle2 className="w-4 h-4" /> Bayonnoma qabul qilindi ({p.lastScore}%). «Namuna» bilan solishtiring.
                   </div>
                 ) : (
-                  <>
-                    <div className="flex flex-wrap items-center gap-x-2 font-semibold text-ds-danger">
-                      <AlertTriangle className="w-4 h-4" /> Qayta ishlashga qaytarildi · {report.score}% · {failed.length} ta kamchilik
-                    </div>
-                    <ul className="mt-2 space-y-1">
-                      {(allErrors ? failed : failed.slice(0, 4)).map((o) => (
-                        <li key={o.id}>
-                          <button type="button" onClick={() => focusField(o.fields[0])} className="text-left text-ds-fg hover:text-ds-link cursor-pointer">
-                            {o.critical ? <b className="text-ds-danger">● </b> : <span className="text-ds-warning">○ </span>}
-                            {o.label} <span className="font-mono text-[11px] text-ds-muted">{o.norm}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    {failed.length > 4 && (
-                      <button type="button" onClick={() => setAllErrors((v) => !v)} className="mt-1.5 text-[13px] font-semibold text-ds-link hover:underline cursor-pointer">
-                        {allErrors ? 'Qisqartirish' : `Yana ${failed.length - 4} ta kamchilik`}
-                      </button>
-                    )}
-                  </>
+                  <DocFailures score={report.score} failed={failed} onFocus={focusField} />
                 )}
                 {(reviewing || advice) && (
                   <div className="mt-2 text-[13px] text-ds-muted flex items-start gap-1.5">
@@ -744,8 +720,8 @@ const EvidenceCard: React.FC<{
   const Row = ({ icon: Icon, k, v }: { icon: LucideIcon; k: string; v: string }) => (
     <div className="flex gap-2">
       <Icon className="w-3.5 h-3.5 mt-0.5 shrink-0 text-ds-accent" />
-      <div className="min-w-0 text-[12.5px] leading-snug text-white/90">
-        <span className="text-[10px] uppercase tracking-wider text-white/45">{k}: </span>
+      <div className="min-w-0 text-[13px] leading-snug text-white/90">
+        <span className="text-xs uppercase tracking-wider text-white/45">{k}: </span>
         {v}
       </div>
     </div>
@@ -756,7 +732,7 @@ const EvidenceCard: React.FC<{
         <span className="w-9 h-9 shrink-0 rounded-xl bg-amber-400 text-[#1F1300] font-black font-mono text-base flex items-center justify-center shadow-[0_0_20px_rgba(251,191,36,0.45)]">{item.no}</span>
         <div className="min-w-0 flex-1">
           <div className="text-[15px] font-extrabold leading-tight">{e.title}</div>
-          <div className="text-[11.5px] text-white/55">{zone} · {item.photographed ? 'masshtab bilan suratga olingan' : 'suratga olinmagan'}</div>
+          <div className="text-xs text-white/55">{zone} · {item.photographed ? 'masshtab bilan suratga olingan' : 'suratga olinmagan'}</div>
         </div>
         <button
           type="button"
@@ -775,12 +751,12 @@ const EvidenceCard: React.FC<{
       {(dist.length > 0 || size.length > 0) && (
         <div className="flex flex-wrap gap-1.5">
           {dist.map((m) => (
-            <span key={`d-${m}`} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-ds-accent/15 border border-ds-accent/30 text-[12px] font-mono font-semibold text-cyan-200">
+            <span key={`d-${m}`} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-ds-accent/15 border border-ds-accent/30 text-xs font-mono font-semibold text-cyan-200">
               <Ruler className="w-3 h-3" /> {m}
             </span>
           ))}
           {size.map((m) => (
-            <span key={`s-${m}`} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-violet-500/15 border border-violet-400/30 text-[12px] font-mono font-semibold text-violet-200">
+            <span key={`s-${m}`} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-violet-500/15 border border-violet-400/30 text-xs font-mono font-semibold text-violet-200">
               <Maximize2 className="w-3 h-3" /> {m}
             </span>
           ))}
@@ -801,11 +777,11 @@ const EvidenceCard: React.FC<{
       )}
 
       <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-        <span className={`text-[11.5px] leading-tight font-semibold ${status === 'complete' ? 'text-emerald-300' : status === 'mentioned' ? 'text-sky-300' : 'text-white/50'}`}>
+        <span className={`text-xs leading-tight font-semibold ${status === 'complete' ? 'text-emerald-300' : status === 'mentioned' ? 'text-sky-300' : 'text-white/50'}`}>
           {status === 'complete' ? '✓ Bayonnomada to‘liq tavsiflangan' : status === 'mentioned' ? '◐ Tilga olingan — o‘lchov yoki qadoq yetishmaydi' : '○ Bayonnomada hali yo‘q'}
         </span>
         {!locked && (
-          <button type="button" onClick={onInsert} className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-ds-accent text-[#04121A] text-[12px] font-bold hover:brightness-110 cursor-pointer">
+          <button type="button" onClick={onInsert} className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-ds-accent text-[#04121A] text-xs font-bold hover:brightness-110 cursor-pointer">
             <PenLine className="w-3.5 h-3.5" /> Bayonnomaga yozish
           </button>
         )}
@@ -842,7 +818,7 @@ const NotebookPanel: React.FC<{
   const people = teamPeople(ctx);
   const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 space-y-1.5">
-      <div className="text-[11px] font-bold uppercase tracking-wider text-ds-accent">{title}</div>
+      <div className="text-xs font-bold uppercase tracking-wider text-ds-accent">{title}</div>
       {children}
     </div>
   );
@@ -876,7 +852,7 @@ const NotebookPanel: React.FC<{
         <ul className="text-[13px] text-white/90 list-disc pl-4 space-y-0.5">
           {techUsed(ctx).map((t) => <li key={t}>{t}</li>)}
         </ul>
-        {!ctx.video && <div className="text-[12px] text-rose-300">Videoyozuv qilinmagan.</div>}
+        {!ctx.video && <div className="text-xs text-rose-300">Videoyozuv qilinmagan.</div>}
       </Section>
       <Section title={`Dalillar · ${ctx.seized.length}`}>
         <div className="grid gap-1.5">
@@ -884,9 +860,9 @@ const NotebookPanel: React.FC<{
             const st = statusOf(s);
             return (
               <button key={s.id} type="button" onClick={() => onPick(s.id)} className="flex items-center gap-2 text-left rounded-xl px-2 py-1.5 hover:bg-white/5 cursor-pointer">
-                <span className="w-6 h-6 rounded-md bg-amber-400 text-[#1F1300] text-[11px] font-black font-mono flex items-center justify-center">{s.no}</span>
+                <span className="w-6 h-6 rounded-md bg-amber-400 text-[#1F1300] text-xs font-black font-mono flex items-center justify-center">{s.no}</span>
                 <span className="flex-1 text-[13px] text-white/90 truncate">{evidenceById(s.id).title}</span>
-                <span className={`text-[11px] ${st === 'complete' ? 'text-emerald-300' : st === 'mentioned' ? 'text-sky-300' : 'text-white/40'}`}>{st === 'complete' ? '✓' : st === 'mentioned' ? '◐' : '○'}</span>
+                <span className={`text-xs ${st === 'complete' ? 'text-emerald-300' : st === 'mentioned' ? 'text-sky-300' : 'text-white/40'}`}>{st === 'complete' ? '✓' : st === 'mentioned' ? '◐' : '○'}</span>
               </button>
             );
           })}

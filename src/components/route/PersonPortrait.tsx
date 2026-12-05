@@ -185,7 +185,7 @@ export const PersonPortrait: React.FC<{
           </span>
         )}
         {size === 'lg' && !src && (
-          <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/45 text-white/80 text-[9px] font-semibold tracking-wide whitespace-nowrap">chizma</span>
+          <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/45 text-white/80 text-xs font-semibold tracking-wide whitespace-nowrap">chizma</span>
         )}
       </div>
       {editable && (

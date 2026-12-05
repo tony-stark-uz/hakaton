@@ -16,6 +16,7 @@ import {
   interrogate,
   mentorChat,
   caseOpeningReview,
+  indictmentReview,
   routeInterrogation,
   type AiResult,
 } from '../../server/ai-core';
@@ -80,6 +81,8 @@ export default async (req: Request): Promise<Response> => {
       return json(await mentorChat(body));
     case 'prosecutor/case-review':
       return json(await caseOpeningReview(body));
+    case 'prosecutor/indictment-review':
+      return json(await indictmentReview(body));
     case 'route/interrogate':
       return json(await routeInterrogation(body));
     case 'voice/tts':

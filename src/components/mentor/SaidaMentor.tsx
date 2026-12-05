@@ -165,7 +165,7 @@ export const SaidaMentor: React.FC<{
   };
 
   const ui = (
-    <div ref={rootRef} data-theme="dark" className="fixed bottom-20 right-5 z-[75] flex flex-col items-end gap-3 pointer-events-none">
+    <div ref={rootRef} data-theme="dark" className="fixed bottom-4 right-3 sm:bottom-20 sm:right-5 z-[75] flex flex-col items-end gap-3 pointer-events-none">
       <AnimatePresence>
         {open && (
           <motion.section
@@ -184,7 +184,7 @@ export const SaidaMentor: React.FC<{
               <SaidaAvatar size={40} />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-bold leading-tight">{SAIDA_NAME}</div>
-                <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                <div className="text-xs text-slate-400 flex items-center gap-1.5">
                   <span className={`w-1.5 h-1.5 rounded-full ${online === false ? 'bg-amber-400' : 'bg-emerald-400'}`} />
                   {online === false ? 'Oflayn maslahatlar' : 'Ustoz · nazoratchi prokuror'}
                 </div>
@@ -215,9 +215,9 @@ export const SaidaMentor: React.FC<{
                             : 'bg-white/8 border border-white/5'
                       }`}
                     >
-                      {m.tone === 'task' && <div className="text-[10px] font-mono uppercase tracking-wider text-[#E2C77A] mb-0.5">Vazifa</div>}
-                      {m.tone === 'warn' && <div className="text-[10px] font-mono uppercase tracking-wider text-rose-300 mb-0.5">Xato bo‘ldi</div>}
-                      {m.tone === 'news' && <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 mb-0.5">Yangi xabar</div>}
+                      {m.tone === 'task' && <div className="text-xs font-mono uppercase tracking-wider text-[#E2C77A] mb-0.5">Vazifa</div>}
+                      {m.tone === 'warn' && <div className="text-xs font-mono uppercase tracking-wider text-rose-300 mb-0.5">Xato bo‘ldi</div>}
+                      {m.tone === 'news' && <div className="text-xs font-mono uppercase tracking-wider text-emerald-300 mb-0.5">Yangi xabar</div>}
                       <SpokenText text={m.text} /> <SpeakButton text={m.text} role="saida" className="align-middle text-slate-200" />
                     </div>
                   </div>
@@ -244,7 +244,7 @@ export const SaidaMentor: React.FC<{
                     type="button"
                     onClick={() => ask(h.q, h.a)}
                     disabled={busy}
-                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#C9A24A]/35 bg-[#C9A24A]/10 text-[11px] text-[#F1DFA6] hover:bg-[#C9A24A]/20 cursor-pointer disabled:opacity-50 transition-colors"
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#C9A24A]/35 bg-[#C9A24A]/10 text-xs text-[#F1DFA6] hover:bg-[#C9A24A]/20 cursor-pointer disabled:opacity-50 transition-colors"
                   >
                     <Lightbulb className="w-3 h-3" /> {h.q}
                   </button>
@@ -300,7 +300,7 @@ export const SaidaMentor: React.FC<{
             style={{ transformOrigin: 'bottom right' }}
             className="pointer-events-auto max-w-[260px] text-left rounded-2xl rounded-br-md border border-emerald-400/40 bg-[#0B1A1F]/95 backdrop-blur-xl px-3.5 py-2.5 shadow-[0_12px_30px_-8px_rgba(16,185,129,0.45)] cursor-pointer"
           >
-            <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">📬 Saida</div>
+            <div className="text-xs font-mono uppercase tracking-wider text-emerald-300">📬 Saida</div>
             <div className="text-[13px] leading-snug text-white">{peek}</div>
           </motion.button>
         )}
@@ -328,7 +328,9 @@ export const SaidaMentor: React.FC<{
             transition={{ duration: 1.8, repeat: Infinity }}
           />
         )}
-        <SaidaAvatar size={60} />
+        <span className="block max-sm:[&>*]:!w-12 max-sm:[&>*]:!h-12">
+          <SaidaAvatar size={60} />
+        </span>
         <span className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0B1A1F]" aria-hidden="true" />
         {!open && unread > 0 && (
           <span className="absolute -top-1 -left-1 min-w-5 h-5 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-[#0B1A1F]">

@@ -11,7 +11,11 @@ import { buildQ4Sample } from './stage4Qaror';
 import { DETAIN_ACTS, DETAIN_TERMS, FORMAL_TOPICS, GROUNDS, PERSONS, PRE_ACTIONS, SHOW_EVIDENCE, formalQA } from './stage5Data';
 import { factUnlocked, narrativeFacts } from './stage5Engine';
 import { buildP5Sample } from './stage5Protocol';
-import type { ChatTurn, ExpertiseId, FactBin, PersonId, RouteState, S5Person, SeizedItem, Stage5State } from './routeStore';
+import type { ChatTurn, ExpertiseId, FactBin, PersonId, RouteState, S5Person, SeizedItem, Stage5State, Stage6State } from './routeStore';
+import { DAY_MS } from './stage3Data';
+import { availableEvidence } from './stage5Engine';
+import { ANNOUNCE_ACTS, PETITIONS, QUALS, TANISH_ACTS, chargeEvidence, confessedInStage5, needed6, neutral6, valid6 } from './stage6Data';
+import { S6_DOCS, runDocChecks, type S6Ctx } from './stage6Docs';
 
 export interface DemoStep {
   patch: Partial<RouteState>;
@@ -105,8 +109,54 @@ export function demoCompleteStage(r: RouteState, student: string, ready: number[
     });
     return { patch: { s5: { ...s5, done: true }, violations: withoutStage(r, 5) }, next: ready.includes(6) ? 6 : null };
   }
+  if (r.stage === 6) {
+    // Barcha xulosalar kelgan, ayblanuvchi iqror qilgan, iltimoslar to'g'ri hal qilingan, uchala hujjat — namuna, prokuror tasdiqlagan
+    const now = Date.now();
+    const s3 = { ...r.s3, sentAt: Math.min(r.s3.sentAt ?? now, now - 31 * DAY_MS) };
+    const base: RouteState = { ...r, s3 };
+    const ctx: S6Ctx = { student, confession: true, alibiChecked: true, davo: true };
+    const doc = (id: 'jalb' | 'ajratish' | 'xulosa') => {
+      const fields = S6_DOCS[id].sample(ctx);
+      return { fields, attempts: 1, lastScore: runDocChecks(fields, S6_DOCS[id].checks(ctx)).score, accepted: true };
+    };
+    const s6: Stage6State = {
+      ...r.s6,
+      ...idealCharge(base),
+      qual: idealQual6(true),
+      chargeDone: true,
+      requal: false,
+      jalb: doc('jalb'),
+      ...idealAnnounce(base, now),
+      announced: true,
+      confession: true,
+      split: 'ajratish',
+      ajratish: doc('ajratish'),
+      ...idealFamiliarize(),
+      alibiChecked: true,
+      familiarized: true,
+      xulosa: doc('xulosa'),
+      prosecutor: { status: 'approved', notes: 'Ayblov xulosasi tasdiqlanadi, jinoyat ishi sudga yuboriladi (demo).', source: 'local', gaps: [] },
+      done: true,
+    };
+    return { patch: { s3, s6, violations: withoutStage(r, 6) }, next: ready.includes(7) ? 7 : null };
+  }
   return null;
 }
+
+// ------------------------------------------------------------------ 6-bosqich yordamchilari
+
+const idealCharge = (r: RouteState): Pick<Stage6State, 'evidence'> => ({ evidence: chargeEvidence(r, Date.now()).filter((e) => e.ok).map((e) => e.id) });
+/** Kerakli belgilar, har biri birinchi mos dalil bilan (neytral belgi tanlanmaydi) */
+const idealQual6 = (confession: boolean): Record<string, string[]> =>
+  Object.fromEntries(QUALS.filter((f) => !neutral6(f) && needed6(f, confession)).map((f) => [f.id, [valid6(f).find((v) => v !== 'seyf') ?? valid6(f)[0]]]));
+const idealAnnounce = (r: RouteState, now: number): Pick<Stage6State, 'acts' | 'presented'> => ({
+  acts: ANNOUNCE_ACTS.filter((a) => a.ok).map((a) => a.id),
+  presented: availableEvidence(r, now).slice(0, 2).map((e) => e.id),
+});
+const idealFamiliarize = (): Pick<Stage6State, 'tanish' | 'petitions'> => ({
+  tanish: TANISH_ACTS.filter((a) => a.ok).map((a) => a.id),
+  petitions: Object.fromEntries(PETITIONS.map((p) => [p.id, p.correct])),
+});
 
 // ------------------------------------------------------------------ 5-bosqich yordamchilari
 
@@ -247,6 +297,23 @@ export const demoSection = {
   /** 5-bosqich: barcha holatlarni ochuvchi ochiq savollar */
   s5Ask: (r: RouteState, pid: PersonId): Partial<RouteState> => ({
     s5: { ...r.s5, persons: { ...r.s5.persons, [pid]: idealInterrogation(r.s5.persons[pid], pid) } },
+  }),
+  /** 6-bosqich: maqbul dalillar va to'g'ri ayblov (tasdiqlash talabaga qoladi) */
+  s6Charge: (r: RouteState): Partial<RouteState> => ({
+    s6: { ...r.s6, ...idealCharge(r), qual: idealQual6(r.s6.confession || confessedInStage5(r)) },
+    violations: dropIds(r, (id) => id.startsWith('s6-ev-') || id.startsWith('s6-q-') || id === 's6-requal'),
+  }),
+  /** 6-bosqich: ayblov e'lon qilish harakatlari va ko'rsatiladigan dalillar */
+  s6Announce: (r: RouteState, now: number): Partial<RouteState> => ({
+    s6: { ...r.s6, ...idealAnnounce(r, now) },
+    violations: dropIds(r, (id) => id.startsWith('s6-ann-')),
+  }),
+  /** 6-bosqich: sherik bo'yicha to'g'ri qaror (ajratish) */
+  s6Split: (r: RouteState): Partial<RouteState> => ({ s6: { ...r.s6, split: 'ajratish' }, violations: dropIds(r, (id) => id === 's6-split') }),
+  /** 6-bosqich: tanishtirish harakatlari va iltimoslar */
+  s6Familiarize: (r: RouteState): Partial<RouteState> => ({
+    s6: { ...r.s6, ...idealFamiliarize() },
+    violations: dropIds(r, (id) => id.startsWith('s6-tan-') || id.startsWith('s6-pet-')),
   }),
   /** 5-bosqich: ushlab turish — asos, harakatlar, muddatlar */
   s5Detain: (r: RouteState): Partial<RouteState> => ({

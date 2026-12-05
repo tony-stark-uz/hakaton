@@ -1,7 +1,7 @@
-import React from 'react';
-import { ArrowRight, CheckCircle2, Clock3, FileWarning, Lock, MapPin, Search, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, CheckCircle2, Clock3, FileWarning, Lock, MapPin, Search } from 'lucide-react';
 import { ComputedMetrics, NavView, SimulationState } from '../types/simulation';
-import { READY_STAGES, ROUTE_STAGES, useRouteStore } from './route/routeStore';
+import { READY_STAGES, ROUTE_STAGES, completedStages, stageDone, useRouteStore } from './route/routeStore';
 import { CASE_164 } from './route/stage1Data';
 import { SCENE_ZONES } from './route/stage2Data';
 
@@ -36,13 +36,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
   const firstName = state.studentName.split(' ')[1] ?? state.studentName;
   const penalty = route.violations.reduce((s, v) => s + v.cost, 0);
   const score = Math.max(0, 100 - penalty);
-  const completed = [route.maxStage > 1, route.stage2Done && route.s2p.accepted, route.s3.done, route.s4?.done, route.s5?.done].filter(Boolean).length;
+  const completed = completedStages(route);
   const started = route.registered || route.priority.length > 0 || route.maxStage > 1;
 
   // Ball dinamikasi: har yakunlangan bosqichdan keyingi ball
   const scoreAfter = (k: number) =>
     Math.max(0, 100 - route.violations.filter((v) => v.stage <= k).reduce((s, v) => s + v.cost, 0));
-  const W = 720;
+  // Grafik o'z kengligini o'lchaydi: masshtab 1:1, matn har qanday ekranda bir xil o'lchamda
+  const [chartEl, setChartEl] = useState<HTMLDivElement | null>(null);
+  const [W, setW] = useState(720);
+  useEffect(() => {
+    if (!chartEl || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(300, Math.round(e.contentRect.width))));
+    ro.observe(chartEl);
+    return () => ro.disconnect();
+  }, [chartEl]);
   const H = 200;
   const pad = { l: 36, r: 20, t: 24, b: 30 };
   const x = (i: number) => pad.l + (i * (W - pad.l - pad.r)) / 8;
@@ -54,7 +62,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
   for (let k = completed + 1; k <= 8; k++) futurePts.push([x(k), last[1]]);
 
   const stageStatus = (n: number) => {
-    if ((n === 1 && route.maxStage > 1) || (n === 2 && route.stage2Done && route.s2p.accepted) || (n === 3 && route.s3.done) || (n === 4 && route.s4?.done) || (n === 5 && route.s5?.done)) return 'done';
+    if (stageDone(route, n)) return 'done';
     if (n === route.stage) return 'current';
     return READY_STAGES.includes(n) && n <= route.maxStage ? 'open' : 'locked';
   };
@@ -65,13 +73,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 ds-rise">
         <div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ds-fg">Xayrli kun, {firstName}</h1>
-          <p className="text-ds-muted mt-1">
-            Haqiqiy ishni xavfsiz poligonda yuriting: bitta jinoyat ishi — 102 xabaridan sud hukmigacha.
-          </p>
+          <p className="text-ds-muted mt-1">102 xabaridan sud hukmigacha — bitta jinoyat ishi.</p>
         </div>
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-ds-success">
-          <ShieldCheck className="w-4 h-4" /> Har bir xato JPK moddasi bilan ko‘rsatiladi
-        </span>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-5">
@@ -101,7 +104,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
               <div key={m.l} className="rounded-2xl bg-white/10 backdrop-blur py-2.5">
                 <m.icon className="w-4 h-4 mx-auto text-blue-100" />
                 <div className="text-sm font-bold tabular-nums mt-1">{m.v}</div>
-                <div className="text-[11px] text-blue-100">{m.l}</div>
+                <div className="text-xs text-blue-100">{m.l}</div>
               </div>
             ))}
           </div>
@@ -136,9 +139,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
                     {st === 'done' ? '✓' : s.n}
                   </span>
                   <span className={`flex-1 min-w-0 truncate text-sm ${current ? 'font-semibold' : st === 'locked' ? 'text-ds-muted' : 'text-ds-fg'}`}>
-                    {s.title}
+                    <span className="sm:hidden">{s.short}</span>
+                    <span className="hidden sm:inline">{s.title}</span>
                   </span>
-                  <span className={`text-[11px] shrink-0 ${current ? 'text-blue-100' : 'text-ds-muted'}`}>
+                  <span className={`text-xs shrink-0 ${current ? 'text-blue-100' : 'text-ds-muted'}`}>
                     {st === 'done' ? 'bajarildi' : current ? 'hozir' : st === 'locked' ? <Lock className="w-3.5 h-3.5" /> : 'ochiq'}
                   </span>
                 </li>
@@ -154,8 +158,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
           className="md:col-span-2 xl:col-span-3 group relative overflow-hidden rounded-[28px] bg-ds-surface text-left min-h-[280px] cursor-pointer ds-rise"
           style={{ animationDelay: '120ms' }}
         >
-          <img src={SCENE_ZONES[1].img} alt="" className="absolute inset-0 w-full h-full object-cover opacity-45 group-hover:opacity-60 group-hover:scale-105 transition-all duration-700" />
-          <div className="absolute inset-0 bg-gradient-to-t from-ds-surface via-ds-surface/60 to-transparent" />
+          <img src={SCENE_ZONES[1].img} alt="" className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700" />
+          <div className="absolute inset-0 bg-gradient-to-t from-ds-surface via-ds-surface/70 via-35% to-transparent" />
           <span className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
             <span className="absolute w-12 h-12 rounded-full bg-ds-danger/30 animate-ping" />
             <span className="relative w-4 h-4 rounded-full bg-ds-danger ring-4 ring-ds-danger/30" />
@@ -172,34 +176,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
           </div>
         </button>
 
-        {/* 4. Katta raqamli kichik kartalar */}
-        <div className="xl:col-span-4 grid grid-cols-2 xl:grid-cols-1 gap-5">
-          <section className="rounded-[28px] bg-ds-surface p-5 flex items-center justify-between ds-rise" style={{ animationDelay: '160ms' }}>
-            <div>
-              <div className="text-xs text-ds-muted">Protsessual xatolar</div>
-              <div className="text-sm text-ds-fg/85 mt-1">{penalty > 0 ? `−${penalty} ball` : 'hozircha yo‘q'}</div>
-            </div>
-            <span className={`text-5xl font-extrabold tabular-nums ${route.violations.length ? 'text-ds-danger' : 'text-ds-fg'}`}>{route.violations.length}</span>
-          </section>
-          <section className="rounded-[28px] bg-ds-surface p-5 flex items-center justify-between ds-rise" style={{ animationDelay: '200ms' }}>
-            <div>
-              <div className="text-xs text-ds-muted">Topilgan dalillar</div>
-              <div className="text-sm text-ds-fg/85 mt-1">voqea joyida</div>
-            </div>
-            <span className="text-5xl font-extrabold tabular-nums text-ds-fg">
-              {route.stage2Found}
-              <span className="text-2xl text-ds-muted">/{TOTAL_EVIDENCE}</span>
-            </span>
-          </section>
-        </div>
-
-        {/* 5. Ball dinamikasi */}
-        <section className="md:col-span-2 xl:col-span-8 rounded-[28px] bg-ds-surface p-6 ds-rise" style={{ animationDelay: '240ms' }}>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-ds-fg">Ball dinamikasi</h2>
-            <span className="text-xs text-ds-muted">bosqichlar bo‘yicha</span>
-          </div>
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto mt-2" role="img" aria-label={`Joriy ball ${score}`}>
+        {/* 5. Ball dinamikasi — birinchi bosqich yakunlangandan keyin */}
+        {completed > 0 && (
+        <section className="md:col-span-2 xl:col-span-12 rounded-[28px] bg-ds-surface p-6 ds-rise" style={{ animationDelay: '160ms' }}>
+          <h2 className="text-lg font-bold text-ds-fg">Ball dinamikasi</h2>
+          <div ref={setChartEl} className="mt-2">
+          <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block max-w-full" role="img" aria-label={`Joriy ball ${score}`}>
             <defs>
               <linearGradient id="ds-line" x1="0" x2="1">
                 <stop offset="0" stopColor="#00C2FF" />
@@ -220,11 +202,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
             {[100, 75, 50, 25].map((v) => (
               <g key={v}>
                 <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="rgba(148,163,184,0.12)" strokeDasharray="4 6" />
-                <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#94A3B8">{v}</text>
+                <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill="#94A3B8">{v}</text>
               </g>
             ))}
             {ROUTE_STAGES.map((s, i) => (
-              <text key={s.n} x={x(i + 1)} y={H - 8} textAnchor="middle" fontSize="11" fill={s.n === route.stage ? 'var(--ds-fg)' : '#94A3B8'}>
+              <text key={s.n} x={x(i + 1)} y={H - 8} textAnchor="middle" fontSize="12" fill={s.n === route.stage ? 'var(--ds-fg)' : '#94A3B8'}>
                 {s.n}
               </text>
             ))}
@@ -237,7 +219,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ state, onNavigate 
               <text x="0" y="3" textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">{score}</text>
             </g>
           </svg>
+          </div>
         </section>
+        )}
       </div>
     </div>
   );

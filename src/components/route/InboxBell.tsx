@@ -95,7 +95,7 @@ export const InboxBell: React.FC<{
             <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-ds-border">
               <span className="text-[13px] font-bold text-ds-fg">Kiruvchi xabarlar</span>
               {unread > 0 && (
-                <button type="button" onClick={onReadAll} className="inline-flex items-center gap-1 text-[11px] text-ds-link hover:underline cursor-pointer">
+                <button type="button" onClick={onReadAll} className="inline-flex items-center gap-1 text-xs text-ds-link hover:underline cursor-pointer">
                   <CheckCheck className="w-3.5 h-3.5" /> Hammasi o‘qildi
                 </button>
               )}
@@ -122,13 +122,13 @@ export const InboxBell: React.FC<{
                       </span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-[13px] font-semibold text-ds-fg leading-tight">{i.title} ekspertizasi xulosasi</span>
-                        <span className="block text-[11px] text-ds-muted">IIV EKM · {i.days} kunda tayyorlandi</span>
+                        <span className="block text-xs text-ds-muted">IIV EKM · {i.days} kunda tayyorlandi</span>
                       </span>
                       {isNew && <span className="mt-1 w-2 h-2 rounded-full bg-rose-500 shrink-0" aria-label="yangi" />}
                     </button>
                   );
                 })}
-              {pending.length > 0 && <div className="px-2.5 pt-2 pb-1 text-[10px] font-mono uppercase tracking-wider text-ds-muted">Kutilmoqda</div>}
+              {pending.length > 0 && <div className="px-2.5 pt-2 pb-1 text-xs font-mono uppercase tracking-wider text-ds-muted">Kutilmoqda</div>}
               {pending.map((i) => (
                 <div key={i.type} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2">
                   <span className="w-8 h-8 shrink-0 rounded-lg bg-ds-surface-2 text-ds-muted flex items-center justify-center">
@@ -141,8 +141,8 @@ export const InboxBell: React.FC<{
                     </span>
                   </span>
                   <span className="text-right shrink-0">
-                    <span className="block text-[11px] font-semibold text-ds-fg">{i.daysLeft} kun</span>
-                    <span className="block text-[10px] font-mono text-ds-muted">{mmss(i.msLeft)}</span>
+                    <span className="block text-xs font-semibold text-ds-fg">{i.daysLeft} kun</span>
+                    <span className="block text-xs font-mono text-ds-muted">{mmss(i.msLeft)}</span>
                   </span>
                 </div>
               ))}

@@ -2,9 +2,10 @@
 // Talaba faqat blankadagi bo'sh joylarni to'ldiradi; bosma matn (JPK moddalari, huquqlar tushuntirilgani) tayyor.
 // Har bir maydon talabaning voqea joyida HAQIQATDA qilgan harakatlari bilan solishtiriladi.
 // JPK havolalari huquqshunos tomonidan tekshirilishi kerak. Shaxslar va o'lchovlar o'quv maqsadida to'qilgan.
-import { ACCEPT_THRESHOLD, analyse, common, normalizeText, re, type CheckFn, type NormDoc } from '../../utils/practiceEngine';
+import { analyse, common, normalizeText, re, type CheckFn } from '../../utils/practiceEngine';
 import { EVIDENCE_NOTES, PACKAGES, PackageKind, SCENE_CASE, SCENE_ZONES } from './stage2Data';
 import type { KitId, RouteState, SeizedItem, TeamId } from './routeStore';
+import { runDocChecks, type DocOutcome, type DocReport } from './docEngine';
 
 // ------------------------------------------------------------------ blanka maydonlari
 
@@ -266,55 +267,9 @@ export function buildProtocolChecks(ctx: ProtocolCtx): ProtocolCheck[] {
   return checks;
 }
 
-export interface ProtocolOutcome {
-  id: string;
-  label: string;
-  norm: string;
-  critical: boolean;
-  passed: boolean;
-  fields: FieldId[];
-}
-export interface ProtocolReport {
-  score: number;
-  outcomes: ProtocolOutcome[];
-  passed: number;
-  total: number;
-  criticalMissing: ProtocolOutcome[];
-  accepted: boolean;
-}
-
-export function runProtocolChecks(fields: ProtocolFields, checks: ProtocolCheck[]): ProtocolReport {
-  const cache = new Map<string, NormDoc>();
-  const doc = (ids: FieldId[]) => {
-    const k = ids.join('+');
-    if (!cache.has(k)) cache.set(k, analyse(ids.map((i) => fields[i] ?? '').join(' \n ')));
-    return cache.get(k)!;
-  };
-  let got = 0;
-  let max = 0;
-  const outcomes = checks.map((c) => {
-    let passed = false;
-    try {
-      passed = c.test(doc(c.fields));
-    } catch {
-      passed = false;
-    }
-    const w = c.critical ? 2 : 1;
-    max += w;
-    if (passed) got += w;
-    return { id: c.id, label: c.label, norm: c.norm, critical: Boolean(c.critical), passed, fields: c.fields };
-  });
-  const score = max ? Math.round((got / max) * 100) : 0;
-  const criticalMissing = outcomes.filter((o) => o.critical && !o.passed);
-  return {
-    score,
-    outcomes,
-    passed: outcomes.filter((o) => o.passed).length,
-    total: outcomes.length,
-    criticalMissing,
-    accepted: score >= ACCEPT_THRESHOLD && criticalMissing.length === 0,
-  };
-}
+export type ProtocolOutcome = DocOutcome<FieldId>;
+export type ProtocolReport = DocReport<FieldId>;
+export const runProtocolChecks = (fields: ProtocolFields, checks: ProtocolCheck[]): ProtocolReport => runDocChecks<FieldId>(fields, checks);
 
 // ------------------------------------------------------------------ to'liq matn (chop etish, AI uchun)
 

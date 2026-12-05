@@ -48,7 +48,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         </div>
         <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-ds-fg">
           Talabalar reytingi
-          <span className="ml-2 align-middle inline-flex items-center text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-ds-warning/10 text-ds-warning border border-ds-warning/30">NAMUNA MA’LUMOT</span>
+          <span className="ml-2 align-middle inline-flex items-center text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-ds-warning/10 text-ds-warning border border-ds-warning/30">NAMUNA MA’LUMOT</span>
         </h1>
       </div>
 
@@ -172,12 +172,12 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                       <div className="font-bold text-ds-fg flex items-center gap-2">
                         <span>{entry.name}</span>
                         {entry.isCurrentUser && (
-                          <span className="text-[11px] font-semibold text-ds-accent">
+                          <span className="text-xs font-semibold text-ds-accent">
                             (Siz)
                           </span>
                         )}
                       </div>
-                      <div className="text-ds-muted font-mono text-[11px]">
+                      <div className="text-ds-muted font-mono text-xs">
                         {entry.group}
                       </div>
                     </td>

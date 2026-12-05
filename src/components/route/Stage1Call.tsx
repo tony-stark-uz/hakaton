@@ -85,7 +85,7 @@ const Block: React.FC<{
       </span>
       <Icon className="w-4 h-4 shrink-0 text-ds-accent" />
       <h2 className="text-base font-bold text-ds-fg shrink-0">{title}</h2>
-      {hint && <span className="hidden md:block text-[12px] text-ds-muted truncate min-w-0">· {hint}</span>}
+      {hint && <span className="hidden md:block text-xs text-ds-muted truncate min-w-0">· {hint}</span>}
       {aside && <span className="ml-auto shrink-0">{aside}</span>}
     </header>
     {children}
@@ -93,7 +93,7 @@ const Block: React.FC<{
 );
 
 const Count: React.FC<{ n: number; of?: number }> = ({ n, of }) => (
-  <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold ${n > 0 ? 'bg-ds-accent/15 text-ds-accent' : 'bg-ds-surface-2 text-ds-muted'}`}>
+  <span className={`px-2 py-0.5 rounded-full text-xs font-mono font-semibold ${n > 0 ? 'bg-ds-accent/15 text-ds-accent' : 'bg-ds-surface-2 text-ds-muted'}`}>
     {of ? `${n}/${of}` : `${n} ta`}
   </span>
 );
@@ -110,7 +110,7 @@ const Tile: React.FC<{ on: boolean; onClick: () => void; icon: LucideIcon; tone:
     <ChoiceIcon icon={icon} tone={tone} active={on} size="sm" />
     <span className="min-w-0 flex-1">
       <span className="block font-semibold text-[13px] text-ds-fg leading-tight truncate">{title}</span>
-      <span className="block text-[11px] text-ds-muted leading-tight truncate mt-0.5">{sub}</span>
+      <span className="block text-xs text-ds-muted leading-tight truncate mt-0.5">{sub}</span>
     </span>
     <CheckCircle2 className={`w-4 h-4 shrink-0 transition-opacity ${on ? 'text-ds-accent opacity-100' : 'opacity-0'}`} aria-hidden="true" />
   </button>
@@ -297,7 +297,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
           {/* Suhbat */}
           <div className="rounded-2xl bg-ds-bg/60 border border-ds-border overflow-hidden flex flex-col">
             <div
-              className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-ds-border text-[11px] font-mono"
+              className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-ds-border text-xs font-mono"
               title="Qo‘ng‘iroqni diqqat bilan o‘qing: keyingi qarorlar uchun barcha belgilar shu yerda"
             >
               <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full ${phase === 'done' ? 'bg-ds-surface-2 text-ds-muted' : 'bg-ds-danger/15 text-ds-danger'}`}>
@@ -375,7 +375,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                   <MapPinHouse className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[10px] uppercase tracking-wide text-ds-muted">Manzil</div>
+                  <div className="text-xs uppercase tracking-wide text-ds-muted">Manzil</div>
                   <div className="text-[13px] font-semibold text-ds-fg leading-snug">{CASE_164.address}</div>
                 </div>
               </div>
@@ -384,9 +384,9 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                   <Scale className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[10px] uppercase tracking-wide text-ds-muted">Dastlabki baho</div>
+                  <div className="text-xs uppercase tracking-wide text-ds-muted">Dastlabki baho</div>
                   <div className="text-[13px] font-semibold text-ds-fg leading-snug">{CASE_164.article}</div>
-                  <div className="text-[12px] text-ds-muted leading-snug mt-0.5">Pichoq bilan qurollangan hujum, uyga kirib, seyfdan pul olingan.</div>
+                  <div className="text-xs text-ds-muted leading-snug mt-0.5">Pichoq bilan qurollangan hujum, uyga kirib, seyfdan pul olingan.</div>
                 </div>
               </div>
             </div>
@@ -394,7 +394,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
               <div className="flex items-center gap-2 h-10 px-3 rounded-xl bg-ds-success/12 border border-ds-success/30 text-ds-success">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span className="text-[13px] font-semibold whitespace-nowrap">Ro‘yxatga olindi</span>
-                <span className="ml-auto text-[11px] font-mono whitespace-nowrap opacity-90">{route.regNo}</span>
+                <span className="ml-auto text-xs font-mono whitespace-nowrap opacity-90">{route.regNo}</span>
               </div>
             ) : (
               <button
@@ -421,7 +421,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
           <span className="flex items-center gap-2">
             {!priorityDone && <DemoSkip onClick={() => patch((r) => demoSection.s1Priority(r))} />}
             {route.priority.length > 0 && !priorityDone && (
-              <button type="button" onClick={() => patch({ priority: [] })} className="text-[11px] text-ds-muted hover:text-ds-fg cursor-pointer">
+              <button type="button" onClick={() => patch({ priority: [] })} className="text-xs text-ds-muted hover:text-ds-fg cursor-pointer">
                 Qaytadan
               </button>
             )}
@@ -440,13 +440,13 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                 className={`group text-left rounded-xl border px-2.5 py-2 transition-[color,background-color,border-color,box-shadow] cursor-pointer ${pos >= 0 ? 'border-ds-accent/50 bg-ds-accent/10' : 'border-ds-border hover:border-ds-border-strong hover:bg-ds-surface-2'}`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className={`w-6 h-6 rounded-md shrink-0 flex items-center justify-center font-mono font-bold text-[12px] ${pos >= 0 ? 'bg-ds-accent text-[#04121A]' : 'bg-ds-bg border border-ds-border text-ds-muted'}`}>
+                  <span className={`w-6 h-6 rounded-md shrink-0 flex items-center justify-center font-mono font-bold text-xs ${pos >= 0 ? 'bg-ds-accent text-[#04121A]' : 'bg-ds-bg border border-ds-border text-ds-muted'}`}>
                     {pos >= 0 ? pos + 1 : '·'}
                   </span>
                   <ChoiceIcon icon={ACTION_ICONS[a.id].icon} tone={ACTION_ICONS[a.id].tone} active={pos >= 0} size="sm" />
                   <span className="font-semibold text-ds-fg text-[13px] leading-tight flex-1 min-w-0">{a.title}</span>
                 </div>
-                {priorityDone && <div className="text-[11px] text-ds-muted leading-snug mt-1.5 pl-[5.25rem]">{a.why}</div>}
+                {priorityDone && <div className="text-xs text-ds-muted leading-snug mt-1.5 pl-[5.25rem]">{a.why}</div>}
               </button>
             );
           })}
@@ -565,7 +565,7 @@ export const Stage1Call: React.FC<{ store: RouteStore }> = ({ store }) => {
                         transition={{ delay: 0.5 + i * 0.12, duration: 0.45 }}
                         className="flex gap-2 rounded-xl border border-ds-danger/30 bg-ds-danger/10 p-2.5"
                       >
-                        <span className="shrink-0 text-[11px] font-mono font-bold text-white bg-ds-danger rounded-md px-1.5 py-0.5 self-start">−{v.cost}</span>
+                        <span className="shrink-0 text-xs font-mono font-bold text-white bg-ds-danger rounded-md px-1.5 py-0.5 self-start">−{v.cost}</span>
                         <span className="text-[13px] text-ds-fg leading-snug">{v.text}</span>
                       </motion.li>
                     ))}

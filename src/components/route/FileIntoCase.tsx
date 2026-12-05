@@ -25,6 +25,7 @@ export function caseMaterials(
     s3: { dec: { accepted: boolean }; sentAt?: number | null };
     s4?: { done: boolean };
     s5?: { persons: Record<'guvoh' | 'jabrlanuvchi' | 'gumon', { doc: { accepted: boolean } }> };
+    s6?: { jalb: { accepted: boolean }; announced: boolean; ajratish: { accepted: boolean }; familiarized: boolean };
   },
   extra: { protocol?: boolean; decision?: boolean; opening?: boolean; interrogation?: 'guvoh' | 'jabrlanuvchi' | 'gumon' } = {}
 ): string[] {
@@ -36,6 +37,11 @@ export function caseMaterials(
   (['guvoh', 'jabrlanuvchi', 'gumon'] as const).forEach((k) => {
     if (r.s5?.persons[k]?.doc.accepted || extra.interrogation === k) list.push(`${names[k]} so‘roq qilish bayonnomasi`);
   });
+  const s6 = r.s6;
+  if (s6?.jalb.accepted || s6?.announced) list.push('Ayblanuvchi tariqasida jalb qilish to‘g‘risida qaror');
+  if (s6?.announced) list.push('Ayblanuvchini so‘roq qilish bayonnomasi');
+  if (s6?.ajratish.accepted) list.push('Materiallarni alohida ish yuritishga ajratish to‘g‘risida qaror');
+  if (s6?.familiarized) list.push('Ish materiallari bilan tanishtirish bayonnomasi');
   return list;
 }
 
@@ -98,7 +104,7 @@ export const FileIntoCase: React.FC<{
           exit={{ opacity: 0, transition: { duration: 0.2 } }}
           onClick={onDone}
         >
-          <div className="text-[11px] font-mono tracking-[0.3em] text-amber-300/80">{sew ? 'JINOYAT ISHIGA TIKISH' : 'TEKSHIRUV MATERIALLARI'}</div>
+          <div className="text-xs font-mono tracking-[0.3em] text-amber-300/80">{sew ? 'JINOYAT ISHIGA TIKISH' : 'TEKSHIRUV MATERIALLARI'}</div>
           <AnimatePresence mode="wait">
             <motion.div key={phase >= 3 ? 'ok' : 'go'} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-1.5 mb-6 text-lg font-bold text-white text-center px-4">
               {phase >= 3 ? (sew ? 'Hujjat jinoyat ishiga tikildi' : 'Hujjat papkaga qo‘yildi') : docTitle}
@@ -110,11 +116,11 @@ export const FileIntoCase: React.FC<{
               /* ---------- Jinoyat ishi (muqova) + tikish ---------- */
               <>
                 <div className="absolute left-[40px] top-[40px] w-[260px] h-[240px] rounded-md bg-gradient-to-br from-[#3F5E8C] to-[#24395C] shadow-2xl border border-white/10 p-4">
-                  <div className="text-[9px] tracking-[0.25em] text-white/60">JINOYAT ISHI</div>
+                  <div className="text-xs tracking-[0.25em] text-white/60">JINOYAT ISHI</div>
                   <div className="text-[15px] font-black text-white mt-1">{label}</div>
                   <div className="mt-3 space-y-1">
                     {items.map((it, i) => (
-                      <div key={it} className={`text-[9.5px] leading-tight truncate ${i === items.length - 1 ? 'text-amber-200' : 'text-white/55'}`}>
+                      <div key={it} className={`text-xs leading-tight truncate ${i === items.length - 1 ? 'text-amber-200' : 'text-white/55'}`}>
                         {i + 1}. {it}
                       </div>
                     ))}
@@ -127,7 +133,7 @@ export const FileIntoCase: React.FC<{
                   animate={phase >= 1 ? { y: 34, rotate: 0, opacity: 1, x: -18 } : { y: -40, rotate: -4, opacity: 1 }}
                   transition={{ type: 'spring', stiffness: 150, damping: 18 }}
                 >
-                  <div className="text-[8px] font-bold tracking-[0.2em] text-slate-800 text-center mb-2 truncate">{docTitle.toUpperCase()}</div>
+                  <div className="text-xs font-bold tracking-[0.2em] text-slate-800 text-center mb-2 truncate">{docTitle.toUpperCase()}</div>
                   <Lines n={14} />
                   {/* tikish ipi: chap hoshiyada 3 teshik */}
                   <svg className="absolute left-[6px] top-[30px] w-[14px] h-[190px]" viewBox="0 0 14 190" aria-hidden>
@@ -147,7 +153,7 @@ export const FileIntoCase: React.FC<{
                   </svg>
                   {/* varaq raqami */}
                   <motion.div
-                    className="absolute right-2 top-2 px-1.5 py-0.5 rounded border border-blue-700/60 text-[8px] font-mono text-blue-800"
+                    className="absolute right-2 top-2 px-1.5 py-0.5 rounded border border-blue-700/60 text-xs font-mono text-blue-800"
                     initial={{ scale: 0, opacity: 0 }}
                     animate={phase >= 3 ? { scale: [0, 1.4, 1], opacity: 1 } : { scale: 0, opacity: 0 }}
                   >
@@ -182,7 +188,7 @@ export const FileIntoCase: React.FC<{
                     className="absolute w-[230px] h-[150px] bg-[#F8F6F0] rounded-[3px] shadow border border-black/5 px-3 py-2"
                     style={{ left: 55 + i * 4, top: 100 + i * 6 }}
                   >
-                    <div className="text-[8px] font-bold text-slate-600 truncate">{it}</div>
+                    <div className="text-xs font-bold text-slate-600 truncate">{it}</div>
                   </div>
                 ))}
                 {/* yangi hujjat tushadi */}
@@ -192,7 +198,7 @@ export const FileIntoCase: React.FC<{
                   animate={phase >= 1 ? { top: 104 + Math.max(0, items.length - 1) * 6, rotate: 0, opacity: 1 } : { top: -30, rotate: 3, opacity: 1 }}
                   transition={{ type: 'spring', stiffness: 140, damping: 17 }}
                 >
-                  <div className="text-[8px] font-bold tracking-[0.15em] text-slate-800 text-center mb-2 truncate">{docTitle.toUpperCase()}</div>
+                  <div className="text-xs font-bold tracking-[0.15em] text-slate-800 text-center mb-2 truncate">{docTitle.toUpperCase()}</div>
                   <Lines n={9} />
                 </motion.div>
                 {/* papka old qismi (qopqoq) — yopiladi */}
@@ -204,10 +210,10 @@ export const FileIntoCase: React.FC<{
                   style={{ transformPerspective: 700 }}
                 >
                   <div className="px-3 py-1.5 rounded bg-[#FFF8E8] text-[#5C3B16] text-center shadow-sm">
-                    <div className="text-[8px] tracking-[0.2em]">TEKSHIRUV MATERIALI</div>
-                    <div className="text-[11px] font-black font-mono">{label}</div>
+                    <div className="text-xs tracking-[0.2em]">TEKSHIRUV MATERIALI</div>
+                    <div className="text-xs font-black font-mono">{label}</div>
                   </div>
-                  <div className="mt-1.5 text-[9px] text-[#4A2F10]/80">Hujjatlar: {items.length}</div>
+                  <div className="mt-1.5 text-xs text-[#4A2F10]/80">Hujjatlar: {items.length}</div>
                 </motion.div>
               </>
             )}
@@ -221,7 +227,7 @@ export const FileIntoCase: React.FC<{
               </motion.div>
             )}
           </AnimatePresence>
-          <div className="absolute bottom-6 right-6 text-[12px] text-white/50">Bosing yoki Esc — davom etish</div>
+          <div className="absolute bottom-6 right-6 text-xs text-white/50">Bosing yoki Esc — davom etish</div>
         </motion.div>
       )}
     </AnimatePresence>

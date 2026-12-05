@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Download,
-  FileSignature,
   FolderOpen,
   Gavel,
   Printer,
@@ -117,21 +116,19 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
         type="button"
         disabled={locked}
         onClick={() => setActiveTaskId(task.id)}
-        className={`text-left surface-card-interactive rounded-2xl p-4 flex flex-col gap-2.5 min-h-[150px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-55 ${
-          status === 'accepted' ? 'ring-1 ring-ds-success/40' : status === 'returned' ? 'ring-1 ring-ds-danger/40' : ''
+        className={`group text-left rounded-[24px] bg-ds-surface border p-4 flex flex-col gap-2 min-h-[150px] cursor-pointer transition-[border-color,transform] hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-55 ${
+          status === 'accepted' ? 'border-ds-success/40' : status === 'returned' ? 'border-ds-danger/40' : 'border-ds-border hover:border-ds-border-strong'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
-          <span className="font-mono text-2xl font-bold text-slate-300 leading-none tabular-nums">
-            {String(task.order).padStart(2, '0')}
-          </span>
-          <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-ds-primary/90 text-white">{task.docKind}</span>
+          <span className="w-8 h-8 rounded-xl bg-ds-surface-2 text-ds-muted text-sm font-bold tabular-nums flex items-center justify-center">{task.order}</span>
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-ds-primary/10 text-ds-link">{task.docKind}</span>
         </div>
-        <div className="text-[14px] font-bold text-ds-fg leading-snug">{task.action}</div>
-        <div className="text-[11px] font-mono text-ds-muted leading-snug">{task.legalBasis}</div>
+        <div className="text-[15px] font-bold text-ds-fg leading-snug">{task.action}</div>
+        <div className="text-[13px] text-ds-muted leading-snug">{task.legalBasis}</div>
         <div className="mt-auto flex items-center justify-between gap-2">
           <StatusChip doc={doc} />
-          {!locked && <ArrowRight className="w-4 h-4 text-ds-muted" />}
+          {!locked && <ArrowRight className="w-4 h-4 text-ds-muted transition-transform group-hover:translate-x-0.5" />}
         </div>
       </button>
     );
@@ -159,72 +156,46 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
 
   return (
     <div className="space-y-6">
-      {/* Hero */}
-      <section data-theme="dark" className="relative rounded-2xl overflow-hidden border border-ds-border bg-[#151F30] text-white shadow-lg">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(0,194,255,0.16),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.12),transparent_50%)]" />
-        <div className="relative z-10 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-emerald-300">
-              <FileSignature className="w-4 h-4" />
-              <span>VIRTUAL AMALIYOT · HMQA</span>
-              <span className="text-ds-muted">·</span>
-              <span className="text-slate-300">{PRACTICE_CASE.caseNumber}</span>
-            </div>
-            <h1 className="font-editorial text-2xl sm:text-3xl lg:text-4xl font-semibold leading-tight">
-              Tergovchi kabineti — haqiqiy hujjat bilan
-            </h1>
-            <p className="text-sm text-cyan-50/85 leading-relaxed">
-              Jinoyat ishi qo‘zg‘atilgan va sizning yurituvingizda. JPKdagi 16 ta tergov harakatining har biri bo‘yicha
-              bayonnoma, qaror yoki iltimosnomani o‘zingiz tuzasiz. Variant tanlanmaydi — hujjat yoziladi.
-            </p>
-            <div className="flex flex-wrap gap-2 text-[11.5px]">
-              <span className="px-2.5 py-1 rounded-lg bg-[#090E18]/80 border border-ds-accent/35 text-cyan-100">
-                Kazus: {PRACTICE_CASE.title}
-              </span>
-              <span className="px-2.5 py-1 rounded-lg bg-[#090E18]/80 border border-ds-accent/35 text-cyan-100">
-                Obyekt: {PRACTICE_CASE.object}
-              </span>
-            </div>
+      {/* Sarlavha — «Ish maydoni» bilan bir xil uslub */}
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 ds-rise">
+        <div className="max-w-2xl">
+          <div className="text-xs font-semibold uppercase tracking-wider text-ds-accent">Virtual amaliyot · {PRACTICE_CASE.caseNumber}</div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ds-fg mt-1">Tergovchi kabineti</h1>
+          <p className="text-ds-muted mt-1">16 ta tergov harakati — har biri bo‘yicha hujjatni o‘zingiz yozasiz.</p>
+          <div className="flex flex-wrap gap-2 mt-3 text-[13px]">
+            <span className="px-3 py-1 rounded-full bg-ds-surface border border-ds-border text-ds-fg">{PRACTICE_CASE.title}</span>
+            <span className="px-3 py-1 rounded-full bg-ds-surface border border-ds-border text-ds-muted">{PRACTICE_CASE.object}</span>
           </div>
-          <div className="flex items-center gap-4 bg-[#090E18]/85 border border-ds-accent/35 rounded-2xl px-5 py-4 shrink-0">
-            <ScoreRing value={overall} size={76} stroke={7} tone="dark" />
-            <div className="space-y-1 text-xs">
-              <div className="text-cyan-300 font-mono uppercase tracking-wider text-[11px]">Qabul qilingan hujjatlar</div>
-              <div className="text-slate-200">
-                Tergovchi: <b className="text-white">{invAccepted}/16</b>
-              </div>
+        </div>
+        <div className="flex items-center gap-4 rounded-[24px] bg-ds-surface px-5 py-4 shrink-0">
+          <ScoreRing value={overall} size={68} stroke={6} />
+          <div>
+            <div className="text-[13px] text-ds-muted">Qabul qilingan</div>
+            <div className="text-2xl font-extrabold tabular-nums text-ds-fg">
+              {invAccepted}
+              <span className="text-base text-ds-muted">/16</span>
             </div>
           </div>
         </div>
-      </section>
+      </header>
 
       {/* Jarayon */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {flow.map((s) => (
-          <div
-            key={s.n}
-            className={`surface-card rounded-2xl p-4 flex gap-3 items-start ${s.done ? 'border-ds-success/60' : ''}`}
-          >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                s.done ? 'bg-ds-success text-white' : 'bg-ds-primary text-white'
-              }`}
-            >
-              {s.done ? <CheckCircle2 className="w-5 h-5" /> : <s.icon className="w-4.5 h-4.5" />}
+          <div key={s.n} className="rounded-[24px] bg-ds-surface p-4 flex gap-3 items-center">
+            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${s.done ? 'bg-ds-success/15 text-ds-success' : 'bg-ds-primary/10 text-ds-primary'}`}>
+              {s.done ? <CheckCircle2 className="w-5 h-5" /> : <s.icon className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
-              <div className="text-[13.5px] font-bold text-ds-fg leading-snug">
-                {s.n}. {s.title}
-              </div>
-              <div className="text-[11px] text-ds-muted leading-snug">{s.sub}</div>
-              <div className="text-[11.5px] font-semibold text-ds-accent mt-1">{s.stat}</div>
+              <div className="text-sm font-bold text-ds-fg leading-snug">{s.title}</div>
+              <div className="text-[13px] text-ds-muted leading-snug">{s.stat}</div>
             </div>
           </div>
         ))}
       </section>
 
       {notice && (
-        <div className="rounded-xl border border-ds-success/30 bg-ds-success/10 text-ds-success text-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl bg-ds-success/10 text-ds-success text-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4" /> {notice}
           </span>
@@ -235,7 +206,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
       )}
 
       {/* Tablar */}
-      <div className="flex flex-wrap gap-2" role="tablist">
+      <div className="inline-flex rounded-2xl bg-ds-surface p-1 gap-1" role="tablist" aria-label="Bo‘limlar">
         {(
           [
             ['tergovchi', 'Tergov harakatlari', `${invAccepted}/16`],
@@ -248,28 +219,21 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
             aria-selected={tab === id}
             type="button"
             onClick={() => setTab(id)}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border cursor-pointer transition-colors ${
-              tab === id
-                ? 'bg-ds-primary text-white border-ds-primary'
-                : 'bg-ds-surface/70 text-ds-fg/85 border-ds-border-strong hover:bg-ds-surface'
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${
+              tab === id ? 'bg-ds-primary text-white' : 'text-ds-muted hover:text-ds-fg'
             }`}
           >
             {label}
-            <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${tab === id ? 'bg-ds-surface/15' : 'bg-ds-border-strong'}`}>
-              {badge}
-            </span>
+            <span className={`text-xs tabular-nums ${tab === id ? 'text-white/80' : 'text-ds-muted'}`}>{badge}</span>
           </button>
         ))}
       </div>
 
       {tab === 'tergovchi' && (
         <section className="space-y-4">
-          <div className="surface-card rounded-2xl p-4 sm:p-5 text-[13px] text-ds-fg/85 leading-relaxed">
-            <b className="text-ds-fg">Rolingiz:</b> {PRACTICE_CASE.prosecutorOffice} tergovchisi. Jinoyat ishi{' '}
-            {PRACTICE_CASE.caseNumber} ({PRACTICE_CASE.jk}) yurituvingizda. Har bir tergov harakati uchun tegishli protsessual
-            hujjatni tuzing: bayonnoma, qaror yoki sud ruxsatini talab qiladigan harakatlar uchun iltimosnoma qo‘zg‘atish haqida
-            qaror.
-          </div>
+          <p className="text-[13px] text-ds-muted px-1">
+            Siz — {PRACTICE_CASE.prosecutorOffice} tergovchisi, ish {PRACTICE_CASE.caseNumber} ({PRACTICE_CASE.jk}) yurituvingizda. Harakatni tanlang va hujjatni tuzing.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {investigatorTasks.map((t) => renderTaskCard(t))}
           </div>
@@ -278,7 +242,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
 
       {tab === 'jild' && (
         <section className="space-y-4">
-          <div className="surface-card rounded-2xl overflow-hidden">
+          <div className="rounded-[24px] bg-ds-surface overflow-hidden">
             <div className="px-5 py-4 border-b border-ds-border flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-ds-fg">Jinoyat ishi {PRACTICE_CASE.caseNumber} — hujjatlar ro‘yxati</h2>
@@ -336,7 +300,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-[12.5px]">
+              <table className="w-full text-[13px]">
                 <thead className="bg-ds-surface-2/80 text-ds-muted text-left">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold w-10">№</th>
@@ -358,7 +322,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
                           <div className="font-semibold text-ds-fg">
                             {t.docSubtitle} {t.docTitle.toLowerCase()}
                           </div>
-                          <div className="text-[11px] font-mono text-ds-muted">{t.legalBasis}</div>
+                          <div className="text-xs font-mono text-ds-muted">{t.legalBasis}</div>
                         </td>
                         <td className="px-4 py-2.5 text-ds-muted">
                           Tergovchi
@@ -372,7 +336,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({ studentName, aiEngin
                             type="button"
                             disabled={locked}
                             onClick={() => setActiveTaskId(t.id)}
-                            className="text-[12px] font-semibold text-ds-link hover:underline disabled:text-ds-muted disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+                            className="text-xs font-semibold text-ds-link hover:underline disabled:text-ds-muted disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
                           >
                             {docStatus(doc) === 'empty' ? 'Yozish' : 'Ochish'}
                           </button>

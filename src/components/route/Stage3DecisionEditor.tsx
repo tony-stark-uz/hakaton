@@ -33,12 +33,9 @@ import { playError, playSuccess } from './sfx';
 import { DemoSkip } from './DemoSkip';
 import { DictateButton } from '../voice/VoiceUi';
 import { FileIntoCase, caseMaterials, fileModeFor } from './FileIntoCase';
+import { initials, useA4Zoom } from './docEngine';
+import { DocFailures } from './DocFailures';
 
-const initials = (fio: string) => {
-  const [last, first, mid] = fio.trim().split(/\s+/);
-  if (!last) return '';
-  return `${first ? first[0] + '.' : ''}${mid ? mid[0] + '.' : ''}${last}`;
-};
 const zoneName = (id?: string) => SCENE_ZONES.find((z) => z.id === id)?.name ?? '';
 
 export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: ExpertiseId }> = ({ store, type }) => {
@@ -53,7 +50,6 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
 
   const [fields, setFields] = useState<QFields>(() => dec.fields as QFields);
   const [report, setReport] = useState<QarorReport | null>(() => (dec.attempts > 0 ? runQarorChecks(dec.fields as QFields, checks) : null));
-  const [allErrors, setAllErrors] = useState(false);
   // Qabul qilingach — qarorni papkaga/ishga qo'shish sahnasi
   const [filing, setFiling] = useState(false);
   const [tab, setTab] = useState<'obj' | 'ish' | 'tayyor'>('obj');
@@ -93,7 +89,6 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
   const submit = () => {
     const r = runQarorChecks(fields, checks);
     setReport(r);
-    setAllErrors(false);
     store.patch((st) => ({
       s3: {
         ...st.s3,
@@ -132,15 +127,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
   );
 
   // A4 varaq kengligiga moslash
-  const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  useEffect(() => {
-    if (!wrap || typeof ResizeObserver === 'undefined') return;
-    const A4_PX = (210 / 25.4) * 96;
-    const ro = new ResizeObserver(([e]) => setZoom(Math.min(1, e.contentRect.width / (A4_PX + 8))));
-    ro.observe(wrap);
-    return () => ro.disconnect();
-  }, [wrap]);
+  const [setWrap, zoom] = useA4Zoom();
 
   const sheet = (
     <div className="w-max mx-auto" style={{ zoom } as React.CSSProperties}>
@@ -202,11 +189,11 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
       >
         <span aria-hidden className={`absolute left-0 inset-y-0 w-[3px] ${st === 'complete' ? 'bg-emerald-400' : st === 'mentioned' ? 'bg-sky-400' : 'bg-transparent'}`} />
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-md bg-amber-400 text-[#1F1300] text-[11px] font-black font-mono flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-md bg-amber-400 text-[#1F1300] text-xs font-black font-mono flex items-center justify-center shrink-0">
             {o.item ? o.no : <UserRound className="w-3.5 h-3.5" />}
           </span>
           <span className="text-[13px] font-semibold text-white truncate">{o.title}</span>
-          {o.item && <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-white/8 text-[10.5px] text-white/60">{zoneName(o.item.zoneId)}</span>}
+          {o.item && <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-white/8 text-xs text-white/60">{zoneName(o.item.zoneId)}</span>}
           <span className="flex-1" />
           {st !== 'none' && <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${st === 'complete' ? 'text-emerald-400' : 'text-sky-400'}`} aria-label={stLabel} />}
           {!locked && (
@@ -221,7 +208,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
             </button>
           )}
         </div>
-        <div className="mt-1 pl-8 text-[11.5px] leading-snug text-white/60 truncate" title={n ? n.pos : undefined}>
+        <div className="mt-1 pl-8 text-xs leading-snug text-white/60 truncate" title={n ? n.pos : undefined}>
           {o.item ? n?.pos : 'Kasalxonada, chap bilakda kesilgan jarohat. Tibbiy hujjatlar so‘rab olingan.'}
         </div>
         {o.item && (
@@ -266,7 +253,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-3 lg:h-[calc(100vh-2rem)] lg:min-h-[640px]">
         {/* Chap panel */}
-        <div data-theme="dark" className="rounded-[28px] overflow-hidden bg-[#0B111C] border border-white/10 flex flex-col min-h-[420px] lg:min-h-0">
+        <div data-theme="dark" className="rounded-[28px] overflow-hidden bg-ds-bg border border-white/10 flex flex-col min-h-[420px] lg:min-h-0">
           <div className="flex items-center gap-1 px-3 py-2.5 border-b border-white/10" role="tablist" aria-label="Ma’lumotlar">
             {[
               { id: 'obj' as const, label: 'Obyektlar', icon: Package, n: ctx.objects.length },
@@ -282,7 +269,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
                 className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-semibold cursor-pointer transition-colors ${tab === t.id ? 'bg-ds-accent text-[#04121A]' : 'text-white/60 hover:text-white hover:bg-white/5'}`}
               >
                 <t.icon className="w-3.5 h-3.5" /> {t.label}
-                {t.n !== undefined && t.n > 0 && <span className={`text-[11px] font-mono ${tab === t.id ? 'text-[#04121A]/70' : 'text-white/45'}`}>{t.n}</span>}
+                {t.n !== undefined && t.n > 0 && <span className={`text-xs font-mono ${tab === t.id ? 'text-[#04121A]/70' : 'text-white/45'}`}>{t.n}</span>}
               </button>
             ))}
           </div>
@@ -291,13 +278,13 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
             {tab === 'ish' &&
               facts.map((f) => (
                 <div key={f.k} className="rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-ds-accent">{f.k}</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-ds-accent">{f.k}</div>
                   <div className="text-[13px] leading-snug text-white/85 mt-0.5">{f.v}</div>
                 </div>
               ))}
             {tab === 'tayyor' && (
               <>
-                <p className="text-[12.5px] text-white/60 px-1">Saralashingiz asosida tuzildi — ko‘rish uchun bosing. Siz faqat «{expertiseTitle(type)}» qarorini yozasiz.</p>
+                <p className="text-[13px] text-white/60 px-1">Saralashingiz asosida tuzildi — ko‘rish uchun bosing. Siz faqat «{expertiseTitle(type)}» qarorini yozasiz.</p>
                 {[type, ...otherTypes].map((t) => (
                   <button
                     key={t}
@@ -308,7 +295,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
                   >
                     <FileText className="w-4 h-4 text-ds-accent shrink-0" />
                     <span className="text-[13px] font-semibold text-white flex-1">{expertiseTitle(t)}</span>
-                    <span className="text-[11px] text-white/50">{t === type ? (locked ? 'qabul qilindi' : 'siz yozasiz') : `${qarorCtx(route, student, t).objects.length} obyekt`}</span>
+                    <span className="text-xs text-white/50">{t === type ? (locked ? 'qabul qilindi' : 'siz yozasiz') : `${qarorCtx(route, student, t).objects.length} obyekt`}</span>
                   </button>
                 ))}
               </>
@@ -322,10 +309,10 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
             <div className="mr-auto min-w-0">
               <div className="text-sm font-bold text-ds-fg flex items-center gap-2">
                 <FileText className="w-4 h-4 text-ds-accent" /> Qaror · {expertiseTitle(doc)}
-                {isMine && locked && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ds-success/15 text-ds-success text-[11px]"><Lock className="w-3 h-3" /> imzolangan</span>}
-                {!isMine && <span className="px-2 py-0.5 rounded-md bg-ds-surface-2 text-ds-muted text-[11px]">avtomatik</span>}
+                {isMine && locked && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ds-success/15 text-ds-success text-xs"><Lock className="w-3 h-3" /> imzolangan</span>}
+                {!isMine && <span className="px-2 py-0.5 rounded-md bg-ds-surface-2 text-ds-muted text-xs">avtomatik</span>}
               </div>
-              {isMine && <div className="text-[12px] text-ds-muted">urinishlar: {dec.attempts}{dec.lastScore !== null && ` · oxirgi natija ${dec.lastScore}%`}</div>}
+              {isMine && <div className="text-xs text-ds-muted">urinishlar: {dec.attempts}{dec.lastScore !== null && ` · oxirgi natija ${dec.lastScore}%`}</div>}
             </div>
             {!isMine && (
               <button type="button" onClick={() => setDoc(type)} className="px-3 py-1.5 rounded-lg border border-ds-border-strong text-[13px] font-semibold text-ds-fg hover:border-ds-accent cursor-pointer">
@@ -380,26 +367,7 @@ export const Stage3DecisionEditor: React.FC<{ store: RouteStore; type: Expertise
                       <CheckCircle2 className="w-4 h-4" /> Qaror qabul qilindi ({dec.lastScore}%). «Namuna» bilan solishtiring.
                     </div>
                   ) : (
-                    <>
-                      <div className="flex flex-wrap items-center gap-x-2 font-semibold text-ds-danger">
-                        <AlertTriangle className="w-4 h-4" /> Qayta ishlashga qaytarildi · {report.score}% · {failed.length} ta kamchilik
-                      </div>
-                      <ul className="mt-2 space-y-1">
-                        {(allErrors ? failed : failed.slice(0, 4)).map((o) => (
-                          <li key={o.id}>
-                            <button type="button" onClick={() => focusField(o.fields[0])} className="text-left text-ds-fg hover:text-ds-link cursor-pointer">
-                              {o.critical ? <b className="text-ds-danger">● </b> : <span className="text-ds-warning">○ </span>}
-                              {o.label} <span className="font-mono text-[11px] text-ds-muted">{o.norm}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      {failed.length > 4 && (
-                        <button type="button" onClick={() => setAllErrors((v) => !v)} className="mt-1.5 text-[13px] font-semibold text-ds-link hover:underline cursor-pointer">
-                          {allErrors ? 'Qisqartirish' : `Yana ${failed.length - 4} ta kamchilik`}
-                        </button>
-                      )}
-                    </>
+                    <DocFailures score={report.score} failed={failed} onFocus={focusField} />
                   )}
                 </motion.div>
               )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -9,7 +9,11 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { PlusCircle, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { PlusCircle, CheckCircle2, AlertTriangle, ShieldCheck, Users, ChevronDown, Inbox } from 'lucide-react';
+import { listUsers } from '../auth/authStore';
+import { ROUTE_STAGES, completedStages, readRouteOf, routeScore } from './route/routeStore';
+import { readPracticeOf } from './practice/practiceStore';
+import { usersWith } from '../storage/storage';
 import {
   INSTRUCTOR_ERROR_HOTSPOTS,
   INSTRUCTOR_GROUP_TREND,
@@ -55,6 +59,128 @@ const TOP_THREE_MISTAKES = [
     note: 'Idoralararo so‘rovlar ketma-ketligini noto‘g‘ri rejalashtirish 72 soatlik chegarani buzadi.',
   },
 ];
+
+/** Shu qurilmadagi talabalarning haqiqiy natijalari (saqlash qatlamidan) */
+function useLocalStudents() {
+  return useMemo(() => {
+    const withRoute = new Set(usersWith('route'));
+    return listUsers()
+      .filter((u) => withRoute.has(u.id))
+      .map((u) => {
+        const r = readRouteOf(u.id);
+        const prac = readPracticeOf(u.id);
+        const state = r?.state;
+        return {
+          id: u.id,
+          name: `${u.lastName} ${u.firstName}`.trim(),
+          group: u.group,
+          started: Boolean(state?.caseId),
+          stage: state?.stage ?? 1,
+          done: state ? completedStages(state) : 0,
+          score: state ? routeScore(state) : 100,
+          violations: state?.violations ?? [],
+          practice: prac ? Object.values(prac.docs).filter((d) => d.accepted).length : 0,
+          savedAt: r?.savedAt ?? 0,
+        };
+      })
+      .sort((a, b) => b.savedAt - a.savedAt);
+  }, []);
+}
+
+const fmtDate = (t: number) => (t ? new Date(t).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
+
+const LocalStudents: React.FC = () => {
+  const rows = useLocalStudents();
+  const total = rows.length;
+  const avgScore = total ? Math.round(rows.reduce((s, r) => s + r.score, 0) / total) : 0;
+  const avgDone = total ? (rows.reduce((s, r) => s + r.done, 0) / total).toFixed(1) : '0';
+  // Eng ko'p uchragan xatolar — modda bo'yicha
+  const topLaws = useMemo(() => {
+    const m = new Map<string, number>();
+    rows.forEach((r) => new Set(r.violations.map((v) => v.law)).forEach((l) => m.set(l, (m.get(l) ?? 0) + 1)));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  }, [rows]);
+
+  return (
+    <section className="space-y-4" aria-label="Shu qurilmadagi talabalar">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          { l: 'Talabalar', v: String(total) },
+          { l: 'O‘rtacha ball', v: total ? String(avgScore) : '—' },
+          { l: 'O‘rtacha yakunlangan bosqich', v: total ? `${avgDone}/${ROUTE_STAGES.length}` : '—' },
+          { l: 'Eng ko‘p xato', v: topLaws[0]?.[0] ?? '—' },
+        ].map((k) => (
+          <div key={k.l} className="rounded-[24px] bg-ds-surface p-5">
+            <div className="text-[13px] text-ds-muted">{k.l}</div>
+            <div className="mt-1 text-2xl font-extrabold tabular-nums text-ds-fg truncate">{k.v}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-[24px] bg-ds-surface overflow-hidden">
+        <div className="px-5 py-4 flex items-center gap-2">
+          <Users className="w-5 h-5 text-ds-accent" />
+          <h2 className="text-lg font-bold text-ds-fg">Talabalar natijalari</h2>
+          <span className="text-[13px] text-ds-muted">· shu qurilmada</span>
+        </div>
+        {total === 0 ? (
+          <div className="px-5 pb-6 flex items-center gap-3 text-sm text-ds-muted">
+            <Inbox className="w-5 h-5" /> Hali hech bir talaba «Ish maydoni»ni boshlamagan. Talaba boshqa kompyuterda ishlagan bo‘lsa — u profilidan progress faylini yuboradi.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm whitespace-nowrap">
+              <thead className="text-[13px] text-ds-muted border-y border-ds-border">
+                <tr>
+                  <th className="py-2.5 px-5 font-medium">Talaba</th>
+                  <th className="py-2.5 px-3 font-medium">Guruh</th>
+                  <th className="py-2.5 px-3 font-medium">Bosqich</th>
+                  <th className="py-2.5 px-3 font-medium text-right">Ball</th>
+                  <th className="py-2.5 px-3 font-medium text-right">Xatolar</th>
+                  <th className="py-2.5 px-3 font-medium text-right">Amaliyot</th>
+                  <th className="py-2.5 px-5 font-medium text-right">Oxirgi faollik</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ds-border">
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="py-3 px-5 font-semibold text-ds-fg">{r.name}</td>
+                    <td className="py-3 px-3 text-ds-muted">{r.group || '—'}</td>
+                    <td className="py-3 px-3 text-ds-fg">
+                      {r.started ? (
+                        <span className="inline-flex items-center gap-2">
+                          <span className="tabular-nums">{r.done}/{ROUTE_STAGES.length}</span>
+                          <span className="text-ds-muted">· {ROUTE_STAGES[r.stage - 1]?.short}</span>
+                        </span>
+                      ) : (
+                        <span className="text-ds-muted">boshlanmagan</span>
+                      )}
+                    </td>
+                    <td className={`py-3 px-3 text-right font-bold tabular-nums ${r.score >= 80 ? 'text-ds-success' : r.score >= 60 ? 'text-ds-warning' : 'text-ds-danger'}`}>{r.score}</td>
+                    <td className="py-3 px-3 text-right tabular-nums text-ds-fg">{r.violations.length}</td>
+                    <td className="py-3 px-3 text-right tabular-nums text-ds-fg">{r.practice}/16</td>
+                    <td className="py-3 px-5 text-right tabular-nums text-ds-muted">{fmtDate(r.savedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {topLaws.length > 0 && (
+          <div className="px-5 py-4 border-t border-ds-border flex flex-wrap items-center gap-2 text-[13px]">
+            <AlertTriangle className="w-4 h-4 text-ds-warning" />
+            <span className="text-ds-muted">Ko‘p uchragan xatolar:</span>
+            {topLaws.map(([law, n]) => (
+              <span key={law} className="px-2.5 py-1 rounded-full bg-ds-warning/10 text-ds-warning font-semibold">
+                {law} · {n} talaba
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
 
 export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = ({
   state,
@@ -109,29 +235,25 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
 
   return (
     <div className="space-y-7">
-      {/* Header & Add Case CTA */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-ds-border-strong">
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 ds-rise">
         <div>
-          <div className="text-xs font-mono font-semibold text-ds-accent">
-            Huquqni muhofaza qilish akademiyasi · O‘qituvchi va kafedra paneli
-          </div>
-          <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-ds-fg">
-            O‘qituvchi paneli
-            <span className="ml-2 align-middle inline-flex items-center text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-ds-warning/10 text-ds-warning border border-ds-warning/30">NAMUNA MA’LUMOT</span>
-          </h1>
+          <div className="text-xs font-semibold uppercase tracking-wider text-ds-accent">HMQA · kafedra</div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ds-fg mt-1">O‘qituvchi paneli</h1>
+          <p className="text-ds-muted mt-1">Talabalarning «Ish maydoni» va amaliyot natijalari.</p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-ds-primary hover:bg-ds-primary-hover rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-ds-primary hover:bg-ds-primary-hover rounded-2xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <PlusCircle className="w-4 h-4" />
-          <span>Yangi kazus qo‘shish</span>
+          <PlusCircle className="w-4 h-4" /> Yangi kazus
         </button>
-      </div>
+      </header>
+
+      <LocalStudents />
 
       {successMessage && (
-        <div className="bg-ds-success/10 border border-ds-success/30 text-ds-success p-4 rounded-xl text-xs flex items-center gap-2">
+        <div className="bg-ds-success/10 text-ds-success p-4 rounded-2xl text-sm flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-ds-success shrink-0" />
           <span>
             Yangi o‘quv kazusi muvaffaqiyatli qo‘shildi va talabalar tizimiga faollashtirildi!
@@ -139,41 +261,48 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
         </div>
       )}
 
+      <details className="group rounded-[24px] bg-ds-surface/60 border border-ds-border">
+        <summary className="list-none cursor-pointer px-5 py-4 flex items-center gap-2">
+          <span className="text-base font-bold text-ds-fg">Namuna ma’lumot</span>
+          <span className="text-[13px] text-ds-muted">taqdimot uchun · haqiqiy natija emas</span>
+          <ChevronDown className="w-4 h-4 ml-auto text-ds-muted transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="px-5 pb-5 space-y-6">
       {/* 4-Column Department KPI Overview Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="surface-card rounded-xl p-5">
+        <div className="rounded-[24px] bg-ds-surface p-5">
           <div className="text-xs font-medium text-ds-muted">O‘rtacha JPK aniqligi</div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-ds-fg">
+          <div className="mt-2 text-2xl font-bold tabular-nums text-ds-fg">
             {avgAccuracy}%
           </div>
           <div className="mt-2 h-1.5 bg-ds-surface-2 rounded-full overflow-hidden">
             <div className="h-full bg-ds-primary rounded-full" style={{ width: `${avgAccuracy}%` }} />
           </div>
         </div>
-        <div className="surface-card rounded-xl p-5">
+        <div className="rounded-[24px] bg-ds-surface p-5">
           <div className="text-xs font-medium text-ds-muted">Muddat intizomi</div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-ds-success">
+          <div className="mt-2 text-2xl font-bold tabular-nums text-ds-success">
             {avgDeadline}%
           </div>
           <div className="mt-2 h-1.5 bg-ds-surface-2 rounded-full overflow-hidden">
             <div className="h-full bg-ds-success rounded-full" style={{ width: `${avgDeadline}%` }} />
           </div>
         </div>
-        <div className="surface-card rounded-xl p-5">
+        <div className="rounded-[24px] bg-ds-surface p-5">
           <div className="text-xs font-medium text-ds-muted">Sudda qaytmaydi</div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-ds-link">
+          <div className="mt-2 text-2xl font-bold tabular-nums text-ds-link">
             {avgCourtRate}%
           </div>
           <div className="mt-2 h-1.5 bg-ds-surface-2 rounded-full overflow-hidden">
             <div className="h-full bg-ds-warning rounded-full" style={{ width: `${avgCourtRate}%` }} />
           </div>
         </div>
-        <div className="surface-card rounded-xl p-5">
+        <div className="rounded-[24px] bg-ds-surface p-5">
           <div className="text-xs font-medium text-ds-muted">Faol kazuslar banki</div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-ds-fg">
+          <div className="mt-2 text-2xl font-bold tabular-nums text-ds-fg">
             {state.customCases.length} ta
           </div>
-          <div className="mt-1.5 text-xs text-ds-muted font-mono tabular-nums">
+          <div className="mt-1.5 text-xs text-ds-muted tabular-nums">
             {INITIAL_LEADERBOARD.length} nafar namuna talaba
           </div>
         </div>
@@ -182,7 +311,7 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
       {/* Top Executive Analytics: 6 Competencies + Top 3 Group Procedural Mistakes */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* 6 Competencies Card */}
-        <div className="lg:col-span-7 surface-card rounded-2xl p-6 space-y-4">
+        <div className="lg:col-span-7 rounded-[24px] bg-ds-surface p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-ds-border">
             <div>
               <div className="flex items-center gap-2 text-base font-bold text-ds-fg">
@@ -202,7 +331,7 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
             {SIX_COMPETENCIES.map((comp) => (
               <div
                 key={comp.label}
-                className="bg-ds-surface-2/80 border border-ds-border/80 rounded-xl p-3.5 space-y-2"
+                className="bg-ds-surface-2 rounded-2xl p-3.5 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-ds-fg">{comp.label}</span>
@@ -222,10 +351,10 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
         </div>
 
         {/* Top 3 Most Common Procedural Mistakes */}
-        <div data-theme="dark" className="lg:col-span-5 bg-[#090E18] text-slate-100 border border-[#1E2C40] rounded-2xl p-6 space-y-4 shadow-sm">
-          <div className="pb-3 border-b border-[#1E2C40]">
-            <div className="flex items-center gap-2 text-base font-bold text-white">
-              <AlertTriangle className="w-4 h-4 text-amber-400" />
+        <div className="lg:col-span-5 rounded-[24px] bg-ds-surface p-6 space-y-4">
+          <div className="pb-3 border-b border-ds-border">
+            <div className="flex items-center gap-2 text-base font-bold text-ds-fg">
+              <AlertTriangle className="w-4 h-4 text-ds-warning" />
               <span>Guruhda eng ko‘p uchraydigan 3 ta protsessual xato (namuna)</span>
             </div>
             <p className="text-xs text-ds-muted mt-0.5">
@@ -235,30 +364,30 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
 
           <div className="space-y-3">
             {TOP_THREE_MISTAKES.map((err) => (
-              <div data-theme="dark"
+              <div
                 key={err.rank}
-                className="bg-[#090E18] border border-[#1E2C40] rounded-xl p-3.5 space-y-2"
+                className="bg-ds-surface-2 rounded-2xl p-3.5 space-y-2"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-mono text-amber-300">
+                    <div className="text-xs text-ds-warning">
                       #{err.rank} · {err.jpkRef}
                     </div>
-                    <div className="text-xs font-bold text-white mt-0.5 leading-snug">
+                    <div className="text-sm font-bold text-ds-fg mt-0.5 leading-snug">
                       {err.title}
                     </div>
                   </div>
-                  <span className="font-mono text-base font-bold tabular-nums text-red-400 shrink-0">
+                  <span className="font-mono text-base font-bold tabular-nums text-ds-danger shrink-0">
                     {err.rate}%
                   </span>
                 </div>
-                <div data-theme="dark" className="h-1.5 bg-[#151F30] rounded-full overflow-hidden">
+                <div className="h-1.5 bg-ds-border rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-ds-danger to-ds-warning rounded-full"
                     style={{ width: `${err.rate}%` }}
                   />
                 </div>
-                <p className="text-[11px] text-ds-muted leading-relaxed">{err.note}</p>
+                <p className="text-xs text-ds-muted leading-relaxed">{err.note}</p>
               </div>
             ))}
           </div>
@@ -268,7 +397,7 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
       {/* Recharts Analytics Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Chart 1: Error Hotspots */}
-        <div className="lg:col-span-6 surface-card rounded-2xl p-6 space-y-4">
+        <div className="lg:col-span-6 rounded-[24px] bg-ds-surface p-6 space-y-4">
           <div className="pb-3 border-b border-ds-border">
             <h3 className="text-base font-bold text-ds-fg">
               Bosqichlar bo‘yicha xatolar issiqlik xaritasi (%)
@@ -304,7 +433,7 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
         </div>
 
         {/* Chart 2: Group Trends */}
-        <div className="lg:col-span-6 surface-card rounded-2xl p-6 space-y-4">
+        <div className="lg:col-span-6 rounded-[24px] bg-ds-surface p-6 space-y-4">
           <div className="pb-3 border-b border-ds-border">
             <h3 className="text-base font-bold text-ds-fg">
               Guruhlar kesimida o‘rtacha ko‘rsatkichlar
@@ -342,7 +471,7 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
       </div>
 
       {/* Student Performance Summary Table: Tergovchi raqamli portfoliosi */}
-      <div className="surface-card rounded-2xl overflow-hidden">
+      <div className="rounded-[24px] bg-ds-surface overflow-hidden">
         <div className="px-6 py-4 border-b border-ds-border/80 bg-ds-surface-2/70 flex items-center justify-between">
           <div>
             <h3 className="text-base font-bold text-ds-fg">
@@ -352,7 +481,7 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
               Kafedra bo‘yicha 4 ta asosiy ko‘rsatkich kesimida individual o‘zlashtirish jadvali
             </p>
           </div>
-          <span className="text-xs font-mono tabular-nums text-ds-muted">
+          <span className="text-xs tabular-nums text-ds-muted">
             {INITIAL_LEADERBOARD.length} nafar namuna profil
           </span>
         </div>
@@ -374,13 +503,13 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
               {INITIAL_LEADERBOARD.map((st) => (
                 <tr key={st.id} className="hover:bg-ds-surface-2/70 transition-colors">
                   <td className="py-3.5 px-4 font-semibold text-ds-fg">{st.name}</td>
-                  <td className="py-3.5 px-4 font-mono text-ds-muted">{st.group}</td>
+                  <td className="py-3.5 px-4 text-ds-muted">{st.group}</td>
                   <td className="py-3.5 px-4 text-ds-fg/85">{st.rankTitle}</td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums">{st.proceduralAccuracy}%</td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums">{st.deadlineCompliance}%</td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums">{st.evidenceStrength}%</td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-ds-link">{st.cleanCourtRate}%</td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-ds-fg/85">{st.casesCompleted} ta</td>
+                  <td className="py-3.5 px-4 text-right tabular-nums">{st.proceduralAccuracy}%</td>
+                  <td className="py-3.5 px-4 text-right tabular-nums">{st.deadlineCompliance}%</td>
+                  <td className="py-3.5 px-4 text-right tabular-nums">{st.evidenceStrength}%</td>
+                  <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-ds-link">{st.cleanCourtRate}%</td>
+                  <td className="py-3.5 px-4 text-right tabular-nums text-ds-fg/85">{st.casesCompleted} ta</td>
                 </tr>
               ))}
             </tbody>
@@ -388,8 +517,11 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
         </div>
       </div>
 
+        </div>
+      </details>
+
       {/* Active Custom Cases List */}
-      <div className="surface-card rounded-2xl p-6 space-y-4">
+      <div className="rounded-[24px] bg-ds-surface p-6 space-y-4">
         <div className="pb-3 border-b border-ds-border flex items-center justify-between">
           <h3 className="text-base font-bold text-ds-fg">
             Kafedra tomonidan qo‘shilgan kazuslar bazasi ({state.customCases.length} ta)
@@ -400,7 +532,7 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
             return (
               <div key={c.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-ds-muted">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-ds-muted">
                     <span>{c.caseNumber}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-semibold text-ds-link">{c.category}</span>
@@ -411,7 +543,7 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
                   <p className="text-xs text-ds-muted line-clamp-1">{c.summary102}</p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-mono text-ds-muted tabular-nums">
+                  <span className="text-xs text-ds-muted tabular-nums">
                     {c.createdAt}
                   </span>
                 </div>
@@ -423,8 +555,8 @@ export const InstructorAnalyticsView: React.FC<InstructorAnalyticsViewProps> = (
 
       {/* Add Custom Case Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#090E18]/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-ds-surface border border-ds-border rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-ds-surface border border-ds-border rounded-[28px] max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-ds-border">
               <h3 className="text-lg font-bold text-ds-fg">
                 Yangi o‘quv kazusini yaratish

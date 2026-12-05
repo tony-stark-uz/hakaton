@@ -119,6 +119,9 @@ export async function hashPassword(pw: string): Promise<string> {
 const norm = (s: string) => s.trim().toLowerCase();
 const uid = () => `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
+/** Shu qurilmadagi barcha hisoblar (o'qituvchi paneli uchun; parol xeshi tashqariga chiqarilmaydi) */
+export const listUsers = (): Array<Omit<StudentProfile, 'passHash'>> => data.users.map(({ passHash: _p, ...u }) => u);
+
 export const getCurrentUser = (): StudentProfile | null => data.users.find((u) => u.id === data.sessionId) ?? null;
 
 export function useCurrentUser(): StudentProfile | null {

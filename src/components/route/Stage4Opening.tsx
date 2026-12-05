@@ -212,7 +212,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
             const done = n < step || (n === 3 && s4.done);
             const on = n === step && !done;
             return (
-              <li key={t} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12.5px] font-semibold ${on ? 'bg-ds-accent/15 text-ds-fg' : done ? 'text-ds-success' : 'text-ds-muted'}`}>
+              <li key={t} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-semibold ${on ? 'bg-ds-accent/15 text-ds-fg' : done ? 'text-ds-success' : 'text-ds-muted'}`}>
                 {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : <span className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center ${on ? 'bg-ds-accent text-[#04121A]' : 'bg-ds-bg'}`}>{n}</span>}
                 {t}
               </li>
@@ -220,7 +220,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
           })}
         </ol>
         <p className="text-[13px] text-ds-muted flex-1 min-w-[220px]">{hint}</p>
-        <span className="inline-flex items-center gap-1.5 text-[12px] text-ds-muted" title="Ariza va xabarlar ko‘rib chiqilishining eng uzoq muddati">
+        <span className="inline-flex items-center gap-1.5 text-xs text-ds-muted" title="Ariza va xabarlar ko‘rib chiqilishining eng uzoq muddati">
           <Scale className="w-3.5 h-3.5 text-ds-accent" /> Muddat: {REVIEW_TERM}
         </span>
       </section>
@@ -231,7 +231,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
           <section className="rounded-[28px] bg-ds-surface p-4 sm:p-5 space-y-3 ds-rise" aria-label="Tekshiruv materiali faktlari">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold text-ds-fg flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-ds-accent" /> Tekshiruv materiali № {route.regNo ?? '—'}</h2>
-              <span className="text-[12px] font-mono px-2 py-0.5 rounded-full bg-ds-surface-2 text-ds-muted">{Object.keys(s4.facts).length}/{FACTS.length}</span>
+              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-ds-surface-2 text-ds-muted">{Object.keys(s4.facts).length}/{FACTS.length}</span>
               <span className="flex-1" />
               <DemoSkip label="Demo: tahlil" onClick={() => patch((r) => demoSection.s4Analysis(r))} />
             </div>
@@ -240,9 +240,9 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
                 const cur = s4.facts[f.id];
                 return (
                   <li key={f.id} className="rounded-2xl border border-ds-border bg-ds-bg/40 p-3 space-y-2">
-                    <div className="text-[13.5px] text-ds-fg leading-snug">{f.text}</div>
+                    <div className="text-[13px] text-ds-fg leading-snug">{f.text}</div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-ds-muted mr-auto">{f.src}</span>
+                      <span className="text-xs text-ds-muted mr-auto">{f.src}</span>
                       {BINS.map((b) => (
                         <button
                           key={b.id}
@@ -250,7 +250,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
                           onClick={() => setBin(f.id, b.id)}
                           aria-pressed={cur === b.id}
                           title={b.sub}
-                          className={`h-7 px-2.5 rounded-lg text-[12px] font-semibold border cursor-pointer transition-colors ${
+                          className={`h-7 px-2.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                             cur === b.id
                               ? b.id === 'sabab'
                                 ? 'bg-ds-primary text-white border-ds-primary'
@@ -271,7 +271,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
           </section>
 
           <section className="rounded-[28px] bg-ds-surface p-4 sm:p-5 space-y-3" aria-label="Material bo‘yicha qaror">
-            <h2 className="text-base font-bold text-ds-fg flex items-center gap-2"><Gavel className="w-5 h-5 text-ds-accent" /> Material bo‘yicha qaror <span className="text-[12px] font-mono text-ds-muted font-normal">JPK 330-modda</span></h2>
+            <h2 className="text-base font-bold text-ds-fg flex items-center gap-2"><Gavel className="w-5 h-5 text-ds-accent" /> Material bo‘yicha qaror <span className="text-xs font-mono text-ds-muted font-normal">JPK 330-modda</span></h2>
             <div className="grid sm:grid-cols-3 gap-2">
               {DECISIONS.map((d) => (
                 <button
@@ -282,12 +282,12 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
                   className={`text-left rounded-2xl border-2 p-3 cursor-pointer transition-colors ${s4.decision === d.id ? 'border-ds-accent bg-ds-accent/10' : 'border-ds-border hover:border-ds-border-strong'}`}
                 >
                   <div className="text-[14px] font-bold text-ds-fg">{d.title}</div>
-                  <div className="text-[11.5px] font-mono text-ds-muted mt-0.5">{d.law}</div>
+                  <div className="text-xs font-mono text-ds-muted mt-0.5">{d.law}</div>
                 </button>
               ))}
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
-              {!allBinned && <span className="text-[12.5px] text-ds-muted">Barcha faktlarni qutilarga ajrating.</span>}
+              {!allBinned && <span className="text-[13px] text-ds-muted">Barcha faktlarni qutilarga ajrating.</span>}
               <button
                 type="button"
                 onClick={finishAnalysis}
@@ -305,21 +305,21 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
       {step === 2 && (
         <>
           <section className="rounded-[28px] p-5 text-white bg-[linear-gradient(140deg,#1E3A8A_0%,#2563EB_55%,#0891B2_100%)] ds-rise" aria-live="polite">
-            <div className="flex flex-wrap items-center gap-2 text-[12px] text-blue-100">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-blue-100">
               <Scale className="w-4 h-4" /> Joriy kvalifikatsiya
               {s4.event && <span className="px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-100 font-semibold">yangi ma’lumot — qayta ko‘rib chiqing</span>}
               <span className="flex-1" />
               <DemoSkip label="Demo: kvalifikatsiya" onClick={() => patch((r) => demoSection.s4Qual(r))} />
             </div>
             <div className="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">{formula(s4.qual)}</div>
-            <div className="text-[12.5px] text-blue-100/85 mt-1">Belgilar ichida eng og‘ir qism kvalifikatsiyani belgilaydi; qolgan belgilar qarorda bayon qilinadi.</div>
+            <div className="text-[13px] text-blue-100/85 mt-1">Belgilar ichida eng og‘ir qism kvalifikatsiyani belgilaydi; qolgan belgilar qarorda bayon qilinadi.</div>
           </section>
 
           <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
             <div className="space-y-3">
               {[1, 2, 3, 4].map((part) => (
                 <section key={part} className="rounded-[24px] bg-ds-surface p-3.5 space-y-2" aria-label={`JK 164-modda ${part}-qism`}>
-                  <div className="text-[12px] font-bold uppercase tracking-wider text-ds-muted px-1">164-modda · {part}-qism</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-ds-muted px-1">164-modda · {part}-qism</div>
                   {QUAL_FEATURES.filter((f) => f.part === part).map((f) => {
                     const linked = s4.qual[f.id];
                     const on = Boolean(linked);
@@ -331,15 +331,15 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
                             {on && <CheckCircle2 className="w-3.5 h-3.5" />}
                           </span>
                           <span className="min-w-0">
-                            <span className="text-[12px] font-mono text-ds-accent">{featureLabel(f)}</span>
-                            <span className="block text-[13.5px] text-ds-fg leading-snug">{f.title}</span>
+                            <span className="text-xs font-mono text-ds-accent">{featureLabel(f)}</span>
+                            <span className="block text-[13px] text-ds-fg leading-snug">{f.title}</span>
                           </span>
                         </button>
                         <AnimatePresence initial={false}>
                           {on && (
                             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
                               <div className="pt-2 pl-7 flex flex-wrap gap-1.5">
-                                <span className="inline-flex items-center gap-1 text-[11px] text-ds-muted mr-1">
+                                <span className="inline-flex items-center gap-1 text-xs text-ds-muted mr-1">
                                   <Link2 className="w-3 h-3" /> Dalil:
                                 </span>
                                 {evidence.map((e) => {
@@ -351,15 +351,15 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
                                       onClick={() => toggleLink(f.id, e.id)}
                                       aria-pressed={l}
                                       title={e.sub}
-                                      className={`h-7 px-2.5 rounded-lg text-[12px] border cursor-pointer transition-colors ${l ? 'bg-ds-primary text-white border-ds-primary' : 'border-ds-border text-ds-muted hover:text-ds-fg'}`}
+                                      className={`h-7 px-2.5 rounded-lg text-xs border cursor-pointer transition-colors ${l ? 'bg-ds-primary text-white border-ds-primary' : 'border-ds-border text-ds-muted hover:text-ds-fg'}`}
                                     >
                                       {e.title}
                                     </button>
                                   );
                                 })}
-                                {!linked.length && <span className="text-[11.5px] text-ds-warning">dalil bog‘lang</span>}
+                                {!linked.length && <span className="text-xs text-ds-warning">dalil bog‘lang</span>}
                               </div>
-                              {s4.requalDone && <div className={`pl-7 pt-1 text-[11.5px] ${sup ? 'text-ds-success' : 'text-ds-danger'}`}>{sup ? 'tasdiqlangan' : 'tasdiqlanmagan'}</div>}
+                              {s4.requalDone && <div className={`pl-7 pt-1 text-xs ${sup ? 'text-ds-success' : 'text-ds-danger'}`}>{sup ? 'tasdiqlangan' : 'tasdiqlanmagan'}</div>}
                             </motion.div>
                           )}
                         </AnimatePresence>
@@ -372,18 +372,18 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
 
             <aside className="space-y-3 lg:sticky lg:top-4">
               <section className="rounded-[24px] bg-ds-surface p-3.5 space-y-2" aria-label="Dalillar">
-                <div className="text-[12px] font-bold uppercase tracking-wider text-ds-muted">Ishdagi dalillar</div>
+                <div className="text-xs font-bold uppercase tracking-wider text-ds-muted">Ishdagi dalillar</div>
                 <ul className="space-y-1.5">
                   {evidence.map((e) => (
                     <li key={e.id} className={`rounded-xl px-2.5 py-2 ${e.afterEvent ? 'bg-amber-400/12 border border-amber-400/40' : 'bg-ds-bg/50'}`}>
                       <div className="text-[13px] font-semibold text-ds-fg">{e.title}</div>
-                      <div className="text-[11.5px] text-ds-muted leading-snug">{e.sub}</div>
+                      <div className="text-xs text-ds-muted leading-snug">{e.sub}</div>
                     </li>
                   ))}
                 </ul>
               </section>
-              <section className="rounded-[24px] bg-ds-surface p-3.5 space-y-1.5 text-[12.5px]" aria-label="Ma’lumotnoma">
-                <div className="text-[12px] font-bold uppercase tracking-wider text-ds-muted flex items-center gap-1.5"><Calculator className="w-3.5 h-3.5" /> Ma’lumotnoma</div>
+              <section className="rounded-[24px] bg-ds-surface p-3.5 space-y-1.5 text-[13px]" aria-label="Ma’lumotnoma">
+                <div className="text-xs font-bold uppercase tracking-wider text-ds-muted flex items-center gap-1.5"><Calculator className="w-3.5 h-3.5" /> Ma’lumotnoma</div>
                 <div className="text-ds-fg">BHM (o‘quv hisobi uchun): <b className="font-mono">{fmtSum(BHM)} so‘m</b></div>
                 <ul className="text-ds-muted space-y-0.5">
                   <li>ancha miqdor — 100 dan 300 BHM gacha</li>
@@ -422,7 +422,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
             <ul className="mt-3 grid md:grid-cols-2 gap-2">
               {qualReview.map(({ f, chosen, ok }) => (
                 <li key={f.id} className={`rounded-2xl border p-3 ${ok ? 'border-ds-success/40 bg-ds-success/5' : 'border-ds-danger/40 bg-ds-danger/5'}`}>
-                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold">
+                  <div className="flex items-center gap-1.5 text-[13px] font-semibold">
                     {ok ? <CheckCircle2 className="w-4 h-4 text-ds-success" /> : <XCircle className="w-4 h-4 text-ds-danger" />}
                     <span className="font-mono text-ds-accent">{featureLabel(f)}</span>
                     <span className="text-ds-muted font-normal">{f.need ? (chosen ? 'kerak · tanlangan' : 'kerak · tanlanmagan') : 'kerak emas · tanlangan'}</span>
@@ -431,7 +431,7 @@ export const Stage4Opening: React.FC<{ store: RouteStore }> = ({ store }) => {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[12.5px] text-ds-muted">
+            <p className="mt-3 text-[13px] text-ds-muted">
               Hisob: {fmtSum(STOLEN_SUM)} ÷ {fmtSum(BHM)} = {STOLEN_BHM} BHM. Tahlil: {s4.decision === 'qozgatish' ? 'qaror turi to‘g‘ri' : 'qaror turi noto‘g‘ri tanlangan'};{' '}
               {s4.ethics === 'refuse' ? 'bosimga qonuniy javob berildi.' : s4.ethics === 'comply' ? 'rahbar bosimiga bo‘ysunildi.' : 'qaror kechiktirildi.'}
             </p>

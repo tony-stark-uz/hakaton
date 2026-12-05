@@ -235,6 +235,7 @@ async function runHttpChecks(baseUrl: string): Promise<void> {
   for (const [name, url, body] of [
     ['POST /api/route/interrogate', '/api/route/interrogate', { role: 'Guvoh', persona: 'test', facts: [], question: 'Nimani ko‘rdingiz?' }],
     ['POST /api/prosecutor/case-review', '/api/prosecutor/case-review', { text: 'x'.repeat(120), expected: 'JK 164' }],
+    ['POST /api/prosecutor/indictment-review', '/api/prosecutor/indictment-review', { text: 'x'.repeat(200), expected: 'JK 164' }],
   ] as const) {
     try {
       const res = await fetch(`${baseUrl}${url}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

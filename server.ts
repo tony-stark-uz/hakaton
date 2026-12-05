@@ -13,6 +13,7 @@ import {
   interrogate,
   mentorChat,
   caseOpeningReview,
+  indictmentReview,
   routeInterrogation,
   type AiResult,
 } from './server/ai-core';
@@ -48,6 +49,7 @@ async function startServer() {
   app.post('/api/practice/review', async (req, res) => send(res, await documentReview(req.body)));
   app.post('/api/mentor', async (req, res) => send(res, await mentorChat(req.body)));
   app.post('/api/prosecutor/case-review', async (req, res) => send(res, await caseOpeningReview(req.body)));
+  app.post('/api/prosecutor/indictment-review', async (req, res) => send(res, await indictmentReview(req.body)));
   app.post('/api/route/interrogate', async (req, res) => send(res, await routeInterrogation(req.body)));
 
   const httpServer = http.createServer(app);

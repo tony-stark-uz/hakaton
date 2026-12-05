@@ -2,11 +2,12 @@
 // qolgan turlar bo'yicha qarorlar uning saralashi asosida avtomatik tuziladi.
 // Har bir maydon talabaning 2-bosqichdagi HAQIQIY harakatlari (nima olingan, qanday qadoqlangan) bilan solishtiriladi.
 // JPK havolalari (22-bob, 172–187-moddalar; 68, 179, 180-moddalar) huquqshunos tomonidan tekshirilishi kerak.
-import { ACCEPT_THRESHOLD, analyse, common, normalizeText, re, type CheckFn, type NormDoc } from '../../utils/practiceEngine';
+import { analyse, common, normalizeText, re, type CheckFn, type NormDoc } from '../../utils/practiceEngine';
 import { EVIDENCE_NOTES, PackageKind, SCENE_CASE } from './stage2Data';
 import { evidenceById, protocolCtx, PROTOCOL_DATE } from './stage2Protocol';
 import { EXPERTISES, PLANS, VICTIM_ID } from './stage3Data';
 import type { ExpertiseId, RouteState, SeizedItem } from './routeStore';
+import { runDocChecks, type DocOutcome, type DocReport } from './docEngine';
 
 // ------------------------------------------------------------------ blanka maydonlari
 
@@ -261,46 +262,9 @@ export function buildQarorChecks(ctx: QarorCtx): QarorCheck[] {
   return checks;
 }
 
-export interface QarorOutcome {
-  id: string;
-  label: string;
-  norm: string;
-  critical: boolean;
-  passed: boolean;
-  fields: QFieldId[];
-}
-export interface QarorReport {
-  score: number;
-  outcomes: QarorOutcome[];
-  criticalMissing: QarorOutcome[];
-  accepted: boolean;
-}
-
-export function runQarorChecks(fields: QFields, checks: QarorCheck[]): QarorReport {
-  const cache = new Map<string, NormDoc>();
-  const doc = (ids: QFieldId[]) => {
-    const k = ids.join('+');
-    if (!cache.has(k)) cache.set(k, analyse(ids.map((i) => fields[i] ?? '').join(' \n ')));
-    return cache.get(k)!;
-  };
-  let got = 0;
-  let max = 0;
-  const outcomes = checks.map((c) => {
-    let passed = false;
-    try {
-      passed = c.test(doc(c.fields));
-    } catch {
-      passed = false;
-    }
-    const w = c.critical ? 2 : 1;
-    max += w;
-    if (passed) got += w;
-    return { id: c.id, label: c.label, norm: c.norm, critical: Boolean(c.critical), passed, fields: c.fields };
-  });
-  const score = max ? Math.round((got / max) * 100) : 0;
-  const criticalMissing = outcomes.filter((o) => o.critical && !o.passed);
-  return { score, outcomes, criticalMissing, accepted: score >= ACCEPT_THRESHOLD && criticalMissing.length === 0 };
-}
+export type QarorOutcome = DocOutcome<QFieldId>;
+export type QarorReport = DocReport<QFieldId>;
+export const runQarorChecks = (fields: QFields, checks: QarorCheck[]): QarorReport => runDocChecks<QFieldId>(fields, checks);
 
 // ------------------------------------------------------------------ namuna (va boshqa turlar uchun tayyor qarorlar)
 

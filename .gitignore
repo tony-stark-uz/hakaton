@@ -17,3 +17,7 @@ coverage/
 Claude outputs/
 .DS_Store
 Thumbs.db
+
+# Python keshi (Claude skills skriptlari)
+__pycache__/
+*.pyc

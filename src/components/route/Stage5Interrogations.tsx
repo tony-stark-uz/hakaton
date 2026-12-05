@@ -28,6 +28,15 @@ export const Stage5Interrogations: React.FC<{ store: RouteStore }> = ({ store })
     }
   }, [s5.detainEvent, route, now, patch]);
 
+  // 5-bosqich yakuni: uchala so'roq bayonnomasi qabul qilingan va ushlab turish rasmiylashtirilgan
+  const allDone = s5.det.done && (['guvoh', 'jabrlanuvchi', 'gumon'] as const).every((k) => s5.persons[k].doc.accepted);
+  useEffect(() => {
+    if (allDone && !s5.done) {
+      patch((r) => ({ s5: { ...r.s5, done: true } }));
+      saidaSay('Barcha so‘roqlar rasmiylashtirildi. Keyingi bosqich — ayblov va ayblov xulosasi.', 'news');
+    }
+  }, [allDone, s5.done, patch]);
+
   const open = (id: PersonId | 'ushlash' | null) => {
     patch((r) => ({ s5: { ...r.s5, active: id } }));
     try {
@@ -121,11 +130,11 @@ export const Stage5Interrogations: React.FC<{ store: RouteStore }> = ({ store })
                     )}
                   </span>
                 )}
-                <span className="text-[12px] font-bold uppercase tracking-wider text-ds-accent">{title}</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-ds-accent">{title}</span>
                 {!st.lock && <ChevronRight className="w-4 h-4 ml-auto text-ds-muted" />}
               </div>
               <div className="mt-2 font-bold text-ds-fg leading-tight">{name}</div>
-              <div className={`mt-1 text-[12.5px] flex items-center gap-1 ${st.done ? 'text-ds-success' : 'text-ds-muted'}`}>
+              <div className={`mt-1 text-[13px] flex items-center gap-1 ${st.done ? 'text-ds-success' : 'text-ds-muted'}`}>
                 {st.done && <CheckCircle2 className="w-3.5 h-3.5" />}
                 {st.t}
               </div>

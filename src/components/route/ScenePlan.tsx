@@ -108,7 +108,7 @@ export const ScenePlan: React.FC<{
                   strokeWidth="3"
                   strokeDasharray={id === 'hovli' ? '6 5' : undefined}
                 />
-                <text x={r.x + 10} y={r.y + 20} className="fill-ds-muted text-[11px] font-semibold" style={{ fontSize: 11 }}>
+                <text x={r.x + 10} y={r.y + 20} className="fill-ds-muted text-xs font-semibold" style={{ fontSize: 11 }}>
                   {zoneName(id)}
                 </text>
               </g>
@@ -184,7 +184,7 @@ export const ScenePlan: React.FC<{
                       <span className={`w-6 h-6 shrink-0 rounded-md flex items-center justify-center text-xs font-black font-mono ${isWrong ? 'bg-ds-danger text-white' : 'bg-amber-400 text-[#1F1300]'}`}>{i.no}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-ds-fg">{i.title}</span>
-                        <span className={`block text-[11px] ${isWrong ? 'text-ds-danger' : 'text-ds-muted'}`}>
+                        <span className={`block text-xs ${isWrong ? 'text-ds-danger' : 'text-ds-muted'}`}>
                           {!i.plan ? 'rejada yo‘q' : isWrong ? `Bu dalil — ${zoneName(i.zoneId).toLowerCase()}da topilgan` : zoneName(i.zoneId)}
                         </span>
                       </span>
@@ -194,7 +194,7 @@ export const ScenePlan: React.FC<{
                 );
               })}
             </ul>
-            {left.length > 0 && !readOnly && <p className="text-[11px] text-ds-muted">Rejaga qo‘yilmagan: {left.length} ta</p>}
+            {left.length > 0 && !readOnly && <p className="text-xs text-ds-muted">Rejaga qo‘yilmagan: {left.length} ta</p>}
           </div>
         </div>
     </section>

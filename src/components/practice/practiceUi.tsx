@@ -30,7 +30,7 @@ export const ScoreRing: React.FC<{ value: number; size?: number; stroke?: number
         />
       </svg>
       <span
-        className={`absolute inset-0 flex items-center justify-center font-mono font-bold tabular-nums ${
+        className={`absolute inset-0 flex items-center justify-center font-bold tabular-nums ${
           tone === 'dark' ? 'text-white' : 'text-ds-fg'
         }`}
         style={{ fontSize: size * 0.24 }}
@@ -52,21 +52,21 @@ export function docStatus(doc?: PracticeDocState): DocStatus {
 export const StatusChip: React.FC<{ doc?: PracticeDocState }> = ({ doc }) => {
   const status = docStatus(doc);
   if (status === 'empty')
-    return <span className="text-[11px] px-2 py-0.5 rounded-md bg-ds-border-strong/70 text-ds-muted">Yozilmagan</span>;
+    return <span className="text-xs px-2 py-0.5 rounded-md bg-ds-border-strong/70 text-ds-muted">Yozilmagan</span>;
   if (status === 'draft')
     return (
-      <span className="text-[11px] px-2 py-0.5 rounded-md bg-ds-warning/10 text-ds-warning">
+      <span className="text-xs px-2 py-0.5 rounded-md bg-ds-warning/10 text-ds-warning">
         Qoralama · {analyse(doc!.text).words} so‘z
       </span>
     );
   if (status === 'returned')
     return (
-      <span className="text-[11px] px-2 py-0.5 rounded-md bg-ds-danger/10 text-ds-danger">
+      <span className="text-xs px-2 py-0.5 rounded-md bg-ds-danger/10 text-ds-danger">
         Qaytarildi · {doc!.score}%
       </span>
     );
   return (
-    <span className="text-[11px] px-2 py-0.5 rounded-md bg-ds-success/10 text-ds-success">
+    <span className="text-xs px-2 py-0.5 rounded-md bg-ds-success/10 text-ds-success">
       Qabul qilindi · {doc!.score}%
     </span>
   );

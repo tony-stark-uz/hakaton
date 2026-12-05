@@ -31,12 +31,9 @@ import { DemoSkip } from './DemoSkip';
 import { DictateButton } from '../voice/VoiceUi';
 import { FileIntoCase, caseMaterials } from './FileIntoCase';
 import { saidaSay } from './expertiseClock';
+import { initials, useA4Zoom } from './docEngine';
+import { DocFailures } from './DocFailures';
 
-const initials = (fio: string) => {
-  const [last, first, mid] = fio.trim().split(/\s+/);
-  if (!last) return '';
-  return `${first ? first[0] + '.' : ''}${mid ? mid[0] + '.' : ''}${last}`;
-};
 
 const REMINDERS = [
   { k: 'Majburiyat', v: 'Jinoyat alomatlari aniqlangan har bir holatda tergovchi ish qo‘zg‘atishi shart (JPK 321).' },
@@ -59,7 +56,6 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
 
   const [fields, setFields] = useState<Q4Fields>(() => dec.fields as Q4Fields);
   const [report, setReport] = useState<Q4Report | null>(() => (dec.attempts > 0 ? runQ4Checks(dec.fields as Q4Fields, checks) : null));
-  const [allErrors, setAllErrors] = useState(false);
   const [tab, setTab] = useState<'material' | 'kval' | 'eslatma'>('material');
   const [view, setView] = useState<'mine' | 'sample'>('mine');
   const [reviewing, setReviewing] = useState(false);
@@ -100,7 +96,6 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
   const submit = () => {
     const r = runQ4Checks(fields, checks);
     setReport(r);
-    setAllErrors(false);
     accept(fields, r);
     if (r.accepted) {
       playSuccess();
@@ -171,15 +166,7 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
     </div>
   );
 
-  const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  useEffect(() => {
-    if (!wrap || typeof ResizeObserver === 'undefined') return;
-    const A4_PX = (210 / 25.4) * 96;
-    const ro = new ResizeObserver(([e]) => setZoom(Math.min(1, e.contentRect.width / (A4_PX + 8))));
-    ro.observe(wrap);
-    return () => ro.disconnect();
-  }, [wrap]);
+  const [setWrap, zoom] = useA4Zoom();
 
   const sheet = (
     <div className="w-max mx-auto" style={{ zoom } as React.CSSProperties}>
@@ -252,7 +239,7 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-3 lg:h-[calc(100vh-2rem)] lg:min-h-[640px]">
         {/* Chap panel */}
-        <div data-theme="dark" className="rounded-[28px] overflow-hidden bg-[#0B111C] border border-white/10 flex flex-col min-h-[420px] lg:min-h-0">
+        <div data-theme="dark" className="rounded-[28px] overflow-hidden bg-ds-bg border border-white/10 flex flex-col min-h-[420px] lg:min-h-0">
           <div className="flex items-center gap-1 px-3 py-2.5 border-b border-white/10" role="tablist" aria-label="Ma’lumotlar">
             {[
               { id: 'material' as const, label: 'Material', icon: ClipboardList },
@@ -275,18 +262,18 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
             {tab === 'material' && (
               <>
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-ds-accent">Material</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-ds-accent">Material</div>
                   <div className="text-[13px] text-white/85 mt-0.5">№ {ctx.regNo} · {SCENE_CASE.address}</div>
-                  <div className="text-[12px] text-white/60 mt-0.5">{SCENE_CASE.call}</div>
+                  <div className="text-xs text-white/60 mt-0.5">{SCENE_CASE.call}</div>
                 </div>
                 {facts.map((f) => (
                   <div key={f.id} className="rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2">
-                    <div className={`text-[10.5px] font-bold uppercase tracking-wider ${f.bin === 'sabab' ? 'text-sky-300' : 'text-emerald-300'}`}>{f.bin === 'sabab' ? 'Sabab' : 'Asos'} · {f.src}</div>
+                    <div className={`text-xs font-bold uppercase tracking-wider ${f.bin === 'sabab' ? 'text-sky-300' : 'text-emerald-300'}`}>{f.bin === 'sabab' ? 'Sabab' : 'Asos'} · {f.src}</div>
                     <div className="text-[13px] text-white/85 leading-snug">{f.text}</div>
                   </div>
                 ))}
                 <div className="rounded-2xl bg-amber-400/10 border border-amber-400/30 px-3 py-2">
-                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-amber-300">Jabrlanuvchining tushuntirishi</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-amber-300">Jabrlanuvchining tushuntirishi</div>
                   <div className="text-[13px] text-white/85 leading-snug">{Q4_FACTS[3]}</div>
                 </div>
               </>
@@ -294,22 +281,22 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
             {tab === 'kval' && (
               <>
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-ds-accent">Sizning kvalifikatsiyangiz</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-ds-accent">Sizning kvalifikatsiyangiz</div>
                   <div className="text-[15px] font-bold text-white mt-0.5">{formula(s4.qual)}</div>
                 </div>
                 {myFeatures.map((f) => (
                   <div key={f.id} className="rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2">
-                    <div className="text-[11.5px] font-mono text-ds-accent">{featureLabel(f)}</div>
+                    <div className="text-xs font-mono text-ds-accent">{featureLabel(f)}</div>
                     <div className="text-[13px] text-white/85 leading-snug">{f.title}</div>
                   </div>
                 ))}
-                <p className="text-[12px] text-white/55 px-1">Qarorda eng og‘ir qism va band ko‘rsatiladi; boshqa belgilar «aniqladim» qismida bayon qilinadi.</p>
+                <p className="text-xs text-white/55 px-1">Qarorda eng og‘ir qism va band ko‘rsatiladi; boshqa belgilar «aniqladim» qismida bayon qilinadi.</p>
               </>
             )}
             {tab === 'eslatma' &&
               REMINDERS.map((r) => (
                 <div key={r.k} className="rounded-2xl bg-white/[0.04] border border-white/10 px-3 py-2.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-ds-accent">{r.k}</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-ds-accent">{r.k}</div>
                   <div className="text-[13px] leading-snug text-white/85 mt-0.5">{r.v}</div>
                 </div>
               ))}
@@ -323,12 +310,12 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
               <div className="text-sm font-bold text-ds-fg flex items-center gap-2">
                 <FileText className="w-4 h-4 text-ds-accent" /> Qaror · ish qo‘zg‘atish
                 {pStatus === 'approved' ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ds-success/15 text-ds-success text-[11px]"><Stamp className="w-3 h-3" /> prokuror tasdiqladi</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ds-success/15 text-ds-success text-xs"><Stamp className="w-3 h-3" /> prokuror tasdiqladi</span>
                 ) : locked ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ds-success/15 text-ds-success text-[11px]"><Lock className="w-3 h-3" /> imzolangan</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ds-success/15 text-ds-success text-xs"><Lock className="w-3 h-3" /> imzolangan</span>
                 ) : null}
               </div>
-              <div className="text-[12px] text-ds-muted">urinishlar: {dec.attempts}{dec.lastScore !== null && ` · oxirgi natija ${dec.lastScore}%`}</div>
+              <div className="text-xs text-ds-muted">urinishlar: {dec.attempts}{dec.lastScore !== null && ` · oxirgi natija ${dec.lastScore}%`}</div>
             </div>
             {sampleOpen && (
               <div className="inline-flex rounded-xl border border-ds-border-strong p-0.5" role="tablist" aria-label="Qaror ko‘rinishi">
@@ -377,9 +364,9 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
                 >
                   <div className={`flex items-center gap-2 font-semibold ${pStatus === 'approved' ? 'text-ds-success' : 'text-ds-warning'}`}>
                     <Gavel className="w-4 h-4" /> Prokuror: {pStatus === 'approved' ? 'tasdiqlandi' : 'qaytarildi'}
-                    <span className="text-[11px] font-normal text-ds-muted">{s4.prosecutor.source === 'ai' ? 'AI prokuror' : 'lokal tekshiruv'}</span>
+                    <span className="text-xs font-normal text-ds-muted">{s4.prosecutor.source === 'ai' ? 'AI prokuror' : 'lokal tekshiruv'}</span>
                   </div>
-                  <div className="mt-1.5 text-ds-fg whitespace-pre-line text-[13.5px]">{s4.prosecutor.notes}</div>
+                  <div className="mt-1.5 text-ds-fg whitespace-pre-line text-[13px]">{s4.prosecutor.notes}</div>
                 </motion.div>
               )}
               {report && (locked ? pStatus === 'none' : !report.accepted) && (
@@ -396,26 +383,7 @@ export const Stage4DecisionEditor: React.FC<{ store: RouteStore }> = ({ store })
                       <CheckCircle2 className="w-4 h-4" /> Rekvizitlar joyida ({dec.lastScore}%). Endi «Prokurorga yuborish».
                     </div>
                   ) : (
-                    <>
-                      <div className="flex flex-wrap items-center gap-x-2 font-semibold text-ds-danger">
-                        <AlertTriangle className="w-4 h-4" /> Qayta ishlashga qaytarildi · {report.score}% · {failed.length} ta kamchilik
-                      </div>
-                      <ul className="mt-2 space-y-1">
-                        {(allErrors ? failed : failed.slice(0, 4)).map((o) => (
-                          <li key={o.id}>
-                            <button type="button" onClick={() => focusField(o.fields[0])} className="text-left text-ds-fg hover:text-ds-link cursor-pointer">
-                              {o.critical ? <b className="text-ds-danger">● </b> : <span className="text-ds-warning">○ </span>}
-                              {o.label} <span className="font-mono text-[11px] text-ds-muted">{o.norm}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      {failed.length > 4 && (
-                        <button type="button" onClick={() => setAllErrors((v) => !v)} className="mt-1.5 text-[13px] font-semibold text-ds-link hover:underline cursor-pointer">
-                          {allErrors ? 'Qisqartirish' : `Yana ${failed.length - 4} ta kamchilik`}
-                        </button>
-                      )}
-                    </>
+                    <DocFailures score={report.score} failed={failed} onFocus={focusField} />
                   )}
                 </motion.div>
               )}

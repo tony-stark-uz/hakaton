@@ -1,10 +1,11 @@
 // 4-bosqich: «Jinoyat ishini qo'zg'atish va uni o'z ish yurituviga qabul qilish to'g'risida QAROR».
 // Talaba o'zi yozadi; har bir maydon 1–3-bosqichlardagi faktlar va 2-qadamdagi kvalifikatsiya bilan solishtiriladi.
 // Normalar: JPK 321, 322, 323, 329–331, 336-moddalar; JK 164-modda. Huquqshunos tomonidan tekshirilishi kerak.
-import { ACCEPT_THRESHOLD, analyse, common, normalizeText, re, type CheckFn, type NormDoc } from '../../utils/practiceEngine';
+import { common, normalizeText, re, type CheckFn, type NormDoc } from '../../utils/practiceEngine';
 import { SCENE_CASE } from './stage2Data';
 import { PROTOCOL_DATE } from './stage2Protocol';
 import { BHM, CORRECT_FORMULA, STOLEN_BHM, STOLEN_SUM, fmtSum } from './stage4Data';
+import { runDocChecks, type DocOutcome, type DocReport } from './docEngine';
 
 export type Q4FieldId = 'sana' | 'hudud' | 'tuzuvchi' | 'material' | 'aniqladi' | 'sabab' | 'asos' | 'modda' | 'qabul' | 'prokuror' | 'xabar' | 'choralar';
 export type Q4Fields = Partial<Record<Q4FieldId, string>>;
@@ -81,46 +82,9 @@ export function buildQ4Checks(ctx: Q4Ctx): Q4Check[] {
   ];
 }
 
-export interface Q4Outcome {
-  id: string;
-  label: string;
-  norm: string;
-  critical: boolean;
-  passed: boolean;
-  fields: Q4FieldId[];
-}
-export interface Q4Report {
-  score: number;
-  outcomes: Q4Outcome[];
-  criticalMissing: Q4Outcome[];
-  accepted: boolean;
-}
-
-export function runQ4Checks(fields: Q4Fields, checks: Q4Check[]): Q4Report {
-  const cache = new Map<string, NormDoc>();
-  const doc = (ids: Q4FieldId[]) => {
-    const k = ids.join('+');
-    if (!cache.has(k)) cache.set(k, analyse(ids.map((i) => fields[i] ?? '').join(' \n ')));
-    return cache.get(k)!;
-  };
-  let got = 0;
-  let max = 0;
-  const outcomes = checks.map((c) => {
-    let passed = false;
-    try {
-      passed = c.test(doc(c.fields));
-    } catch {
-      passed = false;
-    }
-    const w = c.critical ? 2 : 1;
-    max += w;
-    if (passed) got += w;
-    return { id: c.id, label: c.label, norm: c.norm, critical: Boolean(c.critical), passed, fields: c.fields };
-  });
-  const score = max ? Math.round((got / max) * 100) : 0;
-  const criticalMissing = outcomes.filter((o) => o.critical && !o.passed);
-  return { score, outcomes, criticalMissing, accepted: score >= ACCEPT_THRESHOLD && criticalMissing.length === 0 };
-}
+export type Q4Outcome = DocOutcome<Q4FieldId>;
+export type Q4Report = DocReport<Q4FieldId>;
+export const runQ4Checks = (fields: Q4Fields, checks: Q4Check[]): Q4Report => runDocChecks<Q4FieldId>(fields, checks);
 
 /** Namuna (qabul qilingandan keyin ko'rsatiladi) */
 export function buildQ4Sample(ctx: Q4Ctx): Q4Fields {

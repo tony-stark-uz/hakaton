@@ -8,7 +8,7 @@ import { AnimatedScore, StageErrors, StageTransition, ViolationToaster } from '.
 import { isMuted, playTap, setMuted } from './sfx';
 import { VoiceToggle } from '../voice/VoiceUi';
 import { stopSpeaking } from '../voice/voice';
-import { READY_STAGES as READY, ROUTE_STAGES, useRouteStore } from './routeStore';
+import { READY_STAGES as READY, ROUTE_STAGES, stageDone as isStageDone, useRouteStore } from './routeStore';
 
 export { ROUTE_STAGES };
 
@@ -18,6 +18,7 @@ const Stage2Scene = lazy(() => import('./Stage2Scene').then((m) => ({ default: m
 const Stage3Experts = lazy(() => import('./Stage3Experts').then((m) => ({ default: m.Stage3Experts })));
 const Stage4Opening = lazy(() => import('./Stage4Opening').then((m) => ({ default: m.Stage4Opening })));
 const Stage5Interrogations = lazy(() => import('./Stage5Interrogations').then((m) => ({ default: m.Stage5Interrogations })));
+const Stage6Indictment = lazy(() => import('./Stage6Indictment').then((m) => ({ default: m.Stage6Indictment })));
 import { CASE_164 } from './stage1Data';
 import { CasePicker, caseById } from './CasePicker';
 import { SaidaMentor } from '../mentor/SaidaMentor';
@@ -25,7 +26,10 @@ import { CaseFolder } from './CaseFolder';
 import { InboxBell } from './InboxBell';
 import { arrivals, saidaSay, useNow } from './expertiseClock';
 import { playBell } from './sfx';
-import type { ExpertiseId } from './routeStore';
+import type { ExpertiseId, Stage6State } from './routeStore';
+
+/** 6-bosqich hujjatlari soni (CaseFolder bilan bir xil qoida) */
+const s6Docs = (s6: Stage6State) => (s6.jalb.accepted || s6.announced ? 1 : 0) + (s6.announced ? 1 : 0) + (s6.ajratish.accepted ? 1 : 0) + (s6.familiarized ? 1 : 0) + (s6.done ? 1 : 0);
 
 
 export const RouteView: React.FC = () => {
@@ -51,7 +55,7 @@ export const RouteView: React.FC = () => {
   // Faqat demo-hisob: joriy bosqichni bir bosishda o'tkazish (taqdimot uchun)
   const user = useCurrentUser();
   const isDemo = user?.login === DEMO_LOGIN;
-  const stageDone = (route.stage === 2 && route.stage2Done && route.s2p.accepted) || (route.stage === 3 && route.s3.done) || (route.stage === 4 && route.s4.done) || (route.stage === 5 && route.s5.done);
+  const stageDone = route.stage > 1 && isStageDone(route, route.stage);
   const demoPass = () => {
     const student = user ? `${user.lastName} ${user.firstName} ${user.middleName}`.trim() : 'Talaba';
     const step = demoCompleteStage(route, student, READY);
@@ -87,7 +91,7 @@ export const RouteView: React.FC = () => {
     window.setTimeout(() => document.getElementById(`exp-${t}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
   };
   // Ish papkasidagi hujjatlar soni (CaseFolder bilan bir xil qoida)
-  const docCount = (route.registered ? 1 : 0) + (route.s2p.accepted ? 2 : 0) + (route.s3.dec.accepted ? 1 : 0) + (route.s3.sentAt ? 1 : 0) + (route.s4.done ? 1 : 0) + (['guvoh', 'jabrlanuvchi', 'gumon'] as const).filter((k) => route.s5.persons[k].doc.accepted).length;
+  const docCount = (route.registered ? 1 : 0) + (route.s2p.accepted ? 2 : 0) + (route.s3.dec.accepted ? 1 : 0) + (route.s3.sentAt ? 1 : 0) + (route.s4.done ? 1 : 0) + (['guvoh', 'jabrlanuvchi', 'gumon'] as const).filter((k) => route.s5.persons[k].doc.accepted).length + s6Docs(route.s6);
   // Tugmalar bosilganda yengil "tik" (portal orqali ochilgan oynalar ham React daraxti bo'yicha shu yerga keladi)
   const tapSound = (e: React.MouseEvent) => {
     const el = (e.target as HTMLElement).closest('button, [role="tab"], [role="button"]') as HTMLButtonElement | null;
@@ -139,17 +143,17 @@ export const RouteView: React.FC = () => {
       <section className="relative z-20 rounded-[28px] bg-ds-surface px-5 py-4 space-y-3 ds-rise">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="min-w-0 flex items-baseline gap-3">
-            <span className="text-[12px] text-ds-muted whitespace-nowrap">
+            <span className="text-xs text-ds-muted whitespace-nowrap">
               {chosen.article.replace('-modda', '')} · {chosen.title}
             </span>
             <h1 className="text-xl font-extrabold text-ds-fg tracking-tight truncate" title={`${route.stage}. ${current.title}`}>
               {route.stage} · {current.short}
             </h1>
           </div>
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <AnimatedScore value={score} />
             {route.departedAt && (
-              <span title={`102 dan +${route.minutes} daqiqa`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-ds-bg border border-ds-border text-ds-fg font-mono">
+              <span title={`102 dan +${route.minutes} daqiqa`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-ds-bg border border-ds-border text-ds-fg font-mono whitespace-nowrap">
                 <Timer className="w-3.5 h-3.5 text-ds-accent" /> +{route.minutes} daq
               </span>
             )}
@@ -172,7 +176,7 @@ export const RouteView: React.FC = () => {
               className="relative inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-lg border border-ds-border text-ds-muted hover:text-ds-fg hover:border-amber-400/60 cursor-pointer transition-colors"
             >
               <FolderOpen className="w-4 h-4 text-amber-500" />
-              <span className="hidden sm:inline text-[12px] font-semibold">Papka</span>
+              <span className="hidden sm:inline text-xs font-semibold">Papka</span>
               {docCount > 0 && (
                 <span className="min-w-4 h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">{docCount}</span>
               )}
@@ -208,7 +212,7 @@ export const RouteView: React.FC = () => {
             const ready = READY.includes(s.n);
             const reachable = ready && s.n <= route.maxStage;
             const active = s.n === route.stage;
-            const done = s.n < route.maxStage || (s.n === 2 && route.stage2Done && route.s2p.accepted) || (s.n === 3 && route.s3.done) || (s.n === 4 && route.s4.done) || (s.n === 5 && route.s5.done);
+            const done = s.n < route.maxStage || (s.n > 1 && isStageDone(route, s.n));
             const label = `${s.n}. ${s.short}${ready ? '' : ' — tez orada'}`;
             return (
               <li key={s.n} className="flex-1 min-w-0">
@@ -251,6 +255,7 @@ export const RouteView: React.FC = () => {
             {route.stage === 3 && <Stage3Experts store={store} />}
             {route.stage === 4 && <Stage4Opening store={store} />}
             {route.stage === 5 && <Stage5Interrogations store={store} />}
+            {route.stage === 6 && <Stage6Indictment store={store} />}
           </Suspense>
           {/* 2-bosqich xatolari voqea joyining o'ng panelida ko'rsatiladi */}
           <StageErrors
@@ -299,8 +304,17 @@ export const RouteView: React.FC = () => {
       )}
 
       {route.stage === 5 && route.s5.done && (
+        <section className="rounded-[28px] bg-[linear-gradient(120deg,var(--ds-surface),rgba(37,99,235,0.22))] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-sm text-ds-fg/85">So‘roqlar yakunlandi. Endi Karimovga ayblov e’lon qiling va ayblov xulosasini tuzing.</div>
+          <button type="button" onClick={() => goStage(6)} className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-ds-primary hover:bg-ds-primary-hover text-white font-bold text-sm cursor-pointer">
+            6-bosqich: Ayblov <ArrowRight className="w-4 h-4" />
+          </button>
+        </section>
+      )}
+
+      {route.stage === 6 && route.s6.done && (
         <section className="rounded-[28px] bg-ds-surface p-5 flex items-center justify-between gap-4">
-          <div className="text-sm text-ds-muted">6-bosqich «Ayblov xulosasi va prokuror tekshiruvi» keyingi navbatda ishlab chiqiladi.</div>
+          <div className="text-sm text-ds-muted">7-bosqich «Sud muhokamasi» keyingi navbatda ishlab chiqiladi.</div>
           <span className="inline-flex items-center gap-1.5 text-xs text-ds-muted"><Lock className="w-3.5 h-3.5" /> Tez orada</span>
         </section>
       )}

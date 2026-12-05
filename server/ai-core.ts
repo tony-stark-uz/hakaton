@@ -425,6 +425,33 @@ notes — 1–3 ta qisqa eslatma, har biri yangi qatorda.`;
   return run(engine, system, user, { approved: 'boolean', resolution: 'string', notes: 'string' }, 600, 'Case opening review');
 }
 
+// ---------------------------------------------------------------- 6-bosqich: prokuror ayblov xulosasi bilan kelgan ishni tekshiradi
+
+export async function indictmentReview(body: any): Promise<AiResult> {
+  const { engine = 'claude', text = '', expected = '', facts = [], localScore = 0 } = body || {};
+  const docText = String(text || '').slice(0, 8000);
+  if (docText.trim().length < 120) {
+    return { status: 400, body: { error: 'Ayblov xulosasi matni juda qisqa.', useFallback: true } };
+  }
+  const system = `Siz — Yunusobod tumani prokurori. Bu Huquqni muhofaza qilish akademiyasining o‘quv simulyatori: talaba-tergovchi ayblov xulosasi bilan jinoyat ishini sizga yubordi (barcha faktlar o‘ylab topilgan).
+Ayblov xulosasini tekshiring: jinoyat mohiyati (vaqt, joy, usul, oqibat), dalillar ro‘yxati, ayblanuvchining munosabati, himoya dalillari tekshirilgani, yengillashtiruvchi va og‘irlashtiruvchi holatlar, zarar, kvalifikatsiya, ayblov faqat jalb qilingan shaxsga qo‘yilgani, ilovalar.
+Faqat jiddiy huquqiy kamchilik bo‘lsa qaytaring (approved=false); mayda uslubiy kamchiliklar uchun tasdiqlang va ularni notes'da ayting. Tayyor matnni yozib bermang. Ishonchingiz komil bo‘lmagan modda raqamini yozmang. ${LANG_RULE}`;
+  const user = `Ish faktlari: ${(Array.isArray(facts) ? facts : []).slice(0, 10).map(String).join(' | ').slice(0, 2000)}
+To‘g‘ri kvalifikatsiya (nazorat uchun): ${String(expected).slice(0, 200)}
+Avtomatik tekshiruv natijasi: ${Number(localScore) || 0}%
+
+TALABA YOZGAN AYBLOV XULOSASI:
+"""
+${docText}
+"""
+
+JSON kalitlari:
+approved — true (tasdiqlanadi) yoki false (qaytariladi);
+resolution — prokurorning 1 gapli rezolyutsiyasi;
+notes — 1–3 ta qisqa eslatma, har biri yangi qatorda.`;
+  return run(engine, system, user, { approved: 'boolean', resolution: 'string', notes: 'string' }, 700, 'Indictment review');
+}
+
 // ---------------------------------------------------------------- 5-bosqich: «Ish maydoni» so'roqlari (guvoh / jabrlanuvchi / gumon qilinuvchi)
 
 export async function routeInterrogation(body: any): Promise<AiResult> {

@@ -201,7 +201,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           >
             {task.role === 'prokuror' ? 'Prokuror yordamchisi' : 'Tergovchi'} · {task.order}-hujjat
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-ds-surface/80 border border-ds-border-strong text-ds-fg/85 font-mono">
+          <span className="px-2.5 py-1 rounded-lg bg-ds-surface/80 border border-ds-border-strong text-ds-fg/85">
             {task.legalBasis}
           </span>
           <span className="text-ds-muted">
@@ -214,14 +214,14 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         {/* Chap: topshiriq va materiallar */}
         <aside className="space-y-4 xl:sticky xl:top-4">
           <section className="surface-card rounded-2xl p-4 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ds-accent">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-ds-accent">
               <Gavel className="w-4 h-4" /> Topshiriq
             </div>
             <h2 className="text-base font-bold text-ds-fg leading-snug">{task.action}</h2>
             <p className="text-[13px] leading-relaxed text-ds-fg/85">{task.brief}</p>
             <ul className="space-y-1.5">
               {task.facts.map((f, i) => (
-                <li key={i} className="text-[12.5px] leading-relaxed text-ds-fg/85 pl-3 border-l-2 border-ds-accent/40">
+                <li key={i} className="text-[13px] leading-relaxed text-ds-fg/85 pl-3 border-l-2 border-ds-accent/40">
                   {f}
                 </li>
               ))}
@@ -229,7 +229,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           </section>
 
           <section className="surface-card rounded-2xl p-4 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ds-accent">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-ds-accent">
               <FolderOpen className="w-4 h-4" />
               {task.role === 'prokuror' ? 'Tekshiruv papkasi' : 'Ish materiallari'}
             </div>
@@ -244,13 +244,13 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                       className="w-full flex items-start justify-between gap-2 px-3 py-2 text-left cursor-pointer"
                     >
                       <span>
-                        <span className="block text-[12.5px] font-semibold text-ds-fg leading-snug">{m.title}</span>
-                        <span className="block text-[11px] text-ds-muted">{m.meta}</span>
+                        <span className="block text-[13px] font-semibold text-ds-fg leading-snug">{m.title}</span>
+                        <span className="block text-xs text-ds-muted">{m.meta}</span>
                       </span>
                       <ChevronDown className={`w-4 h-4 mt-0.5 shrink-0 text-ds-muted transition-transform ${open ? 'rotate-180' : ''}`} />
                     </button>
                     {open && (
-                      <p className="px-3 pb-3 text-[12.5px] leading-relaxed text-ds-fg/85 whitespace-pre-line">{m.text}</p>
+                      <p className="px-3 pb-3 text-[13px] leading-relaxed text-ds-fg/85 whitespace-pre-line">{m.text}</p>
                     )}
                   </div>
                 );
@@ -262,7 +262,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         {/* Markaz: A4 varaq */}
         <section className="min-w-0">
           <div className="mx-auto max-w-[820px] bg-ds-surface rounded-sm shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)] border border-ds-border px-6 sm:px-14 pt-10 pb-12">
-            <div className="text-right text-[12px] text-ds-muted font-serif">{org}</div>
+            <div className="text-right text-xs text-ds-muted font-serif">{org}</div>
             <div className="text-center mt-6 font-serif text-[17px] text-ds-fg">{task.docSubtitle}</div>
             <div className="text-center font-serif font-bold text-[20px] tracking-[0.35em] text-ds-fg mb-6">
               {task.docTitle}
@@ -283,7 +283,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               style={{ fontFamily: '"Times New Roman", Times, serif' }}
             />
           </div>
-          <div className="mx-auto max-w-[820px] mt-2 flex justify-between text-[11px] text-ds-muted font-mono">
+          <div className="mx-auto max-w-[820px] mt-2 flex justify-between text-xs text-ds-muted">
             <span>{report.words} so‘z</span>
             <span>O‘quv simulyatori hujjati — rasmiy kuchga ega emas</span>
           </div>
@@ -301,7 +301,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                     ? `Majburiy yetishmaydi: ${report.criticalMissing.length}`
                     : 'Majburiy rekvizitlar joyida'}
                 </div>
-                <div className="text-[11px] text-ds-muted">Qabul uchun: kamida 70% va barcha majburiylar</div>
+                <div className="text-xs text-ds-muted">Qabul uchun: kamida 70% va barcha majburiylar</div>
               </div>
             </div>
 
@@ -350,7 +350,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                 </button>
               </div>
               {!enoughText && (
-                <p className="text-[11px] text-ds-muted">Tekshiruv va topshirish {MIN_WORDS_FOR_ACTIONS} so‘zdan keyin ochiladi.</p>
+                <p className="text-xs text-ds-muted">Tekshiruv va topshirish {MIN_WORDS_FOR_ACTIONS} so‘zdan keyin ochiladi.</p>
               )}
             </div>
 
@@ -392,10 +392,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           {review && (
             <section className="surface-card rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-mono uppercase tracking-wider text-ds-link">
+                <div className="text-xs uppercase tracking-wider text-ds-link">
                   Nazoratchi izohi · {review.source === 'local' ? 'oflayn' : review.source === 'claude' ? 'Claude' : 'Gemini'}
                 </div>
-                <span className="font-mono text-sm font-bold text-ds-fg">{review.score}/100</span>
+                <span className="text-sm font-bold text-ds-fg">{review.score}/100</span>
               </div>
               <div
                 className={`text-sm font-semibold ${
@@ -404,11 +404,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               >
                 {review.verdict}
               </div>
-              {review.strengths && <p className="text-[12.5px] text-ds-fg/85 leading-relaxed">{review.strengths}</p>}
+              {review.strengths && <p className="text-[13px] text-ds-fg/85 leading-relaxed">{review.strengths}</p>}
               {review.errors.length > 0 && (
                 <ul className="space-y-1.5">
                   {review.errors.map((e, i) => (
-                    <li key={i} className="flex gap-2 text-[12.5px] leading-relaxed text-ds-fg">
+                    <li key={i} className="flex gap-2 text-[13px] leading-relaxed text-ds-fg">
                       <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-ds-warning" />
                       <span>{e}</span>
                     </li>
@@ -416,13 +416,13 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                 </ul>
               )}
               {review.advice && (
-                <p className="text-[12.5px] leading-relaxed text-ds-muted border-t border-ds-border pt-2">{review.advice}</p>
+                <p className="text-[13px] leading-relaxed text-ds-muted border-t border-ds-border pt-2">{review.advice}</p>
               )}
             </section>
           )}
 
           <section className="surface-card rounded-2xl p-4 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ds-accent">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-ds-accent">
               <ListChecks className="w-4 h-4" /> Majburiy qismlar
             </div>
             <ul className="space-y-1.5">
@@ -438,24 +438,24 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
                       <Circle className="w-4 h-4 mt-0.5 shrink-0 text-ds-muted" />
                     )}
                     <span className="min-w-0">
-                      <span className={`block text-[12.5px] leading-snug ${o.passed ? 'text-ds-muted' : 'text-ds-fg'}`}>
+                      <span className={`block text-[13px] leading-snug ${o.passed ? 'text-ds-muted' : 'text-ds-fg'}`}>
                         {o.label}
                         {o.critical && !o.passed && <span className="text-ds-danger"> *</span>}
                       </span>
-                      <span className="block text-[10.5px] font-mono text-ds-muted">{o.norm}</span>
+                      <span className="block text-xs text-ds-muted">{o.norm}</span>
                     </span>
                   </li>
                 );
               })}
             </ul>
-            <p className="text-[10.5px] text-ds-muted pt-1">* — majburiy. Tekshiruv faqat qism bor-yo‘qligini ko‘radi; mazmun sifatini AI nazoratchi baholaydi.</p>
+            <p className="text-xs text-ds-muted pt-1">* — majburiy. Tekshiruv faqat qism bor-yo‘qligini ko‘radi; mazmun sifatini AI nazoratchi baholaydi.</p>
           </section>
 
           <section className="surface-card rounded-2xl p-4 space-y-2">
             <button
               type="button"
               onClick={() => setShowStructure((v) => !v)}
-              className="w-full flex items-center justify-between text-xs font-mono uppercase tracking-wider text-ds-accent cursor-pointer"
+              className="w-full flex items-center justify-between text-xs uppercase tracking-wider text-ds-accent cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4" /> Hujjat tuzilmasi (namuna)
@@ -465,7 +465,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
             {showStructure && (
               <ol className="space-y-1.5 list-decimal pl-4">
                 {task.structure.map((s, i) => (
-                  <li key={i} className="text-[12.5px] leading-relaxed text-ds-fg/85">
+                  <li key={i} className="text-[13px] leading-relaxed text-ds-fg/85">
                     {s}
                   </li>
                 ))}

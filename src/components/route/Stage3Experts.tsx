@@ -168,7 +168,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
             const done = n < step;
             const on = n === step;
             return (
-              <li key={t} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12.5px] font-semibold ${on ? 'bg-ds-accent/15 text-ds-fg' : done ? 'text-ds-success' : 'text-ds-muted'}`}>
+              <li key={t} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-semibold ${on ? 'bg-ds-accent/15 text-ds-fg' : done ? 'text-ds-success' : 'text-ds-muted'}`}>
                 {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : <span className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center ${on ? 'bg-ds-accent text-[#04121A]' : 'bg-ds-bg'}`}>{n}</span>}
                 {t}
               </li>
@@ -177,7 +177,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
         </ol>
         <p className="text-[13px] text-ds-muted flex-1 min-w-[220px]">{hint}</p>
         {route.s2.recAt === null && route.s2.seized.length > 0 && (
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-ds-warning" title="Himoya barcha dalillarning qonuniyligiga e’tiroz bildirishi mumkin">
+          <span className="inline-flex items-center gap-1.5 text-xs text-ds-warning" title="Himoya barcha dalillarning qonuniyligiga e’tiroz bildirishi mumkin">
             <AlertTriangle className="w-3.5 h-3.5" /> Video yo‘q
           </span>
         )}
@@ -222,7 +222,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
                           !r.usable ? 'opacity-45 cursor-not-allowed border-transparent' : on ? 'border-ds-accent bg-ds-accent/10 cursor-grab' : 'border-transparent hover:bg-ds-surface-2 cursor-grab'
                         }`}
                       >
-                        <span className={`w-6 h-6 rounded-md shrink-0 flex items-center justify-center text-[11px] font-black font-mono ${r.id === VICTIM_ID ? 'bg-ds-accent-2/25 text-violet-200 light:text-violet-700' : 'bg-amber-400 text-[#1F1300]'}`}>
+                        <span className={`w-6 h-6 rounded-md shrink-0 flex items-center justify-center text-xs font-black font-mono ${r.id === VICTIM_ID ? 'bg-ds-accent-2/25 text-violet-200 light:text-violet-700' : 'bg-amber-400 text-[#1F1300]'}`}>
                           {r.id === VICTIM_ID ? <UserRound className="w-3.5 h-3.5" /> : r.no}
                         </span>
                         <span className="flex-1 min-w-0 text-[13px] text-ds-fg truncate">{r.title}</span>
@@ -277,8 +277,8 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
                         <XIcon className="w-4 h-4" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] font-bold text-ds-fg leading-tight">{x.title}</div>
-                        <div className="text-[11px] text-ds-muted">{x.days} kun</div>
+                        <div className="text-[13px] font-bold text-ds-fg leading-tight">{x.title}</div>
+                        <div className="text-xs text-ds-muted">{x.days} kun</div>
                       </div>
                       {inCol.length > 0 && <span className="text-xs font-mono text-ds-muted">{inCol.length}</span>}
                     </header>
@@ -291,7 +291,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
                             initial={{ opacity: 0, scale: 0.85 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.85 }}
-                            className="inline-flex items-center gap-1 max-w-full pl-1 pr-1 py-0.5 rounded-lg bg-ds-surface-2 border border-ds-border text-[12px] text-ds-fg"
+                            className="inline-flex items-center gap-1 max-w-full pl-1 pr-1 py-0.5 rounded-lg bg-ds-surface-2 border border-ds-border text-xs text-ds-fg"
                           >
                             {r.id === VICTIM_ID ? <UserRound className="w-3.5 h-3.5 text-violet-400 mx-0.5" /> : <b className="font-mono text-amber-500 px-0.5">{r.no}</b>}
                             <span className="truncate max-w-[110px]">{r.id === VICTIM_ID ? 'Jabrlanuvchi' : r.title}</span>
@@ -309,7 +309,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
                           </motion.span>
                         ))}
                       </AnimatePresence>
-                      {inCol.length === 0 && <span className="text-[12px] text-ds-muted/70">{canDrop ? 'Bosing — qo‘shiladi' : 'Bu yerga torting'}</span>}
+                      {inCol.length === 0 && <span className="text-xs text-ds-muted/70">{canDrop ? 'Bosing — qo‘shiladi' : 'Bu yerga torting'}</span>}
                     </div>
                   </section>
                 );
@@ -386,12 +386,12 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
           <section className="rounded-[28px] bg-ds-surface p-5 sm:p-6 space-y-3 ds-rise">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold text-ds-fg flex items-center gap-2"><FlaskConical className="w-5 h-5 text-ds-accent" /> Ekspert xulosalari</h2>
-              <span className="text-[12px] font-mono px-2 py-0.5 rounded-full bg-ds-surface-2 text-ds-muted">keldi {arr.length - pendingArr.length}/{arr.length}</span>
+              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-ds-surface-2 text-ds-muted">keldi {arr.length - pendingArr.length}/{arr.length}</span>
               <span className="flex-1" />
               {pendingArr.length > 0 && <DemoSkip label="⏩ Tezlashtirish" title="Faqat demo: barcha xulosalarni darhol olish" onClick={fastForward} />}
             </div>
             {pendingArr.length > 0 && (
-              <p className="text-[12px] text-ds-muted">O‘yin vaqti: 1 kun = 20 soniya. Xulosa kelganda qo‘ng‘iroqcha jiringlaydi va AI Prokuror Saida xabar beradi — kutish paytida boshqa ishlarni davom ettiring.</p>
+              <p className="text-xs text-ds-muted">O‘yin vaqti: 1 kun = 20 soniya. Xulosa kelganda qo‘ng‘iroqcha jiringlaydi va AI Prokuror Saida xabar beradi — kutish paytida boshqa ishlarni davom ettiring.</p>
             )}
             {results.length === 0 && <div className="text-sm text-ds-muted">Xulosa yo‘q: zarur ekspertizalar tayinlanmagan.</div>}
             {pendingArr.length > 0 && (
@@ -405,7 +405,7 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="block text-[13px] font-semibold text-ds-fg">{a.title}</span>
-                      <span className="block text-[11px] text-ds-muted">Ekspertizada · {a.daysLeft} kun qoldi · {mmss(a.msLeft)}</span>
+                      <span className="block text-xs text-ds-muted">Ekspertizada · {a.daysLeft} kun qoldi · {mmss(a.msLeft)}</span>
                       <span className="mt-1.5 block h-1.5 rounded-full bg-ds-surface-2 overflow-hidden">
                         <span className="block h-full rounded-full bg-gradient-to-r from-ds-primary to-ds-accent transition-[width] duration-1000 ease-linear" style={{ width: `${Math.round(a.progress * 100)}%` }} />
                       </span>
@@ -426,13 +426,13 @@ export const Stage3Experts: React.FC<{ store: RouteStore }> = ({ store }) => {
                     transition={{ type: 'spring', stiffness: 260, damping: 22, delay: (i % 4) * 0.05 }}
                     className={`rounded-2xl p-3.5 border scroll-mt-24 ${r.spoiled ? 'border-ds-danger/40 bg-ds-danger/10' : 'border-ds-border bg-ds-bg/40'}`}
                   >
-                    <div className="text-[12px] text-ds-muted flex items-center gap-1.5">
+                    <div className="text-xs text-ds-muted flex items-center gap-1.5">
                       {React.createElement(EXP_ICONS[r.exp], { className: `w-3.5 h-3.5 ${r.spoiled ? 'text-ds-danger' : 'text-ds-accent'}` })}
                       {r.obj.no ? `${r.obj.no}. ` : ''}
                       {r.obj.title} · {expName(r.exp)}
                     </div>
                     <div className="text-sm text-ds-fg mt-0.5">{r.text}</div>
-                    {r.obj.noPhoto && r.obj.id !== VICTIM_ID && <div className="text-[12px] text-ds-warning mt-1">Olib qo‘yilish holati suratga olinmagan — sudda e’tiroz bo‘lishi mumkin.</div>}
+                    {r.obj.noPhoto && r.obj.id !== VICTIM_ID && <div className="text-xs text-ds-warning mt-1">Olib qo‘yilish holati suratga olinmagan — sudda e’tiroz bo‘lishi mumkin.</div>}
                   </motion.li>
                 ))}
               </AnimatePresence>

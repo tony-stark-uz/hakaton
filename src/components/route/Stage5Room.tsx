@@ -44,7 +44,7 @@ const LIGHT_CLS: Record<string, string> = {
 
 /** Javobni bayonnomaga qo'shish tugmasi */
 const ToDoc: React.FC<{ onClick: () => void }> = ({ onClick }) => (
-  <button type="button" onClick={onClick} title="Bayonnomaga qo‘shish" className="ml-1 inline-flex items-center gap-1 align-middle px-1.5 py-0.5 rounded-md text-[11px] font-semibold text-cyan-200/80 hover:text-cyan-100 hover:bg-white/10 cursor-pointer">
+  <button type="button" onClick={onClick} title="Bayonnomaga qo‘shish" className="ml-1 inline-flex items-center gap-1 align-middle px-1.5 py-0.5 rounded-md text-xs font-semibold text-cyan-200/80 hover:text-cyan-100 hover:bg-white/10 cursor-pointer">
     <FilePlus2 className="w-3.5 h-3.5" /> Bayonnomaga
   </button>
 );
@@ -256,56 +256,56 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
     <>
             <div className="px-3 py-2 border-b border-white/10 flex items-center gap-2 text-white min-h-[40px]">
               <div className="flex flex-wrap items-center gap-1 min-w-0" title="Rasmiy savollarni o‘zingiz bering: advokat, til, kompyuter, alifbo — ko‘rsatuvdan oldin; xohish, tazyiq, qo‘shimcha — oxirida. Berilmagan har biri −2 ball.">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-white/50 mr-1">Rasmiy {askedIds.size}/{FORMAL_TOPICS.length}</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-white/50 mr-1">Rasmiy {askedIds.size}/{FORMAL_TOPICS.length}</span>
                 {FORMAL_TOPICS.map((t, i) => (
                   <React.Fragment key={t.id}>
                     {i > 0 && FORMAL_TOPICS[i - 1].when !== t.when && <span className="w-px h-4 bg-white/15 mx-0.5" />}
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border ${askedIds.has(t.id) ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200' : p.finished ? 'border-rose-400/40 text-rose-200/80' : 'border-white/12 text-white/55'}`}>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border ${askedIds.has(t.id) ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200' : p.finished ? 'border-rose-400/40 text-rose-200/80' : 'border-white/12 text-white/55'}`}>
                       {askedIds.has(t.id) && <CheckCircle2 className="w-3 h-3" />}
                       {t.label}
                     </span>
                   </React.Fragment>
                 ))}
               </div>
-              {p.silent && <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200">ko‘rsatma berishdan bosh tortdi</span>}
+              {p.silent && <span className="text-xs px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200">ko‘rsatma berishdan bosh tortdi</span>}
               <span className="flex-1" />
               {!p.finished && <DemoSkip label="Demo: savollar" onClick={() => patch((r) => demoSection.s5Ask(r, pid))} />}
             </div>
             <div ref={setList} className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-3" aria-live="polite">
-              <div className="text-center text-[11.5px] text-white/45">Shaxs aniqlandi, huquqlar tushuntirildi{pid !== 'gumon' ? ', JK 238/240 bo‘yicha ogohlantirildi' : ', himoyachi ishtirokida'}.</div>
+              <div className="text-center text-xs text-white/45">Shaxs aniqlandi, huquqlar tushuntirildi{pid !== 'gumon' ? ', JK 238/240 bo‘yicha ogohlantirildi' : ', himoyachi ishtirokida'}.</div>
               {!p.narrative ? (
                 <div className="flex flex-col items-center gap-2 py-6">
                   <p className="text-[13px] text-white/65 text-center max-w-sm">Avval shaxsga voqea haqida bilganlarini erkin hikoya qilishni taklif qiling, keyin aniqlashtiruvchi savollar bering.</p>
                   <button type="button" onClick={askNarrative} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-ds-accent text-[#04121A] font-bold text-sm cursor-pointer">
-                    <Sparkles className="w-4 h-4" /> Erkin hikoya qilishni taklif qilish <span className="font-mono text-[11px]">JPK 101</span>
+                    <Sparkles className="w-4 h-4" /> Erkin hikoya qilishni taklif qilish <span className="font-mono text-xs">JPK 101</span>
                   </button>
                 </div>
               ) : (
-                <div className="max-w-[88%] rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13.5px] text-white/90 leading-snug">
-                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-ds-accent mb-0.5">Erkin hikoya</div>
+                <div className="max-w-[88%] rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13px] text-white/90 leading-snug">
+                  <div className="text-xs font-bold uppercase tracking-wider text-ds-accent mb-0.5">Erkin hikoya</div>
                   <SpokenText text={meta.narrative} /> <SpeakButton text={meta.narrative} role={pid} className="align-middle text-white" />
                   <ToDoc onClick={() => toDoc('korsatma', meta.narrative)} />
                 </div>
               )}
               {p.chat.map((t, i) => (
                 <div key={i} className="space-y-1.5">
-                  <div className="ml-auto max-w-[88%] w-fit rounded-2xl rounded-tr-md bg-ds-primary px-3.5 py-2 text-[13.5px] text-white">
+                  <div className="ml-auto max-w-[88%] w-fit rounded-2xl rounded-tr-md bg-ds-primary px-3.5 py-2 text-[13px] text-white">
                     {t.ev && <FileSearch className="inline w-3.5 h-3.5 mr-1 -mt-0.5" />}
                     {t.q}
                   </div>
                   {!t.ev && (
-                    <div className="flex justify-end items-center gap-1.5 text-[11px] text-white/55">
+                    <div className="flex justify-end items-center gap-1.5 text-xs text-white/55">
                       <span className={`w-2 h-2 rounded-full ${LIGHT_CLS[t.light]}`} /> {t.coach} {t.law && <span className="font-mono">{t.law}</span>}
                     </div>
                   )}
-                  <div className="max-w-[88%] w-fit rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13.5px] text-white/90 leading-snug">
+                  <div className="max-w-[88%] w-fit rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13px] text-white/90 leading-snug">
                     <SpokenText text={t.a} /> <SpeakButton text={t.a} role={pid} className="align-middle text-white" />
                     <ToDoc onClick={() => (t.formal ? toDoc(t.formal as FormalId, t.a) : t.ev ? toDoc('dalil', `Menga ${t.ev} ko‘rsatildi. Javobim: ${t.a}`) : toDoc('savollar', `Savol: ${t.q}\nJavob: ${t.a}`))} />
                   </div>
                 </div>
               ))}
               {busy && (
-                <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/[0.05] text-white/60 text-[12.5px]">
+                <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/[0.05] text-white/60 text-[13px]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> javob bermoqda…
                 </div>
               )}
@@ -315,14 +315,14 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
               <AnimatePresence>
                 {showEv && (
                   <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid sm:grid-cols-2 gap-1.5">
-                    {evidence.length === 0 && <div className="text-[12.5px] text-white/55">Hozircha ko‘rsatish mumkin bo‘lgan dalil yo‘q — ekspertiza xulosalarini kuting.</div>}
+                    {evidence.length === 0 && <div className="text-[13px] text-white/55">Hozircha ko‘rsatish mumkin bo‘lgan dalil yo‘q — ekspertiza xulosalarini kuting.</div>}
                     {evidence.map((e) => (
                       <button
                         key={e.id}
                         type="button"
                         disabled={p.presented.includes(e.id)}
                         onClick={() => present(e.id)}
-                        className="text-left rounded-xl border border-white/12 bg-white/[0.03] hover:border-ds-accent px-3 py-2 text-[12.5px] text-white/85 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                        className="text-left rounded-xl border border-white/12 bg-white/[0.03] hover:border-ds-accent px-3 py-2 text-[13px] text-white/85 cursor-pointer disabled:opacity-40 disabled:cursor-default"
                       >
                         <b className="block text-white">{e.title}</b>
                         {e.text}
@@ -367,8 +367,8 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
                                     ? 'Tinglayapman — savolingizni ayting'
                                     : 'Tinglayapman — erkin hikoya qilishni taklif qiling'}
                       </div>
-                      <div className="text-[11.5px] text-white/50 truncate">{heard ? `Oxirgi savol: «${heard}»` : 'Mikrofonga aniq, oddiy tezlikda gapiring. Sukut 1,3 soniya — savol tugadi.'}</div>
-                      {loop.error && loop.state !== 'error' && <div className="text-[11px] text-rose-300 truncate">{loop.error}</div>}
+                      <div className="text-xs text-white/50 truncate">{heard ? `Oxirgi savol: «${heard}»` : 'Mikrofonga aniq, oddiy tezlikda gapiring. Sukut 1,3 soniya — savol tugadi.'}</div>
+                      {loop.error && loop.state !== 'error' && <div className="text-xs text-rose-300 truncate">{loop.error}</div>}
                     </div>
                   </div>
                   {answering && (
@@ -421,7 +421,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
                               el?.setSelectionRange(el.value.length, el.value.length);
                             }, 0);
                           }}
-                          className="shrink-0 px-2.5 py-1 rounded-full border border-white/12 text-[11.5px] text-white/70 hover:text-white hover:border-ds-accent cursor-pointer"
+                          className="shrink-0 px-2.5 py-1 rounded-full border border-white/12 text-xs text-white/70 hover:text-white hover:border-ds-accent cursor-pointer"
                         >
                           {st}…
                         </button>
@@ -465,7 +465,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
                 </>
               )}
               {!voiceMode && answering && (
-                <div className="flex items-center gap-2 text-[11.5px] text-white/55">
+                <div className="flex items-center gap-2 text-xs text-white/55">
                   <span className="inline-flex gap-0.5 items-end h-3" aria-hidden="true">
                     {[0, 1, 2].map((k) => (
                       <span key={k} className="w-0.5 h-full bg-cyan-300 rounded-full animate-eq-bar" style={{ animationDelay: `${k * 0.12}s` }} />
@@ -478,13 +478,13 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
                 </div>
               )}
               {p.silent && (
-                <button type="button" onClick={() => setP(() => ({ silent: false }))} className="text-[12px] text-ds-accent hover:underline cursor-pointer">
+                <button type="button" onClick={() => setP(() => ({ silent: false }))} className="text-xs text-ds-accent hover:underline cursor-pointer">
                   Tanaffus: gumon qilinuvchiga advokat bilan maslahatlashishga imkon berish (JPK 230)
                 </button>
               )}
               {/* So'roqni yakunlash — savol maydoni ostida, holat bilan birga */}
               <div className="flex items-center gap-3 pt-2 border-t border-white/10">
-                <div className="min-w-0 flex-1 text-[12px] leading-snug">
+                <div className="min-w-0 flex-1 text-xs leading-snug">
                   <div className="text-white/70">
                     Savollar: <b className={questions >= MIN_QUESTIONS ? 'text-emerald-300' : 'text-amber-300'}>{questions}</b>
                     {questions < MIN_QUESTIONS && <span className="text-white/45"> (kamida {MIN_QUESTIONS})</span>} · Rasmiy:{' '}
@@ -509,7 +509,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
             </div>
             )}
             {p.finished && (
-              <div className="border-t border-white/10 px-3 py-2.5 flex items-center gap-2 text-[12.5px] text-emerald-200">
+              <div className="border-t border-white/10 px-3 py-2.5 flex items-center gap-2 text-[13px] text-emerald-200">
                 <CheckCircle2 className="w-4 h-4 shrink-0" /> So‘roq yakunlandi — bayonnomani to‘ldirib, «Tekshirish»ni bosing.
               </div>
             )}
@@ -521,22 +521,22 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
       <div className="grid grid-cols-[128px_minmax(0,1fr)] gap-3 items-start">
         <PersonPortrait pid={pid} size="lg" speaking={speaking} editable />
         <div className="min-w-0 space-y-1.5 pt-0.5">
-          <span className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider ${pid === 'gumon' ? 'bg-rose-500/12 text-rose-500' : pid === 'jabrlanuvchi' ? 'bg-amber-500/12 text-amber-600' : 'bg-ds-primary/12 text-ds-primary'}`}>
+          <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${pid === 'gumon' ? 'bg-rose-500/12 text-rose-500' : pid === 'jabrlanuvchi' ? 'bg-amber-500/12 text-amber-600' : 'bg-ds-primary/12 text-ds-primary'}`}>
             {meta.role}
           </span>
           <div className="text-[14px] font-bold text-ds-fg leading-tight">{meta.fio}</div>
-          <div className="text-[11.5px] text-ds-muted leading-snug">{meta.born}</div>
-          <div className="text-[11.5px] text-ds-muted leading-snug">{meta.work}</div>
-          <div className="text-[11px] text-ds-muted font-mono">{`Huquqlar: JPK ${meta.rightsLaw}`}{pid === 'gumon' ? ' · himoyachi bilan' : ' · JK 238/240'}</div>
+          <div className="text-xs text-ds-muted leading-snug">{meta.born}</div>
+          <div className="text-xs text-ds-muted leading-snug">{meta.work}</div>
+          <div className="text-xs text-ds-muted font-mono">{`Huquqlar: JPK ${meta.rightsLaw}`}{pid === 'gumon' ? ' · himoyachi bilan' : ' · JK 238/240'}</div>
         </div>
       </div>
       {pid === 'gumon' && (
         <div className="flex items-center gap-2.5 rounded-2xl bg-ds-surface-2 px-2.5 py-2">
           <PersonPortrait pid="advokat" size="sm" />
           <div className="min-w-0">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-ds-muted">Himoyachi</div>
-            <div className="text-[12.5px] font-semibold text-ds-fg leading-tight truncate">{LAWYER.fio}</div>
-            <div className="text-[11px] text-ds-muted truncate">{LAWYER.org} · order {LAWYER.order}</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-ds-muted">Himoyachi</div>
+            <div className="text-[13px] font-semibold text-ds-fg leading-tight truncate">{LAWYER.fio}</div>
+            <div className="text-xs text-ds-muted truncate">{LAWYER.org} · order {LAWYER.order}</div>
           </div>
         </div>
       )}
@@ -546,7 +546,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
         const label = p.silent ? 'Ko‘rsatma bermayapti' : v < 30 ? 'Yopiq — bosimni to‘xtating' : v < 60 ? 'Ehtiyotkor' : 'Ochiq — samarali muloqot';
         return (
           <div title="Ochiq savollar ishonchni oshiradi; yo‘naltiruvchi savol, bosim va tahdid — pasaytiradi">
-            <div className="flex items-center justify-between text-[11.5px] mb-1">
+            <div className="flex items-center justify-between text-xs mb-1">
               <span className="font-semibold text-ds-muted">Muloqot ishonchi</span>
               <span className="text-ds-fg font-semibold">{label}</span>
             </div>
@@ -567,18 +567,18 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
         </button>
         <PersonPortrait pid={pid} size="md" speaking={speaking} />
         <div className="min-w-0 mr-auto">
-          <div className="text-[12px] font-bold uppercase tracking-wider text-ds-accent">{meta.role}</div>
+          <div className="text-xs font-bold uppercase tracking-wider text-ds-accent">{meta.role}</div>
           <div className="text-lg font-extrabold text-ds-fg leading-tight">{meta.fio}</div>
-          <div className="text-[12.5px] text-ds-muted">
+          <div className="text-[13px] text-ds-muted">
             {meta.born} · {meta.work}
           </div>
         </div>
-        <div className="text-right text-[12.5px] text-ds-muted">
+        <div className="text-right text-[13px] text-ds-muted">
           So‘roq vaqti: <b className="text-ds-fg font-mono">{meta.time.start} — {meta.time.end}</b>
           {pid === 'gumon' && <div>Himoyachi: {LAWYER.fio}</div>}
         </div>
         {p.preDone && (
-          <div className="flex items-center gap-3 text-[12.5px]">
+          <div className="flex items-center gap-3 text-[13px]">
             <span className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-xl bg-ds-surface-2 text-ds-fg font-semibold" title="Aniqlangan holatlar">
               <CircleDot className="w-3.5 h-3.5 text-ds-success" /> {found.length}/{meta.facts.length}
             </span>
@@ -602,7 +602,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
             <DemoSkip label="Demo: tayyorgarlik" onClick={() => patch((r) => demoSection.s5Pre(r, pid))} />
           </div>
           <div>
-            <div className="text-[12px] font-bold uppercase tracking-wider text-ds-muted mb-2">Qayerda so‘roq qilasiz? <span className="font-mono normal-case">JPK 96</span></div>
+            <div className="text-xs font-bold uppercase tracking-wider text-ds-muted mb-2">Qayerda so‘roq qilasiz? <span className="font-mono normal-case">JPK 96</span></div>
             <div className="grid sm:grid-cols-3 gap-2">
               {meta.places.map((pl) => (
                 <button
@@ -610,7 +610,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
                   type="button"
                   onClick={() => setP(() => ({ place: pl.id }))}
                   aria-pressed={p.place === pl.id}
-                  className={`text-left rounded-2xl border-2 p-3 text-[13.5px] cursor-pointer transition-colors ${p.place === pl.id ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-fg hover:border-ds-border-strong'}`}
+                  className={`text-left rounded-2xl border-2 p-3 text-[13px] cursor-pointer transition-colors ${p.place === pl.id ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-fg hover:border-ds-border-strong'}`}
                 >
                   {pl.title}
                 </button>
@@ -618,7 +618,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
             </div>
           </div>
           <div>
-            <div className="text-[12px] font-bold uppercase tracking-wider text-ds-muted mb-2">So‘roqdan oldin nima qilasiz?</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-ds-muted mb-2">So‘roqdan oldin nima qilasiz?</div>
             <div className="grid md:grid-cols-2 gap-2">
               {PRE_ACTIONS.map((a) => {
                 const on = p.pre.includes(a.id);
@@ -631,7 +631,7 @@ export const Stage5Room: React.FC<{ store: RouteStore; pid: PersonId; onBack: ()
                     className={`flex items-start gap-2.5 text-left rounded-2xl border p-3 cursor-pointer transition-colors ${on ? 'border-ds-accent/60 bg-ds-accent/5' : 'border-ds-border hover:border-ds-border-strong'}`}
                   >
                     <span className={`mt-0.5 w-5 h-5 rounded-md border-2 shrink-0 flex items-center justify-center ${on ? 'bg-ds-accent border-ds-accent text-[#04121A]' : 'border-ds-border-strong'}`}>{on && <CheckCircle2 className="w-3.5 h-3.5" />}</span>
-                    <span className="text-[13.5px] text-ds-fg leading-snug">{a.title}</span>
+                    <span className="text-[13px] text-ds-fg leading-snug">{a.title}</span>
                   </button>
                 );
               })}

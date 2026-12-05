@@ -180,6 +180,41 @@ export const MENTOR_STAGES: Record<number, MentorStage> = {
       },
     ],
   },
+  6: {
+    task: 'Ayblov uchun maqbul dalillarni tanlang, qilmishni kvalifikatsiya qiling va ayblanuvchi tariqasida jalb qilish qarorini yozing; ayblovni qonuniy e’lon qiling, sherik bo‘yicha qaror qabul qiling, ish materiallari bilan tanishtiring va ayblov xulosasini prokurorga yuboring.',
+    hints: [
+      {
+        q: 'Qaysi ma’lumot dalil bo‘ladi?',
+        a: 'Har bir ma’lumotga savol bering: manbasi ma’lummi, qonuniy yo‘l bilan olinganmi, qilmishga taalluqlimi (JPK 81)? Bosim bilan olingan ko‘rsatma-chi (JPK 88)?',
+        keys: ['dalil', 'maqbul', 'anonim', 'tezkor', 'sudlan'],
+      },
+      {
+        q: 'Ayblovni qanday e’lon qilaman?',
+        a: 'Kim ishtirok etishi shart (JPK 46)? Ayblanuvchi nimani bilishi va olishi kerak (JPK 361)? Uni JK 238 bo‘yicha ogohlantirish kerakmi — u guvoh emas-ku?',
+        keys: ['elon', 'ayblanuvchi', 'soroq', 'advokat', 'huquq'],
+      },
+      {
+        q: 'Yangi fakt chiqdi — nima qilaman?',
+        a: 'Ayblov yangi holatga mos kelmasa, uni o‘zgartirish yoki to‘ldirish va qayta e’lon qilish kerak (JPK 362). Qaysi belgi qo‘shiladi va qaysi dalil uni tasdiqlaydi?',
+        keys: ['yangi', 'toldir', 'sherik', 'guruh', '362'],
+      },
+      {
+        q: 'Sherik topilmadi — nima qilaman?',
+        a: 'Ayblanuvchi ishini sherik topilguncha ushlab tursangiz nima bo‘ladi? JPK 332-moddadagi imkoniyatni o‘ylab ko‘ring.',
+        keys: ['javlon', 'sherik', 'ajrat', 'toxtat', 'qidiruv'],
+      },
+      {
+        q: 'Iltimosni qondirish kerakmi?',
+        a: 'Iltimos ish uchun ahamiyatli holatni aniqlashga qaratilganmi (JPK 377)? Alibi tekshirilmasa, prokuror nima deydi?',
+        keys: ['iltimos', 'alibi', 'onasi', 'davo', 'tanishtir'],
+      },
+      {
+        q: 'Ayblov xulosasiga nimalar yoziladi?',
+        a: 'JPK 379 tuzilmasini eslang: mohiyat, dalillar, ayblanuvchi munosabati, himoya dalillari va ularning tekshirilishi, holatlar, zarar, xulosa qismi. Ilovalarda nima bo‘ladi (JPK 380)? Ayblanuvchi kim — faqat jalb qilingan shaxsmi?',
+        keys: ['xulosa', 'ayblov xulosasi', 'ilova', 'prokuror', '379'],
+      },
+    ],
+  },
 };
 
 export function mentorStage(stage: number): MentorStage {

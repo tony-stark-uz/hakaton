@@ -21,6 +21,10 @@ import { caseOpened } from './FileIntoCase';
 import { Q4_STATIC, type Q4Fields } from './stage4Qaror';
 import { P5_CAPTION, P5_LAYOUT, P5_TITLE, type P5Fields } from './stage5Protocol';
 import { INTERROGATION_DATE, PERSONS } from './stage5Data';
+import { S6_DOCS } from './stage6Docs';
+import { CHARGE_DATE, END_DATE, SPLIT_DATE, accusedProtocolLines, familiarizationLines } from './stage6Data';
+import { Stage6Sheet } from './Stage6Sheet';
+import { initials } from './docEngine';
 
 type DocId =
   | 'raport'
@@ -33,7 +37,12 @@ type DocId =
   | 'soroq-guvoh'
   | 'soroq-jabrlanuvchi'
   | 'soroq-gumon'
-  | `xulosa-${ExpertiseId}`;
+  | `xulosa-${ExpertiseId}`
+  | 's6-jalb'
+  | 's6-soroq'
+  | 's6-ajratish'
+  | 's6-tanish'
+  | 's6-xulosa';
 
 interface FolderDoc {
   id: DocId;
@@ -44,11 +53,6 @@ interface FolderDoc {
 }
 
 const lead = (v?: string) => (v ?? '').split(',')[0].trim();
-const initials = (fio: string) => {
-  const [last, first, mid] = fio.trim().split(/\s+/);
-  if (!last) return '';
-  return `${first ? first[0] + '.' : ''}${mid ? mid[0] + '.' : ''}${last}`;
-};
 /** Ko'p qatorli maydon — har bir qator alohida abzats (qizil qator, kenglik bo'yicha) */
 const Paras: React.FC<{ text?: string }> = ({ text }) => (
   <>
@@ -77,6 +81,11 @@ const chronoOrder = (otherTypes: ExpertiseId[], arrivedTypes: ExpertiseId[]): Do
   'soroq-jabrlanuvchi',
   'soroq-gumon',
   ...arrivedTypes.map((t) => `xulosa-${t}` as DocId),
+  's6-jalb',
+  's6-soroq',
+  's6-ajratish',
+  's6-tanish',
+  's6-xulosa',
 ];
 
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
@@ -126,9 +135,15 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
       if (route.s5.persons[k].doc.accepted) list.push({ id: `soroq-${k}`, title: `${P5_TITLE[k]} (${PERSONS[k].short})`, date: INTERROGATION_DATE, pages: 2, icon: FileText });
     });
     arrivedList.forEach((a) => list.push({ id: `xulosa-${a.type}`, title: `Ekspert xulosasi — ${a.title} ekspertiza`, date: dateAfter(a.days), pages: 2, icon: FlaskConical }));
+    const s6 = route.s6;
+    if (s6.jalb.accepted || s6.announced) list.push({ id: 's6-jalb', title: 'Ayblanuvchi tariqasida jalb qilish to‘g‘risida qaror', date: CHARGE_DATE, pages: 1, icon: FileText });
+    if (s6.announced) list.push({ id: 's6-soroq', title: `Ayblanuvchini so‘roq qilish bayonnomasi (${PERSONS.gumon.short})`, date: CHARGE_DATE, pages: 1, icon: FileText });
+    if (s6.ajratish.accepted) list.push({ id: 's6-ajratish', title: 'Materiallarni alohida ish yuritishga ajratish to‘g‘risida qaror', date: SPLIT_DATE, pages: 1, icon: FileText });
+    if (s6.familiarized) list.push({ id: 's6-tanish', title: 'Ish materiallari bilan tanishtirish bayonnomasi', date: END_DATE, pages: 1, icon: FileText });
+    if (s6.done) list.push({ id: 's6-xulosa', title: 'Ayblov xulosasi', date: END_DATE, pages: 2, icon: FileText });
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.registered, route.s2p.accepted, route.s3.dec.accepted, route.s3.sentAt, route.s4.done, route.s5.persons, main, otherKey, arrivedKey]);
+  }, [route.registered, route.s2p.accepted, route.s3.dec.accepted, route.s3.sentAt, route.s4.done, route.s5.persons, route.s6, main, otherKey, arrivedKey]);
   const CHRONO = useMemo(() => chronoOrder(otherTypes, arrivedList.map((a) => a.type)), [otherKey, arrivedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Talaba tartibi + yangi qo'shilganlar (xronologik)
@@ -525,6 +540,26 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
         </>
       );
     }
+    if (id === 's6-jalb' || id === 's6-ajratish' || id === 's6-xulosa') {
+      const key = id.slice(3) as 'jalb' | 'ajratish' | 'xulosa';
+      return page(<Stage6Sheet spec={S6_DOCS[key]} fields={route.s6[key].fields} student={student} readOnly prefix="folder" />);
+    }
+    if (id === 's6-soroq' || id === 's6-tanish') {
+      const lines = id === 's6-soroq' ? accusedProtocolLines(route, student) : familiarizationLines(route, student);
+      return page(
+        <>
+          <P c b>
+            {id === 's6-soroq' ? 'AYBLANUVCHINI SO‘ROQ QILISH BAYONNOMASI' : 'ISH MATERIALLARI BILAN TANISHTIRISH BAYONNOMASI'}
+          </P>
+          <div className="bn-gap" />
+          {lines.map((l, i) => (
+            <P key={i}>{l}</P>
+          ))}
+          <div className="bn-gap" />
+          <P np>Yunusobod tumani IIB Tergov bo‘limi tergovchisi ____________ {student}</P>
+        </>
+      );
+    }
     if (id === 'qozgatish') {
       const q = route.s4.dec.fields as Q4Fields;
       const qv = (k: keyof Q4Fields) => (q[k] ?? '').trim() || '________';
@@ -621,10 +656,10 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
                 <FolderOpen className="w-5 h-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-mono tracking-wider text-ds-muted uppercase">{mode === 'sew' ? 'Jinoyat ishi' : 'Tekshiruv materiali (ish qo‘zg‘atilgunga qadar)'}</div>
+                <div className="text-xs font-mono tracking-wider text-ds-muted uppercase">{mode === 'sew' ? 'Jinoyat ishi' : 'Tekshiruv materiali (ish qo‘zg‘atilgunga qadar)'}</div>
                 <div className="font-bold text-ds-fg truncate">{label}</div>
               </div>
-              <span className="text-[12px] font-mono text-ds-muted">{docs.length} hujjat · {1 + docs.reduce((n, d) => n + d.pages, 0)} varaq</span>
+              <span className="text-xs font-mono text-ds-muted">{docs.length} hujjat · {1 + docs.reduce((n, d) => n + d.pages, 0)} varaq</span>
               <button type="button" onClick={onClose} aria-label="Yopish" className="w-9 h-9 rounded-full flex items-center justify-center text-ds-muted hover:text-ds-fg hover:bg-ds-surface-2 cursor-pointer transition-colors">
                 <X className="w-4 h-4" />
               </button>
@@ -642,7 +677,7 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
                     <ListOrdered className="w-4 h-4 text-ds-accent shrink-0" />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[13px] font-semibold text-ds-fg">Ish materiallari ro‘yxati</span>
-                      <span className="block text-[11px] text-ds-muted">avtomatik · varaq 1</span>
+                      <span className="block text-xs text-ds-muted">avtomatik · varaq 1</span>
                     </span>
                   </button>
                   {docs.length === 0 && <div className="text-[13px] text-ds-muted p-3">Papka hali bo‘sh. Hujjatlar qabul qilingach shu yerga tushadi.</div>}
@@ -677,11 +712,11 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
                         } ${over === d.id && drag && drag !== d.id ? 'ring-2 ring-amber-400' : ''} ${drag === d.id ? 'opacity-50' : ''}`}
                       >
                         <GripVertical className="w-4 h-4 text-ds-muted shrink-0 cursor-grab" aria-hidden />
-                        <span className="w-6 h-6 rounded-md bg-ds-surface-2 text-[11px] font-mono font-bold text-ds-fg flex items-center justify-center shrink-0">{i + 1}</span>
+                        <span className="w-6 h-6 rounded-md bg-ds-surface-2 text-xs font-mono font-bold text-ds-fg flex items-center justify-center shrink-0">{i + 1}</span>
                         <Icon className="w-4 h-4 text-ds-muted shrink-0" />
                         <span className="flex-1 min-w-0">
                           <span className="block text-[13px] font-semibold text-ds-fg leading-tight">{d.title}</span>
-                          <span className="block text-[11px] text-ds-muted">varaq {pagesOf(d.id)}</span>
+                          <span className="block text-xs text-ds-muted">varaq {pagesOf(d.id)}</span>
                         </span>
                         <span className="flex flex-col opacity-60 group-hover:opacity-100 transition-opacity">
                           <button type="button" aria-label="Yuqoriga" disabled={i === 0} onClick={(e) => (e.stopPropagation(), move(d.id, -1))} className="w-6 h-5 flex items-center justify-center rounded text-ds-muted hover:text-ds-fg disabled:opacity-30 cursor-pointer disabled:cursor-default">
@@ -695,7 +730,7 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
                     );
                   })}
                 </div>
-                <div className="p-3 border-t border-ds-border flex items-center justify-between gap-2 text-[11px] text-ds-muted">
+                <div className="p-3 border-t border-ds-border flex items-center justify-between gap-2 text-xs text-ds-muted">
                   <span>Sudrang yoki ↑↓ — tartib o‘zgaradi</span>
                   <button type="button" onClick={() => setOrder([])} disabled={chrono} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-ds-border hover:text-ds-fg disabled:opacity-40 cursor-pointer disabled:cursor-default">
                     <RotateCcw className="w-3 h-3" /> Xronologik
@@ -708,7 +743,7 @@ export const CaseFolder: React.FC<{ store: RouteStore; open: boolean; onClose: (
                 <div className="flex items-center gap-2 px-4 py-2 border-b border-ds-border">
                   <span className="text-[13px] font-semibold text-ds-fg truncate flex-1">{selTitle}</span>
                   {sel !== 'sxema' && (
-                    <button type="button" onClick={print} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ds-border text-[12px] text-ds-fg hover:border-ds-accent cursor-pointer transition-colors">
+                    <button type="button" onClick={print} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ds-border text-xs text-ds-fg hover:border-ds-accent cursor-pointer transition-colors">
                       <Printer className="w-3.5 h-3.5" /> Chop etish
                     </button>
                   )}

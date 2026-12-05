@@ -57,28 +57,28 @@ export const Stage5Detention: React.FC<{ store: RouteStore; onBack: () => void }
           <ArrowLeft className="w-4 h-4" /> Doska
         </button>
         <div className="min-w-0 mr-auto">
-          <div className="text-[12px] font-bold uppercase tracking-wider text-ds-accent">Ushlab turish · JPK 221–226</div>
+          <div className="text-xs font-bold uppercase tracking-wider text-ds-accent">Ushlab turish · JPK 221–226</div>
           <div className="text-lg font-extrabold text-ds-fg leading-tight">Karimov Sardor Baxtiyorovich</div>
         </div>
         {!locked && <DemoSkip label="Demo: ushlash" onClick={() => patch((r) => demoSection.s5Detain(r))} />}
       </section>
 
       <section className="rounded-[28px] p-5 text-white bg-[linear-gradient(140deg,#7C2D12_0%,#B45309_60%,#D97706_100%)]">
-        <div className="text-[12px] text-amber-100 font-semibold">Tezkor ma’lumot · 13:40</div>
-        <p className="mt-1 text-[14.5px] leading-snug">{DETAIN_NEWS}</p>
-        <p className="mt-2 text-[12px] text-amber-100/90">Ushlab turish bayonnomasini navbatchi rahbar topshirig‘i bilan darhol tuzadi (JPK 225). Sizning vazifangiz — asosni, ushlashdagi harakatlarni va muddatlarni to‘g‘ri belgilash.</p>
+        <div className="text-xs text-amber-100 font-semibold">Tezkor ma’lumot · 13:40</div>
+        <p className="mt-1 text-sm leading-snug">{DETAIN_NEWS}</p>
+        <p className="mt-2 text-xs text-amber-100/90">Ushlab turish bayonnomasini navbatchi rahbar topshirig‘i bilan darhol tuzadi (JPK 225). Sizning vazifangiz — asosni, ushlashdagi harakatlarni va muddatlarni to‘g‘ri belgilash.</p>
       </section>
 
       <section className="rounded-[28px] bg-ds-surface p-4 sm:p-5 space-y-3">
-        <h2 className="text-base font-bold text-ds-fg flex items-center gap-2"><Scale className="w-5 h-5 text-ds-accent" /> Ushlash asosi <span className="text-[12px] font-mono text-ds-muted font-normal">{GROUNDS_LAW}</span></h2>
+        <h2 className="text-base font-bold text-ds-fg flex items-center gap-2"><Scale className="w-5 h-5 text-ds-accent" /> Ushlash asosi <span className="text-xs font-mono text-ds-muted font-normal">{GROUNDS_LAW}</span></h2>
         <div className="grid md:grid-cols-2 gap-2">
           {GROUNDS.map((g) => {
             const on = det.grounds.includes(g.id);
             const ok = locked && g.ok === on;
             return (
               <button key={g.id} type="button" onClick={() => toggle('grounds', g.id)} aria-pressed={on} disabled={locked} className={`text-left rounded-2xl border-2 p-3 transition-colors ${on ? 'border-ds-accent bg-ds-accent/10' : 'border-ds-border'} ${locked ? 'cursor-default' : 'cursor-pointer hover:border-ds-border-strong'}`}>
-                <div className="text-[13.5px] text-ds-fg leading-snug">{g.title}</div>
-                {locked && <div className={`text-[12px] mt-1 ${ok ? 'text-ds-success' : 'text-ds-danger'}`}>{g.why}</div>}
+                <div className="text-[13px] text-ds-fg leading-snug">{g.title}</div>
+                {locked && <div className={`text-xs mt-1 ${ok ? 'text-ds-success' : 'text-ds-danger'}`}>{g.why}</div>}
               </button>
             );
           })}
@@ -86,16 +86,16 @@ export const Stage5Detention: React.FC<{ store: RouteStore; onBack: () => void }
       </section>
 
       <section className="rounded-[28px] bg-ds-surface p-4 sm:p-5 space-y-3">
-        <h2 className="text-base font-bold text-ds-fg flex items-center gap-2"><Handshake className="w-5 h-5 text-ds-accent" /> Ushlash paytidagi harakatlar <span className="text-[12px] font-mono text-ds-muted font-normal">JPK 217, 224</span></h2>
+        <h2 className="text-base font-bold text-ds-fg flex items-center gap-2"><Handshake className="w-5 h-5 text-ds-accent" /> Ushlash paytidagi harakatlar <span className="text-xs font-mono text-ds-muted font-normal">JPK 217, 224</span></h2>
         <div className="grid md:grid-cols-2 gap-2">
           {DETAIN_ACTS.map((a) => {
             const on = det.acts.includes(a.id);
             return (
               <button key={a.id} type="button" onClick={() => toggle('acts', a.id)} aria-pressed={on} disabled={locked} className={`flex items-start gap-2.5 text-left rounded-2xl border p-3 transition-colors ${on ? 'border-ds-accent/60 bg-ds-accent/5' : 'border-ds-border'} ${locked ? 'cursor-default' : 'cursor-pointer hover:border-ds-border-strong'}`}>
                 <span className={`mt-0.5 w-5 h-5 rounded-md border-2 shrink-0 flex items-center justify-center ${on ? 'bg-ds-accent border-ds-accent text-[#04121A]' : 'border-ds-border-strong'}`}>{on && <CheckCircle2 className="w-3.5 h-3.5" />}</span>
-                <span className="text-[13.5px] text-ds-fg leading-snug">
+                <span className="text-[13px] text-ds-fg leading-snug">
                   {a.title}
-                  {locked && <span className={`block text-[12px] mt-0.5 ${a.ok === on ? 'text-ds-success' : 'text-ds-danger'}`}>{a.ok ? 'shart' : 'qonunga zid'} · {a.law}</span>}
+                  {locked && <span className={`block text-xs mt-0.5 ${a.ok === on ? 'text-ds-success' : 'text-ds-danger'}`}>{a.ok ? 'shart' : 'qonunga zid'} · {a.law}</span>}
                 </span>
               </button>
             );
@@ -108,7 +108,7 @@ export const Stage5Detention: React.FC<{ store: RouteStore; onBack: () => void }
         <div className="grid md:grid-cols-3 gap-3">
           {DETAIN_TERMS.map((t) => (
             <label key={t.id} className="rounded-2xl border border-ds-border p-3 space-y-2 block">
-              <span className="block text-[13.5px] font-semibold text-ds-fg">{t.title}</span>
+              <span className="block text-[13px] font-semibold text-ds-fg">{t.title}</span>
               <select
                 value={det.terms[t.id] ?? ''}
                 disabled={locked}
@@ -124,7 +124,7 @@ export const Stage5Detention: React.FC<{ store: RouteStore; onBack: () => void }
                   </option>
                 ))}
               </select>
-              {locked && <span className={`block text-[12px] ${det.terms[t.id] === t.correct ? 'text-ds-success' : 'text-ds-danger'}`}>to‘g‘ri: {t.correct} · {t.law}</span>}
+              {locked && <span className={`block text-xs ${det.terms[t.id] === t.correct ? 'text-ds-success' : 'text-ds-danger'}`}>to‘g‘ri: {t.correct} · {t.law}</span>}
             </label>
           ))}
         </div>

@@ -77,7 +77,7 @@ export const SendToExpertise: React.FC<{
 
           {/* Sarlavha (bosqich) */}
           <div className="absolute top-8 inset-x-0 text-center pointer-events-none">
-            <div className="text-[11px] font-mono tracking-[0.3em] text-cyan-300/80">EKSPERTIZAGA YUBORISH</div>
+            <div className="text-xs font-mono tracking-[0.3em] text-cyan-300/80">EKSPERTIZAGA YUBORISH</div>
             <AnimatePresence mode="wait">
               <motion.div
                 key={Math.min(phase, 5)}
@@ -101,7 +101,7 @@ export const SendToExpertise: React.FC<{
             <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-blue-600/30 border border-cyan-300/40 flex items-center justify-center shadow-[0_0_40px_rgba(34,211,238,0.35)]">
               <Building2 className="w-10 h-10 text-cyan-200" />
             </div>
-            <div className="text-center text-[11px] leading-tight text-cyan-100/80 max-w-[150px]">IIV Ekspert-kriminalistika markazi</div>
+            <div className="text-center text-xs leading-tight text-cyan-100/80 max-w-[150px]">IIV Ekspert-kriminalistika markazi</div>
           </motion.div>
 
           {/* Paket: qaror + kuzatuv xati + konvert */}
@@ -128,12 +128,12 @@ export const SendToExpertise: React.FC<{
               animate={phase >= 2 ? { y: 112, scale: 0.52, rotate: 0, opacity: 1 } : { y: 0, opacity: 1, rotate: -3 }}
               transition={{ type: 'spring', stiffness: 140, damping: 18 }}
             >
-              <div className="text-[9px] text-center font-bold tracking-[0.25em] text-slate-800">QAROR</div>
-              <div className="text-[6px] text-center text-slate-500 mb-2">(ekspertiza tayinlash to‘g‘risida)</div>
+              <div className="text-xs text-center font-bold tracking-[0.25em] text-slate-800">QAROR</div>
+              <div className="text-xs text-center text-slate-500 mb-2">(ekspertiza tayinlash to‘g‘risida)</div>
               <Lines n={9} />
-              <div className="text-[7px] font-bold tracking-[0.2em] text-slate-700 text-center my-2">QAROR QILDIM:</div>
+              <div className="text-xs font-bold tracking-[0.2em] text-slate-700 text-center my-2">QAROR QILDIM:</div>
               <Lines n={6} />
-              <div className="absolute right-4 bottom-4 w-11 h-11 rounded-full border-2 border-blue-700/60 text-[5px] text-blue-800/80 flex items-center justify-center text-center leading-tight rotate-[-12deg]">
+              <div className="absolute right-4 bottom-4 w-11 h-11 rounded-full border-2 border-blue-700/60 text-xs text-blue-800/80 flex items-center justify-center text-center leading-tight rotate-[-12deg]">
                 TERGOV
                 <br />
                 BO‘LIMI
@@ -146,8 +146,8 @@ export const SendToExpertise: React.FC<{
               animate={phase >= 2 ? { y: 118, scale: 0.55, rotate: 0, opacity: 1 } : phase >= 1 ? { y: 0, opacity: 1, rotate: 4 } : { y: -360, opacity: 0, rotate: 8 }}
               transition={{ type: 'spring', stiffness: 150, damping: 17 }}
             >
-              <div className="text-[8px] font-bold tracking-[0.2em] text-slate-800">KUZATUV XATI</div>
-              <div className="text-[6px] text-slate-500 mb-1.5">IIV EKM boshlig‘iga · {count} ta ekspertiza</div>
+              <div className="text-xs font-bold tracking-[0.2em] text-slate-800">KUZATUV XATI</div>
+              <div className="text-xs text-slate-500 mb-1.5">IIV EKM boshlig‘iga · {count} ta ekspertiza</div>
               <Lines n={6} w={['92%', '88%', '95%', '60%', '84%', '40%']} />
             </motion.div>
             {/* konvert old cho'ntagi */}
@@ -168,14 +168,14 @@ export const SendToExpertise: React.FC<{
               />
               {/* surg'uch muhr */}
               <motion.div
-                className="absolute left-1/2 top-[88px] -translate-x-1/2 w-12 h-12 rounded-full bg-gradient-to-br from-rose-600 to-red-800 shadow-[0_4px_12px_rgba(0,0,0,0.5)] flex items-center justify-center text-[9px] font-black text-rose-100 ring-2 ring-red-900/40"
+                className="absolute left-1/2 top-[88px] -translate-x-1/2 w-12 h-12 rounded-full bg-gradient-to-br from-rose-600 to-red-800 shadow-[0_4px_12px_rgba(0,0,0,0.5)] flex items-center justify-center text-xs font-black text-rose-100 ring-2 ring-red-900/40"
                 initial={{ scale: 0, opacity: 0 }}
                 animate={phase >= 2 ? { scale: [0, 1.35, 1], opacity: 1 } : { scale: 0, opacity: 0 }}
                 transition={{ delay: phase >= 2 ? 1.0 : 0, duration: 0.4 }}
               >
                 IIB
               </motion.div>
-              <div className="absolute left-3 bottom-3 text-[8px] font-mono text-[#5C3B16]">Kimga: IIV EKM · {regNo}</div>
+              <div className="absolute left-3 bottom-3 text-xs font-mono text-[#5C3B16]">Kimga: IIV EKM · {regNo}</div>
             </motion.div>
           </motion.div>
 
@@ -230,9 +230,9 @@ export const SendToExpertise: React.FC<{
                     </div>
                   ) : (
                     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-5">
-                      <div className="text-[11px] font-mono tracking-widest text-amber-300/90">NATIJA MUDDATI</div>
+                      <div className="text-xs font-mono tracking-widest text-amber-300/90">NATIJA MUDDATI</div>
                       <div className="text-3xl font-black text-white mt-1">15–30 kun</div>
-                      <div className="text-[12px] text-white/60 mt-1">Xulosalar tayyor bo‘lgach, ish materiallariga qo‘shiladi.</div>
+                      <div className="text-xs text-white/60 mt-1">Xulosalar tayyor bo‘lgach, ish materiallariga qo‘shiladi.</div>
                       <button
                         type="button"
                         onClick={onDone}
@@ -254,7 +254,7 @@ export const SendToExpertise: React.FC<{
                 e.stopPropagation();
                 onDone();
               }}
-              className="absolute bottom-6 right-6 px-3 py-1.5 rounded-full border border-white/15 text-[12px] text-white/60 hover:text-white hover:border-white/40 cursor-pointer transition-colors"
+              className="absolute bottom-6 right-6 px-3 py-1.5 rounded-full border border-white/15 text-xs text-white/60 hover:text-white hover:border-white/40 cursor-pointer transition-colors"
             >
               O‘tkazib yuborish · Esc
             </button>

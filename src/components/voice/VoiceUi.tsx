@@ -88,7 +88,7 @@ export const VoiceToggle: React.FC<{ className?: string }> = ({ className = '' }
       aria-pressed={auto}
       aria-label={auto ? 'Ovozli o‘qishni o‘chirish' : 'Ovozli o‘qishni yoqish'}
       title={auto ? 'O‘zbekcha ovoz: yoqilgan' : 'O‘zbekcha ovoz: o‘chirilgan'}
-      className={`inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border text-[12px] font-semibold cursor-pointer transition-colors ${auto ? 'border-ds-accent/50 text-ds-accent bg-ds-accent/10' : 'border-ds-border text-ds-muted hover:text-ds-fg'} ${className}`}
+      className={`inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${auto ? 'border-ds-accent/50 text-ds-accent bg-ds-accent/10' : 'border-ds-border text-ds-muted hover:text-ds-fg'} ${className}`}
     >
       {auto ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />} Ovoz
     </button>

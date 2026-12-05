@@ -1,10 +1,11 @@
 // 5-bosqich: so'roq bayonnomasi (guvoh / jabrlanuvchi / gumon qilinuvchi).
 // Asosiy qoida (JPK 106): bayonnomaga faqat haqiqatda aytilgan ko'rsatma yoziladi — aytilmagan fakt «uydirma» hisoblanadi.
 // Normalar: JPK 88, 90, 98, 100, 101, 103, 106, 107, 111, 117, 119. Huquqshunos tomonidan tekshirilishi kerak.
-import { ACCEPT_THRESHOLD, analyse, common, normalizeText, re, type CheckFn, type NormDoc } from '../../utils/practiceEngine';
+import { common, normalizeText, re, type CheckFn, type NormDoc } from '../../utils/practiceEngine';
 import type { PersonId, S5Person } from './routeStore';
 import { FORMAL_TOPICS, INTERROGATION_DATE, LAWYER, PERSONS, REL_ROWS, type FormalId } from './stage5Data';
 import { transcriptText } from './stage5Engine';
+import { runDocChecks, type DocOutcome, type DocReport } from './docEngine';
 
 export type P5FieldId =
   | 'sana' | 'hudud' | 'tuzuvchi' | 'joy' | 'ishtirok' | 'boshlandi' | 'tugadi'
@@ -210,46 +211,9 @@ export function buildP5Checks(ctx: P5Ctx): P5Check[] {
   return checks;
 }
 
-export interface P5Outcome {
-  id: string;
-  label: string;
-  norm: string;
-  critical: boolean;
-  passed: boolean;
-  fields: P5FieldId[];
-}
-export interface P5Report {
-  score: number;
-  outcomes: P5Outcome[];
-  criticalMissing: P5Outcome[];
-  accepted: boolean;
-}
-
-export function runP5Checks(fields: P5Fields, checks: P5Check[]): P5Report {
-  const cache = new Map<string, NormDoc>();
-  const doc = (ids: P5FieldId[]) => {
-    const k = ids.join('+');
-    if (!cache.has(k)) cache.set(k, analyse(ids.map((i) => fields[i] ?? '').join(' \n ')));
-    return cache.get(k)!;
-  };
-  let got = 0;
-  let max = 0;
-  const outcomes = checks.map((c) => {
-    let passed = false;
-    try {
-      passed = c.testFields ? c.testFields(fields) : c.each ? c.fields.every((f) => c.test(doc([f]))) : c.test(doc(c.fields));
-    } catch {
-      passed = false;
-    }
-    const w = c.critical ? 2 : 1;
-    max += w;
-    if (passed) got += w;
-    return { id: c.id, label: c.label, norm: c.norm, critical: Boolean(c.critical), passed, fields: c.fields };
-  });
-  const score = max ? Math.round((got / max) * 100) : 0;
-  const criticalMissing = outcomes.filter((o) => o.critical && !o.passed);
-  return { score, outcomes, criticalMissing, accepted: score >= ACCEPT_THRESHOLD && criticalMissing.length === 0 };
-}
+export type P5Outcome = DocOutcome<P5FieldId>;
+export type P5Report = DocReport<P5FieldId>;
+export const runP5Checks = (fields: P5Fields, checks: P5Check[]): P5Report => runDocChecks<P5FieldId>(fields, checks);
 
 /** Namuna — talabaning o'z stenogrammasidan (JPK 106: aytilgan so'zlar) */
 export function buildP5Sample(ctx: P5Ctx): P5Fields {

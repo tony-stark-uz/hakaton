@@ -63,7 +63,7 @@ export const ViolationToaster: React.FC<{ violations: RouteViolation[] }> = ({ v
                   <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-ds-danger text-white">−{v.cost} ball</span>
                 </div>
                 <p className="text-sm text-ds-fg mt-1 leading-snug">{v.text}</p>
-                <p className="text-[11px] font-mono text-ds-muted mt-1">{v.law}</p>
+                <p className="text-xs font-mono text-ds-muted mt-1">{v.law}</p>
               </div>
               <button
                 type="button"
@@ -280,7 +280,7 @@ export const StageErrors: React.FC<{ violations: RouteViolation[]; title: string
               <span className="shrink-0 w-12 text-center text-xs font-mono font-bold text-white bg-ds-danger rounded-lg py-1 self-start">−{v.cost}</span>
               <div className="min-w-0">
                 <div className="text-sm text-ds-fg leading-snug">{v.text}</div>
-                <div className="text-[11px] font-mono text-ds-muted mt-0.5">{v.law}</div>
+                <div className="text-xs font-mono text-ds-muted mt-0.5">{v.law}</div>
               </div>
             </motion.li>
           ))}

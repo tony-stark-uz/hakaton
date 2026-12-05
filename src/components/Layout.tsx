@@ -155,7 +155,8 @@ export const Layout: React.FC<LayoutProps> = ({
     handleSelectNav(view);
   };
 
-  const activeLabel = state.activeView === 'profile' ? 'Profil' : NAV_ITEMS.find((n) => n.id === state.activeView)?.label ?? 'E-Poligon';
+  const EXTRA_LABEL: Partial<Record<NavView, string>> = { profile: 'Profil', analytics: 'O‘qituvchi paneli', crime_scene_3d: '3D xona', presentation: 'Taqdimot' };
+  const activeLabel = EXTRA_LABEL[state.activeView] ?? NAV_ITEMS.find((n) => n.id === state.activeView)?.label ?? 'E-Poligon';
   const q = query.trim().toLowerCase();
   const results = q
     ? [
@@ -266,7 +267,7 @@ export const Layout: React.FC<LayoutProps> = ({
                         >
                           <Icon className="w-5 h-5" />
                         </span>
-                        <span className="text-[10.5px] font-medium leading-tight text-center px-1">{item.label}</span>
+                        <span className="text-xs font-medium leading-tight text-center px-1">{item.label}</span>
                       </motion.a>
                     );
                   })}
@@ -341,7 +342,7 @@ export const Layout: React.FC<LayoutProps> = ({
                         className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-ds-surface-2 cursor-pointer"
                       >
                         <span className="text-ds-fg">{r.label}</span>
-                        <span className="text-[11px] text-ds-muted">{r.hint}</span>
+                        <span className="text-xs text-ds-muted">{r.hint}</span>
                       </button>
                     </li>
                   ))}
@@ -370,7 +371,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 >
                   <div className="text-right leading-tight hidden md:block">
                     <div className="text-sm font-semibold text-ds-fg">{state.studentName}</div>
-                    <div className="text-[11px] text-ds-muted font-mono">{state.studentGroup}</div>
+                    <div className="text-xs text-ds-muted font-mono">{state.studentGroup}</div>
                   </div>
                   <UserAvatar user={user} />
                   <ChevronDown className={`w-4 h-4 text-ds-muted transition-transform hidden sm:block ${menuOpen ? 'rotate-180' : ''}`} />
@@ -390,7 +391,7 @@ export const Layout: React.FC<LayoutProps> = ({
                           <UserAvatar user={user} />
                           <div className="min-w-0">
                             <div className="text-sm font-bold text-ds-fg truncate">{state.studentName}</div>
-                            <div className="text-[11px] text-ds-muted truncate">{user.login}</div>
+                            <div className="text-xs text-ds-muted truncate">{user.login}</div>
                           </div>
                         </div>
                         <div className="h-px bg-ds-border my-1" />

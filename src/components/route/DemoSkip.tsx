@@ -16,7 +16,7 @@ export const DemoSkip: React.FC<{ onClick: () => void; label?: string; title?: s
       type="button"
       onClick={onClick}
       title={title ?? 'Faqat demo-hisob: bo‘limni namunaviy javob bilan o‘tkazish'}
-      className="inline-flex items-center gap-1 h-6 px-2 rounded-full border border-amber-400/50 bg-amber-400/15 text-amber-700 dark:text-amber-300 text-[11px] font-semibold whitespace-nowrap hover:bg-amber-400/25 cursor-pointer transition-colors"
+      className="inline-flex items-center gap-1 h-6 px-2 rounded-full border border-amber-400/50 bg-amber-400/15 text-amber-700 dark:text-amber-300 text-xs font-semibold whitespace-nowrap hover:bg-amber-400/25 cursor-pointer transition-colors"
     >
       <Zap className="w-3 h-3" /> {label}
     </button>

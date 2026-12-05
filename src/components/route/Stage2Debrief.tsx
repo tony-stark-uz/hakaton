@@ -64,7 +64,7 @@ export const Stage2Debrief: React.FC<{
                   className="rounded-2xl bg-ds-bg border border-ds-border p-3 text-center"
                 >
                   <div className={`text-3xl font-black tabular-nums ${s.tone}`}>{s.v}</div>
-                  <div className="text-[11px] text-ds-muted">{s.l}</div>
+                  <div className="text-xs text-ds-muted">{s.l}</div>
                 </motion.div>
               ))}
             </div>

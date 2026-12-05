@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCurrentUser } from '../../auth/authStore';
+import { PROGRESS_RESTORED_EVENT, migrateLegacy, onExternalChange, readEnvelope, saveData, userKey } from '../../storage/storage';
 import type { ReviewResult } from '../../utils/practiceEngine';
 import { PRACTICE_CASE } from '../../data/practiceData';
 
@@ -23,39 +25,77 @@ export interface PracticeStore {
   demoUnlocked?: boolean;
 }
 
-const KEY = 'e_poligon_amaliyot_v1';
+/** Eski (v1) umumiy kalit: birinchi kirgan talabaga ko'chiriladi */
+const LEGACY_KEY = 'e_poligon_amaliyot_v1';
+const keyFor = (uid: string) => userKey(uid, 'practice');
 
 const EMPTY: PracticeStore = { version: 1, docs: {} };
 
-function load(): PracticeStore {
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return EMPTY;
-    const parsed = JSON.parse(raw);
-    if (parsed && parsed.version === 1 && typeof parsed.docs === 'object') return parsed as PracticeStore;
-  } catch {
-    /* buzilgan saqlama — bo‘sh holatdan boshlaymiz */
-  }
+function load(uid: string | null): PracticeStore {
+  if (!uid) return EMPTY;
+  migrateLegacy(LEGACY_KEY, keyFor(uid));
+  const parsed = readEnvelope<PracticeStore>(keyFor(uid))?.data;
+  if (parsed && parsed.version === 1 && typeof parsed.docs === 'object') return parsed;
   return EMPTY;
 }
 
-export function usePracticeStore() {
-  const [store, setStore] = useState<PracticeStore>(() => load());
+/** O'qituvchi paneli: talabaning amaliyot natijalari (faqat o'qish) */
+export function readPracticeOf(uid: string): PracticeStore | null {
+  const parsed = readEnvelope<PracticeStore>(keyFor(uid))?.data;
+  return parsed && typeof parsed.docs === 'object' ? parsed : null;
+}
 
-  // «Qayta boshlash» bosilganda amaliyot holatini ham tozalaymiz
-  useEffect(() => {
-    const onReset = () => setStore(EMPTY);
-    window.addEventListener('epoligon-practice-reset', onReset);
-    return () => window.removeEventListener('epoligon-practice-reset', onReset);
+export function usePracticeStore() {
+  const uid = useCurrentUser()?.id ?? null;
+  const [state, setState] = useState<{ uid: string | null; store: PracticeStore }>(() => ({ uid, store: load(uid) }));
+  // Boshqa talaba kirganda — uning amaliyoti yuklanadi
+  const current = state.uid === uid ? state : { uid, store: load(uid) };
+  if (current !== state) setState(current);
+  const store = current.store;
+  const setStore = useCallback((fn: PracticeStore | ((s: PracticeStore) => PracticeStore)) => {
+    setState((st) => ({ ...st, store: typeof fn === 'function' ? fn(st.store) : fn }));
   }, []);
 
+  // «Qayta boshlash» bosilganda, fayldan tiklanganda yoki boshqa tabda o'zgarganda
   useEffect(() => {
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(store));
-    } catch {
-      /* xotira to‘lgan yoki taqiqlangan — ishlashda davom etamiz */
-    }
-  }, [store]);
+    const onReset = () => setStore(EMPTY);
+    const onReload = () => setState({ uid, store: load(uid) });
+    window.addEventListener('epoligon-practice-reset', onReset);
+    window.addEventListener(PROGRESS_RESTORED_EVENT, onReload);
+    const off = onExternalChange(() => (uid ? keyFor(uid) : ''), onReload);
+    return () => {
+      window.removeEventListener('epoligon-practice-reset', onReset);
+      window.removeEventListener(PROGRESS_RESTORED_EVENT, onReload);
+      off();
+    };
+  }, [uid, setStore]);
+
+  // Saqlash 300 ms kechiktiriladi; bo'lim yopilganda yoki sahifadan chiqilganda — darhol
+  const latest = useRef<{ uid: string | null; store: PracticeStore; dirty: boolean }>({ uid, store, dirty: false });
+  useEffect(() => {
+    if (!uid) return;
+    if (latest.current.uid === uid && latest.current.store === store) return;
+    latest.current = { uid, store, dirty: true };
+    const t = window.setTimeout(() => {
+      saveData(keyFor(uid), store);
+      latest.current.dirty = false;
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [store, uid]);
+  useEffect(() => {
+    const flush = () => {
+      const l = latest.current;
+      if (l.uid && l.dirty) {
+        saveData(keyFor(l.uid), l.store);
+        l.dirty = false;
+      }
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
 
   const saveText = useCallback((taskId: string, text: string) => {
     setStore((prev) => ({

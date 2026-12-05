@@ -134,9 +134,9 @@ export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, to
               </span>
               <div className="min-w-0">
                 <div className="font-bold leading-tight truncate">{caller}</div>
-                <div className="text-[12px] text-white/60 truncate">{role}</div>
+                <div className="text-xs text-white/60 truncate">{role}</div>
               </div>
-              <span className="ml-auto text-[11px] font-mono text-white/50">{phase === 'ring' ? 'qo‘ng‘iroq…' : 'suhbat'}</span>
+              <span className="ml-auto text-xs font-mono text-white/50">{phase === 'ring' ? 'qo‘ng‘iroq…' : 'suhbat'}</span>
             </div>
 
             {phase === 'ring' ? (
@@ -155,7 +155,7 @@ export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, to
             ) : (
               <div className="p-4 space-y-2 max-h-[60vh] overflow-y-auto" aria-live="polite">
                 {lines.slice(0, shown).map((l, i) => (
-                  <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-[90%] rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13.5px] leading-snug">
+                  <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-[90%] rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13px] leading-snug">
                     <SpokenText text={l} />
                   </motion.div>
                 ))}
@@ -168,23 +168,23 @@ export function PhoneCall<T extends string>({ open, caller, role, icon: Icon, to
                 )}
                 {choice && (
                   <>
-                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[90%] rounded-2xl rounded-tr-md bg-ds-primary px-3.5 py-2.5 text-[13.5px] leading-snug">
+                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[90%] rounded-2xl rounded-tr-md bg-ds-primary px-3.5 py-2.5 text-[13px] leading-snug">
                       {choice.text}
                     </motion.div>
-                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="max-w-[90%] rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13.5px] leading-snug">
+                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="max-w-[90%] rounded-2xl rounded-tl-md bg-white/[0.07] px-3.5 py-2.5 text-[13px] leading-snug">
                       <SpokenText text={choice.reply} />
                     </motion.div>
                   </>
                 )}
                 {talkDone && phase === 'talk' && options && (
                   <div className="pt-2 space-y-1.5">
-                    <div className="text-[11px] uppercase tracking-wider text-white/45 font-bold px-1">Javobingiz</div>
+                    <div className="text-xs uppercase tracking-wider text-white/45 font-bold px-1">Javobingiz</div>
                     {options.map((o) => (
                       <button
                         key={o.id}
                         type="button"
                         onClick={() => pick(o)}
-                        className="w-full text-left rounded-2xl border border-white/12 bg-white/[0.03] hover:border-ds-accent hover:bg-ds-accent/10 px-3.5 py-2.5 text-[13.5px] cursor-pointer transition-colors"
+                        className="w-full text-left rounded-2xl border border-white/12 bg-white/[0.03] hover:border-ds-accent hover:bg-ds-accent/10 px-3.5 py-2.5 text-[13px] cursor-pointer transition-colors"
                       >
                         {o.text}
                       </button>

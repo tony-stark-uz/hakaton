@@ -1,6 +1,8 @@
 // "Ish maydoni" — talabaning bitta jinoyat ishi (JK 164) bo'yicha yagona marshruti.
 // Holat localStorage'da saqlanadi: sahifa yangilansa ham talaba o'z bosqichida qoladi.
-import { useCallback, useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import { useCurrentUser } from '../../auth/authStore';
+import { PROGRESS_RESTORED_EVENT, migrateLegacy, onExternalChange, readEnvelope, saveData, userKey } from '../../storage/storage';
 import { SCENE_ZONES } from './stage2Data';
 
 /** Marshrut bosqichlari (RouteView, bosh sahifa va profil uchun yagona manba) */
@@ -16,7 +18,7 @@ export const ROUTE_STAGES = [
 ];
 
 /** O'ynash mumkin bo'lgan bosqichlar */
-export const READY_STAGES = [1, 2, 3, 4, 5];
+export const READY_STAGES = [1, 2, 3, 4, 5, 6];
 
 export type KitId = 'chamadon' | 'video' | 'uv' | 'belgilar' | 'qadoq' | 'himoya' | 'telefon' | 'polietilen';
 export type TeamId = 'tezkor' | 'kriminalist' | 'kinolog' | 'uchastka' | 'sudtibbiyot' | 'yongin' | 'advokat' | 'jurnalist';
@@ -192,6 +194,70 @@ export const INITIAL_S5: Stage5State = {
   done: false,
 };
 
+/** 6-bosqich: sherik (Javlon) bo'yicha qaror */
+export type SplitChoice = 'ajratish' | 'toxtatish' | 'sirtdan' | 'etibor';
+export type PetitionAnswer = 'qondirish' | 'rad';
+/** Prokuror qaytargan bo'shliqlar (qo'shimcha tergov topshiriqlari) */
+export type S6Gap = 'alibi' | 'sherik';
+
+/** 6-bosqich: ayblov, ayblanuvchini so'roq qilish, sherik, tanishtirish, ayblov xulosasi va prokuror */
+export interface Stage6State {
+  /** Ayblov uchun asos qilingan dalillar */
+  evidence: string[];
+  /** Ayblov kvalifikatsiyasi: belgi → dalillar */
+  qual: Record<string, string[]>;
+  /** Dalillar va kvalifikatsiya tasdiqlandi (1-qadam) */
+  chargeDone: boolean;
+  /** Yangi fakt (sherik) — ayblovni to'ldirish kerak (JPK 362) */
+  requal: boolean;
+  /** Ayblanuvchi tariqasida jalb qilish to'g'risidagi qaror */
+  jalb: Stage3Decision;
+  /** Ayblov e'lon qilish va so'roqdagi harakatlar */
+  acts: string[];
+  /** Ayblanuvchiga ko'rsatilgan dalillar (JPK 103) */
+  presented: string[];
+  /** Ayblov e'lon qilindi, ayblanuvchi so'roq qilindi */
+  announced: boolean;
+  /** Ayblanuvchi sherikni (Javlon) va o'z rolini tan oldi (5-bosqichda yoki shu yerda) */
+  confession: boolean;
+  split: SplitChoice | null;
+  /** Materiallarni alohida ish yuritishga ajratish to'g'risidagi qaror */
+  ajratish: Stage3Decision;
+  /** Tanishtirishdagi harakatlar */
+  tanish: string[];
+  petitions: Record<string, PetitionAnswer>;
+  /** Alibi tekshirildi (onasi guvoh sifatida so'roq qilindi) */
+  alibiChecked: boolean;
+  familiarized: boolean;
+  /** Ayblov xulosasi */
+  xulosa: Stage3Decision;
+  prosecutor: { status: 'none' | 'approved' | 'returned'; notes: string; source?: 'ai' | 'local'; gaps: S6Gap[] };
+  done: boolean;
+}
+
+const EMPTY_DOC: Stage3Decision = { fields: {}, attempts: 0, lastScore: null, accepted: false };
+
+export const INITIAL_S6: Stage6State = {
+  evidence: [],
+  qual: {},
+  chargeDone: false,
+  requal: false,
+  jalb: EMPTY_DOC,
+  acts: [],
+  presented: [],
+  announced: false,
+  confession: false,
+  split: null,
+  ajratish: EMPTY_DOC,
+  tanish: [],
+  petitions: {},
+  alibiChecked: false,
+  familiarized: false,
+  xulosa: EMPTY_DOC,
+  prosecutor: { status: 'none', notes: '', gaps: [] },
+  done: false,
+};
+
 export interface RouteViolation {
   id: string;
   stage: number;
@@ -227,11 +293,13 @@ export interface RouteState {
   s3: Stage3State;
   s4: Stage4State;
   s5: Stage5State;
+  s6: Stage6State;
   /** Ish papkasidagi hujjatlar tartibi (talaba o'zi o'zgartiradi); bo'sh — xronologik */
   folderOrder: string[];
 }
 
-const KEY = 'epoligon-route-164-v1';
+/** Eski (v1) umumiy kalit: birinchi kirgan talabaga ko'chiriladi */
+const LEGACY_KEY = 'epoligon-route-164-v1';
 
 export const INITIAL_ROUTE: RouteState = {
   caseId: null,
@@ -252,70 +320,165 @@ export const INITIAL_ROUTE: RouteState = {
   s3: { assigned: {}, decision: false, sorted: false, dec: INITIAL_S3_DEC, sentAt: null, done: false, announced: [], read: [] },
   s4: INITIAL_S4,
   s5: INITIAL_S5,
+  s6: INITIAL_S6,
   folderOrder: [],
 };
 
-function load(): RouteState {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      // Avvalgi versiyada ish tanlanmasdan boshlangan progress — JK 164 deb hisoblaymiz
-      const caseId = saved.caseId ?? (saved.registered || saved.maxStage > 1 || saved.priority?.length ? 'jk164' : null);
-      const s2: Stage2State = { ...INITIAL_ROUTE.s2, ...saved.s2 };
-      // Voqea joyi qayta tuzilgan (zonalar/dalillar o'zgargan) bo'lsa — eski 2-bosqich natijalari tozalanadi
-      const zoneOf = new Map(SCENE_ZONES.flatMap((z) => z.evidence.map((e) => [e.id, z.id] as const)));
-      const zoneIds = SCENE_ZONES.map((z) => z.id);
-      const stale = s2.seized.some((i) => zoneOf.get(i.id) !== i.zoneId) || s2.visited.some((v) => !zoneIds.includes(v));
-      const base = { ...INITIAL_ROUTE, ...saved, caseId, s2p: saved.s2p?.fields ? { ...INITIAL_S2P, ...saved.s2p } : INITIAL_S2P, s3: { ...INITIAL_ROUTE.s3, ...saved.s3, dec: { ...INITIAL_S3_DEC, ...saved.s3?.dec } },
-        s4: { ...INITIAL_S4, ...saved.s4, dec: { ...INITIAL_S4.dec, ...saved.s4?.dec }, prosecutor: { ...INITIAL_S4.prosecutor, ...saved.s4?.prosecutor } },
-        s5: {
-          ...INITIAL_S5,
-          ...saved.s5,
-          det: { ...INITIAL_S5.det, ...saved.s5?.det },
-          persons: Object.fromEntries(
-            (['guvoh', 'jabrlanuvchi', 'gumon'] as const).map((k) => [k, { ...INITIAL_PERSON, ...saved.s5?.persons?.[k], doc: { ...INITIAL_PERSON.doc, ...saved.s5?.persons?.[k]?.doc } }])
-          ) as Record<PersonId, S5Person>,
-        } };
-      return stale ? { ...base, s2: INITIAL_ROUTE.s2, s2p: INITIAL_S2P, stage2Done: false, stage2Found: 0 } : { ...base, s2 };
-    }
-  } catch {
-    /* localStorage yo'q bo'lishi mumkin */
+/** Yakunlangan bosqichlar (bosh sahifa, profil, stepper va o'qituvchi paneli uchun yagona qoida) */
+export function stageDone(r: RouteState, n: number): boolean {
+  switch (n) {
+    case 1: return r.maxStage > 1;
+    case 2: return r.stage2Done && r.s2p.accepted;
+    case 3: return r.s3.done;
+    case 4: return Boolean(r.s4?.done);
+    case 5: return Boolean(r.s5?.done);
+    case 6: return Boolean(r.s6?.done);
+    default: return false;
   }
-  return INITIAL_ROUTE;
+}
+export const completedStages = (r: RouteState) => ROUTE_STAGES.filter((s) => stageDone(r, s.n)).length;
+export const routeScore = (r: RouteState) => Math.max(0, 100 - r.violations.reduce((s, v) => s + v.cost, 0));
+
+/** Saqlangan (yoki eski formatdagi) holatni joriy sxemaga keltiradi */
+export function normalizeRoute(saved: any): RouteState {
+  if (!saved || typeof saved !== 'object') return INITIAL_ROUTE;
+  try {
+    // Avvalgi versiyada ish tanlanmasdan boshlangan progress — JK 164 deb hisoblaymiz
+    const caseId = saved.caseId ?? (saved.registered || saved.maxStage > 1 || saved.priority?.length ? 'jk164' : null);
+    const s2: Stage2State = { ...INITIAL_ROUTE.s2, ...saved.s2 };
+    // Voqea joyi qayta tuzilgan (zonalar/dalillar o'zgargan) bo'lsa — eski 2-bosqich natijalari tozalanadi
+    const zoneOf = new Map(SCENE_ZONES.flatMap((z) => z.evidence.map((e) => [e.id, z.id] as const)));
+    const zoneIds = SCENE_ZONES.map((z) => z.id);
+    const stale = s2.seized.some((i) => zoneOf.get(i.id) !== i.zoneId) || s2.visited.some((v) => !zoneIds.includes(v));
+    const base = { ...INITIAL_ROUTE, ...saved, caseId, s2p: saved.s2p?.fields ? { ...INITIAL_S2P, ...saved.s2p } : INITIAL_S2P, s3: { ...INITIAL_ROUTE.s3, ...saved.s3, dec: { ...INITIAL_S3_DEC, ...saved.s3?.dec } },
+      s4: { ...INITIAL_S4, ...saved.s4, dec: { ...INITIAL_S4.dec, ...saved.s4?.dec }, prosecutor: { ...INITIAL_S4.prosecutor, ...saved.s4?.prosecutor } },
+      s5: {
+        ...INITIAL_S5,
+        ...saved.s5,
+        det: { ...INITIAL_S5.det, ...saved.s5?.det },
+        persons: Object.fromEntries(
+          (['guvoh', 'jabrlanuvchi', 'gumon'] as const).map((k) => [k, { ...INITIAL_PERSON, ...saved.s5?.persons?.[k], doc: { ...INITIAL_PERSON.doc, ...saved.s5?.persons?.[k]?.doc } }])
+        ) as Record<PersonId, S5Person>,
+      },
+      s6: {
+        ...INITIAL_S6,
+        ...saved.s6,
+        jalb: { ...EMPTY_DOC, ...saved.s6?.jalb },
+        ajratish: { ...EMPTY_DOC, ...saved.s6?.ajratish },
+        xulosa: { ...EMPTY_DOC, ...saved.s6?.xulosa },
+        prosecutor: { ...INITIAL_S6.prosecutor, ...saved.s6?.prosecutor },
+      } };
+    return stale ? { ...base, s2: INITIAL_ROUTE.s2, s2p: INITIAL_S2P, stage2Done: false, stage2Found: 0 } : { ...base, s2 };
+  } catch {
+    return INITIAL_ROUTE;
+  }
 }
 
+// ------------------------------------------------------------------ umumiy do'kon (har bir talaba uchun bitta, barcha ekranlar uchun)
+// Bosh sahifa, profil va «Ish maydoni» bir xil holatni ko'radi; boshqa tabdagi o'zgarish ham keladi.
+
+const GUEST = 'guest';
+const routeKey = (uid: string) => userKey(uid, 'route');
+
+let cur: { uid: string; state: RouteState } | null = null;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+function loadFor(uid: string): RouteState {
+  if (uid !== GUEST) migrateLegacy(LEGACY_KEY, routeKey(uid));
+  const env = readEnvelope<unknown>(routeKey(uid));
+  return env ? normalizeRoute(env.data) : INITIAL_ROUTE;
+}
+
+function stateFor(uid: string): RouteState {
+  if (!cur || cur.uid !== uid) {
+    flush();
+    cur = { uid, state: loadFor(uid) };
+  }
+  return cur.state;
+}
+
+// Yozish 300 ms kechiktiriladi (yozish paytida har bir harfda saqlamaslik uchun); sahifa yopilayotganda darhol
+let timer: number | null = null;
+let dirty = false;
+function flush() {
+  if (timer !== null) {
+    window.clearTimeout(timer);
+    timer = null;
+  }
+  if (dirty && cur && cur.uid !== GUEST) saveData(routeKey(cur.uid), cur.state);
+  dirty = false;
+}
+function scheduleSave() {
+  if (timer !== null) window.clearTimeout(timer);
+  timer = window.setTimeout(flush, 300);
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('beforeunload', flush);
+  onExternalChange(
+    () => (cur ? routeKey(cur.uid) : ''),
+    () => {
+      if (!cur) return;
+      cur = { uid: cur.uid, state: loadFor(cur.uid) };
+      emit();
+    }
+  );
+  window.addEventListener(PROGRESS_RESTORED_EVENT, () => {
+    if (!cur) return;
+    cur = { uid: cur.uid, state: loadFor(cur.uid) };
+    emit();
+  });
+}
+
+function update(fn: (r: RouteState) => RouteState) {
+  if (!cur) return;
+  const next = fn(cur.state);
+  if (next === cur.state) return;
+  cur = { uid: cur.uid, state: next };
+  dirty = true;
+  scheduleSave();
+  emit();
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/** Joriy talabaning marshrut progressini tozalash (profil → «Natijalarni tozalash») */
+export function resetRouteProgress() {
+  update(() => INITIAL_ROUTE);
+  flush();
+}
+
+/** O'qituvchi paneli: shu qurilmadagi talabalar progressi (faqat o'qish) */
+export function readRouteOf(uid: string): { state: RouteState; savedAt: number } | null {
+  if (cur && cur.uid === uid) return { state: cur.state, savedAt: Date.now() };
+  const env = readEnvelope<unknown>(routeKey(uid));
+  return env ? { state: normalizeRoute(env.data), savedAt: env.savedAt } : null;
+}
+
+const patchFn = (p: Partial<RouteState> | ((r: RouteState) => Partial<RouteState>)) => update((r) => ({ ...r, ...(typeof p === 'function' ? p(r) : p) }));
+const addViolationFn = (v: RouteViolation) => update((r) => (r.violations.some((x) => x.id === v.id) ? r : { ...r, violations: [...r.violations, v] }));
+const goStageFn = (stage: number) => {
+  update((r) => ({ ...r, stage, maxStage: Math.max(r.maxStage, stage) }));
+  try {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch {
+    /* e'tiborsiz */
+  }
+};
+
 export function useRouteStore() {
-  const [route, setRoute] = useState<RouteState>(load);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(route));
-    } catch {
-      /* e'tiborsiz */
-    }
-  }, [route]);
-
-  const patch = useCallback((p: Partial<RouteState> | ((r: RouteState) => Partial<RouteState>)) => {
-    setRoute((r) => ({ ...r, ...(typeof p === 'function' ? p(r) : p) }));
-  }, []);
-
-  const addViolation = useCallback((v: RouteViolation) => {
-    setRoute((r) => (r.violations.some((x) => x.id === v.id) ? r : { ...r, violations: [...r.violations, v] }));
-  }, []);
-
-  const goStage = useCallback((stage: number) => {
-    setRoute((r) => ({ ...r, stage, maxStage: Math.max(r.maxStage, stage) }));
-    try {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch {
-      /* e'tiborsiz */
-    }
-  }, []);
-
-  const reset = useCallback(() => setRoute(INITIAL_ROUTE), []);
-
-  return { route, patch, addViolation, goStage, reset };
+  const user = useCurrentUser();
+  const uid = user?.id ?? GUEST;
+  const route = useSyncExternalStore(
+    subscribe,
+    () => stateFor(uid),
+    () => INITIAL_ROUTE
+  );
+  return { route, patch: patchFn, addViolation: addViolationFn, goStage: goStageFn, reset: resetRouteProgress };
 }
 
 export type RouteStore = ReturnType<typeof useRouteStore>;

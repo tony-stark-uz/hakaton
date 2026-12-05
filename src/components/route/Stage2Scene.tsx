@@ -432,7 +432,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 className="flex flex-col items-center"
               >
                 <span className="w-12 h-12 rounded-full border-[3px] border-dashed border-red-500 bg-red-500/15 animate-pulse" />
-                <span className="mt-1 px-2 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-bold whitespace-nowrap shadow-lg">{e.title}</span>
+                <span className="mt-1 px-2 py-0.5 rounded-md bg-red-600 text-white text-xs font-bold whitespace-nowrap shadow-lg">{e.title}</span>
               </motion.span>
             ),
           }))
@@ -444,7 +444,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
       node: (
         <span className="flex flex-col items-center">
           <span className="w-4 h-4 rounded-full border-2 border-cyan-300 bg-cyan-400/30 shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
-          <span className="mt-1 px-1.5 py-0.5 rounded-md bg-cyan-500 text-[#04121A] text-[11px] font-black font-mono whitespace-nowrap shadow-lg">
+          <span className="mt-1 px-1.5 py-0.5 rounded-md bg-cyan-500 text-[#04121A] text-xs font-black font-mono whitespace-nowrap shadow-lg">
             {i === 0 ? 'A' : `B · ≈${rulerSm} sm`}
           </span>
         </span>
@@ -476,7 +476,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 className="w-full flex items-center gap-2 text-[13px] text-ds-success mb-1.5 cursor-pointer hover:underline"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" /> {steps.filter((x) => x.done).length} ta bajarildi
-                <span className="ml-auto text-[11px] text-ds-muted">{showDone ? 'yashirish' : 'ko‘rsatish'}</span>
+                <span className="ml-auto text-xs text-ds-muted">{showDone ? 'yashirish' : 'ko‘rsatish'}</span>
               </button>
             )}
             <ol className="space-y-1.5">
@@ -535,7 +535,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                   aria-selected={on}
                   title={evById(x.id).title}
                   onClick={() => !on && focusEv(x)}
-                  className={`w-7 h-7 shrink-0 rounded-lg text-[11px] font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
+                  className={`w-7 h-7 shrink-0 rounded-lg text-xs font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
                     on ? 'bg-amber-400 text-[#1F1300]' : x.sealed ? 'bg-emerald-400/15 text-emerald-300' : x.pkg ? 'bg-amber-400/15 text-amber-300' : 'bg-white/10 text-white/80 hover:bg-white/20'
                   }`}
                 >
@@ -557,15 +557,15 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
             {/* Nomi, holati va tavsifi */}
             <div className="rounded-2xl bg-white/[0.05] p-3">
               <div className="flex items-center gap-2">
-                <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-[#1F1300] text-[11px] font-black font-mono">№{sel.no}</span>
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-[#1F1300] text-xs font-black font-mono">№{sel.no}</span>
                 <span className="text-[14px] font-bold leading-tight truncate">{selEv.title}</span>
-                <span className={`ml-auto shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${sel.sealed ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/10 text-white/60'}`}>
+                <span className={`ml-auto shrink-0 text-xs font-semibold px-1.5 py-0.5 rounded-full ${sel.sealed ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/10 text-white/60'}`}>
                   {sel.sealed ? 'muhrlangan' : `${stepsDone}/3`}
                 </span>
               </div>
-              <p className="mt-1.5 text-[12px] text-white/65 leading-snug">{selEv.detail}</p>
+              <p className="mt-1.5 text-xs text-white/65 leading-snug">{selEv.detail}</p>
               {note && (
-                <div className="mt-2 flex gap-1.5 text-[11.5px] leading-snug text-white/80" title="Dala daftariga yozildi (ruletka bilan o‘lchandi)">
+                <div className="mt-2 flex gap-1.5 text-xs leading-snug text-white/80" title="Dala daftariga yozildi (ruletka bilan o‘lchandi)">
                   <Ruler className="w-3.5 h-3.5 text-cyan-300 shrink-0 mt-0.5" />
                   <span>
                     {note.pos} {note.size}
@@ -579,7 +579,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
               type="button"
               disabled={sel.photographed || !hasScale}
               onClick={() => update(sel.id, { photographed: true })}
-              className={`w-full h-9 rounded-xl inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold transition-colors cursor-pointer disabled:cursor-default ${sel.photographed ? 'bg-emerald-400/12 text-emerald-300' : !hasScale ? 'bg-white/5 text-white/40' : 'bg-white/8 hover:bg-white/14 text-white'}`}
+              className={`w-full h-9 rounded-xl inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${sel.photographed ? 'bg-emerald-400/12 text-emerald-300' : !hasScale ? 'bg-white/5 text-white/40' : 'bg-white/8 hover:bg-white/14 text-white'}`}
             >
               {sel.photographed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5" />}
               {!hasScale ? 'Masshtab olinmagan' : sel.photographed ? 'Masshtab bilan suratga olindi' : 'Masshtab bilan suratga olish'}
@@ -587,11 +587,11 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
 
             {/* 2. Qadoq */}
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/45 font-semibold mb-1.5 flex items-center gap-1">
+              <div className="text-xs uppercase tracking-wider text-white/45 font-semibold mb-1.5 flex items-center gap-1">
                 <Package className="w-3 h-3" /> Qadoqlash
               </div>
               {packOptions.length === 0 ? (
-                <div className="text-[12px] text-red-300">Qadoqlash materiallari olinmagan.</div>
+                <div className="text-xs text-red-300">Qadoqlash materiallari olinmagan.</div>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5">
                   {packOptions.map((p) => {
@@ -605,7 +605,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                         onClick={() => choosePkg(sel.id, p.id)}
                         title={`${p.label} — ${p.hint}`}
                         aria-pressed={on}
-                        className={`flex items-center gap-2 h-11 px-2 rounded-xl text-left text-[11px] font-semibold leading-tight transition-colors cursor-pointer disabled:cursor-default ${
+                        className={`flex items-center gap-2 h-11 px-2 rounded-xl text-left text-xs font-semibold leading-tight transition-colors cursor-pointer disabled:cursor-default ${
                           on ? 'bg-cyan-400/15 ring-1 ring-cyan-300/60 text-white' : 'bg-white/[0.05] hover:bg-white/10 text-white/75'
                         } ${sel.sealed && !on ? 'opacity-35' : ''}`}
                       >
@@ -664,7 +664,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                           aria-selected={on}
                           title={evById(x.id).title}
                           onClick={() => !on && focusEv(x)}
-                          className={`w-7 h-7 shrink-0 rounded-lg text-[12px] font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
+                          className={`w-7 h-7 shrink-0 rounded-lg text-xs font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
                             on
                               ? 'bg-amber-400 text-[#1F1300]'
                               : x.sealed
@@ -691,13 +691,13 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                   <motion.div key={sel.id} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.15 }} className="space-y-2.5">
                     <div>
                       <div className="flex items-baseline gap-2">
-                        <span className="text-[11px] font-mono font-bold text-amber-500">№{sel.no}</span>
+                        <span className="text-xs font-mono font-bold text-amber-500">№{sel.no}</span>
                         <span className="text-[15px] font-bold text-ds-fg leading-tight">{selEv.title}</span>
                         {sel.sealed && <Lock className="w-3.5 h-3.5 text-ds-success ml-auto shrink-0" aria-label="muhrlangan" />}
                       </div>
-                      <div className="text-[12px] text-ds-muted leading-snug mt-0.5">{selEv.detail}</div>
+                      <div className="text-xs text-ds-muted leading-snug mt-0.5">{selEv.detail}</div>
                       {note && (
-                        <div className="mt-1.5 flex gap-1.5 rounded-xl bg-ds-bg border border-ds-border px-2 py-1.5 text-[11.5px] leading-snug text-ds-fg/85" title="Dala daftariga yozildi (ruletka bilan o‘lchandi)">
+                        <div className="mt-1.5 flex gap-1.5 rounded-xl bg-ds-bg border border-ds-border px-2 py-1.5 text-xs leading-snug text-ds-fg/85" title="Dala daftariga yozildi (ruletka bilan o‘lchandi)">
                           <Ruler className="w-3.5 h-3.5 text-ds-accent shrink-0 mt-0.5" />
                           <span>
                             {note.pos} {note.size}
@@ -710,14 +710,14 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                       type="button"
                       disabled={sel.photographed || !hasScale}
                       onClick={() => update(sel.id, { photographed: true })}
-                      className={`w-full inline-flex items-center justify-center gap-1.5 h-8 rounded-xl text-[12px] font-semibold border cursor-pointer disabled:cursor-default transition-colors ${sel.photographed ? 'border-ds-success/40 text-ds-success bg-ds-success/10' : 'border-ds-border-strong text-ds-fg bg-ds-surface-2 hover:border-ds-accent'}`}
+                      className={`w-full inline-flex items-center justify-center gap-1.5 h-8 rounded-xl text-xs font-semibold border cursor-pointer disabled:cursor-default transition-colors ${sel.photographed ? 'border-ds-success/40 text-ds-success bg-ds-success/10' : 'border-ds-border-strong text-ds-fg bg-ds-surface-2 hover:border-ds-accent'}`}
                     >
                       <Camera className="w-3.5 h-3.5" /> {!hasScale ? 'Masshtab va belgilar olinmagan' : sel.photographed ? 'Masshtab bilan suratga olindi' : 'Masshtab bilan suratga olish'}
                     </button>
 
                     <div>
-                      <div className="text-[11px] font-semibold text-ds-muted flex items-center gap-1 mb-1"><Package className="w-3 h-3" /> Qadoqlash</div>
-                      {packOptions.length === 0 && <div className="text-[12px] text-ds-danger">Qadoqlash materiallari olinmagan.</div>}
+                      <div className="text-xs font-semibold text-ds-muted flex items-center gap-1 mb-1"><Package className="w-3 h-3" /> Qadoqlash</div>
+                      {packOptions.length === 0 && <div className="text-xs text-ds-danger">Qadoqlash materiallari olinmagan.</div>}
                       <div className="grid grid-cols-2 gap-1.5">
                         {packOptions.map((p) => (
                           <button
@@ -726,7 +726,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                             disabled={sel.sealed}
                             onClick={() => choosePkg(sel.id, p.id)}
                             title={p.hint}
-                            className={`group text-left px-2 py-1.5 rounded-xl border text-[12px] cursor-pointer disabled:cursor-default flex items-center gap-2 transition-colors ${sel.pkg === p.id ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-fg/85 hover:border-ds-border-strong'} ${sel.sealed && sel.pkg !== p.id ? 'opacity-45' : ''}`}
+                            className={`group text-left px-2 py-1.5 rounded-xl border text-xs cursor-pointer disabled:cursor-default flex items-center gap-2 transition-colors ${sel.pkg === p.id ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-fg/85 hover:border-ds-border-strong'} ${sel.sealed && sel.pkg !== p.id ? 'opacity-45' : ''}`}
                           >
                             <ChoiceIcon icon={PKG_ICONS[p.id].icon} tone={PKG_ICONS[p.id].tone} active={sel.pkg === p.id} size="sm" />
                             <span className="font-semibold leading-tight">{p.label}</span>
@@ -754,7 +754,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-semibold text-ds-muted">Olib qo‘yilgan</span>
                 {seized.length > 0 && (
-                  <span className="flex items-center gap-2 text-[10px] text-ds-muted" aria-label="Holat belgilari">
+                  <span className="flex items-center gap-2 text-xs text-ds-muted" aria-label="Holat belgilari">
                     <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-ds-muted/40" />qadoqsiz</span>
                     <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-ds-warning" />muhrsiz</span>
                     <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-ds-success" />muhrlangan</span>
@@ -775,7 +775,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                         onClick={() => pickSeized(x)}
                         title={`${evById(x.id).title} — ${x.sealed ? 'muhrlangan' : x.pkg ? 'muhr yo‘q' : 'qadoqlanmagan'}`}
                         aria-label={`${x.no}. ${evById(x.id).title}`}
-                        className={`w-8 h-8 rounded-lg text-[12px] font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
+                        className={`w-8 h-8 rounded-lg text-xs font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
                           x.sealed
                             ? 'bg-ds-success/12 text-ds-success hover:bg-ds-success/20'
                             : x.pkg
@@ -798,7 +798,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
           type="button"
           onClick={() => setCordon(true)}
           disabled={cordon}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer disabled:cursor-default ${cordon ? 'border-ds-success/40 bg-ds-success/10 text-ds-success' : 'border-ds-border-strong bg-ds-surface-2 text-ds-fg hover:border-ds-accent'}`}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer disabled:cursor-default ${cordon ? 'border-ds-success/40 bg-ds-success/10 text-ds-success' : 'border-ds-border-strong bg-ds-surface-2 text-ds-fg hover:border-ds-accent'}`}
         >
           <Lock className="w-3.5 h-3.5" /> {cordon ? 'Qo‘riqlanmoqda' : 'Qo‘riqlashga olish'}
         </button>
@@ -807,7 +807,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
           onClick={() => setRecAt((v) => (v === null ? Date.now() : v))}
           disabled={!hasVideo}
           title={hasVideo ? undefined : 'Videokamera olinmagan'}
-          className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${recAt !== null ? 'border-ds-danger/50 bg-ds-danger/10 text-ds-danger' : 'border-ds-border-strong bg-ds-surface-2 text-ds-fg hover:border-ds-accent'}`}
+          className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${recAt !== null ? 'border-ds-danger/50 bg-ds-danger/10 text-ds-danger' : 'border-ds-border-strong bg-ds-surface-2 text-ds-fg hover:border-ds-accent'}`}
         >
           {recAt !== null ? <span className="w-2 h-2 rounded-full bg-ds-danger animate-pulse" /> : <Video className="w-3.5 h-3.5" />}
           {!hasVideo ? 'Kamera yo‘q' : recAt !== null ? 'REC' : 'Video yoqish'}
@@ -827,7 +827,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
             type="button"
             onClick={() => setCallOpen((v) => !v)}
             aria-expanded={callOpen}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[12px] font-mono cursor-pointer transition-colors ${callOpen ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-muted hover:text-ds-fg'}`}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-mono cursor-pointer transition-colors ${callOpen ? 'border-ds-accent bg-ds-accent/10 text-ds-fg' : 'border-ds-border text-ds-muted hover:text-ds-fg'}`}
           >
             102 · {SCENE_CASE.call.slice(0, 5)}
           </button>
@@ -841,13 +841,13 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 className="absolute left-0 top-[calc(100%+6px)] z-30 w-[min(420px,80vw)] rounded-2xl bg-ds-surface border border-ds-border shadow-2xl p-3.5 text-[13px] leading-snug text-ds-fg"
               >
                 {SCENE_CASE.call}
-                <div className="mt-2 text-[11px] text-ds-muted font-mono">JPK 135–141 · yetib keldingiz {arrival}</div>
+                <div className="mt-2 text-xs text-ds-muted font-mono">JPK 135–141 · yetib keldingiz {arrival}</div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
         <span
-          className="px-2.5 py-1 rounded-full border border-ds-border text-[12px] text-ds-muted cursor-default select-none"
+          className="px-2.5 py-1 rounded-full border border-ds-border text-xs text-ds-muted cursor-default select-none"
           title="Voqea joyi AI yordamida sahnalashtirilgan 360° panoramalarda ko‘rsatilgan — faqat o‘quv maqsadida"
         >
           AI · 360°
@@ -875,7 +875,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
         <button
           type="button"
           onClick={() => setNotes((n?: string) => `${n ? `${n}\n` : ''}${zone.name}: A–B oralig‘i ≈ ${rulerSm} sm (ruletka).`)}
-          className="mt-1.5 text-[12px] text-ds-link hover:underline cursor-pointer"
+          className="mt-1.5 text-xs text-ds-link hover:underline cursor-pointer"
         >
           + O‘lchovni yozish (≈ {rulerSm} sm)
         </button>
@@ -925,11 +925,11 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                   animate={{ strokeDashoffset: ringC * (1 - doneCount / steps.length) }}
                 />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-mono font-bold">{doneCount}/{steps.length}</span>
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-mono font-bold">{doneCount}/{steps.length}</span>
             </div>
             <div className="min-w-0">
               <div className="text-[15px] font-bold leading-tight truncate">{zone.name}</div>
-              <div className="text-[11px] text-white/55">
+              <div className="text-xs text-white/55">
                 {staticDone ? 'Dinamik bosqich' : `Statik bosqich · suratlar ${overview.length}/${SCENE_ZONES.length}`}
               </div>
             </div>
@@ -940,7 +940,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
             <div className="mx-3 mb-2 flex items-center gap-2.5 rounded-2xl bg-cyan-400/10 border border-cyan-300/25 px-3 py-2">
               {React.createElement(STEP_ICONS[nextIdx], { className: 'w-4 h-4 text-cyan-300 shrink-0' })}
               <div className="min-w-0">
-                <div className="text-[10px] uppercase tracking-wider text-cyan-200/70 font-semibold">Keyingi qadam</div>
+                <div className="text-xs uppercase tracking-wider text-cyan-200/70 font-semibold">Keyingi qadam</div>
                 <div className="text-[13px] font-semibold truncate">{steps[nextIdx].label}</div>
               </div>
             </div>
@@ -952,7 +952,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
               type="button"
               onClick={() => setCordon(true)}
               disabled={cordon}
-              className={`h-9 rounded-xl inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold transition-colors cursor-pointer disabled:cursor-default ${cordon ? 'bg-emerald-400/12 text-emerald-300' : 'bg-white/8 hover:bg-white/14 text-white'}`}
+              className={`h-9 rounded-xl inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default ${cordon ? 'bg-emerald-400/12 text-emerald-300' : 'bg-white/8 hover:bg-white/14 text-white'}`}
             >
               <Lock className="w-3.5 h-3.5" /> {cordon ? 'Qo‘riqlanmoqda' : 'Qo‘riqlash'}
             </button>
@@ -960,7 +960,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
               type="button"
               onClick={() => setRecAt((v) => (v === null ? Date.now() : v))}
               disabled={!hasVideo}
-              className={`h-9 rounded-xl inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${recAt !== null ? 'bg-red-500/15 text-red-300' : 'bg-white/8 hover:bg-white/14 text-white'}`}
+              className={`h-9 rounded-xl inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${recAt !== null ? 'bg-red-500/15 text-red-300' : 'bg-white/8 hover:bg-white/14 text-white'}`}
             >
               {recAt !== null ? <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" /> : <Video className="w-3.5 h-3.5" />}
               {!hasVideo ? 'Kamera yo‘q' : recAt !== null ? 'REC' : 'Video'}
@@ -981,8 +981,8 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                   className={`relative flex flex-col items-center gap-1 rounded-xl py-2 px-1 ${st.done ? 'bg-emerald-400/10 text-emerald-300' : next ? 'bg-cyan-400/12 text-cyan-200 ring-1 ring-cyan-300/40' : 'bg-white/[0.04] text-white/45'}`}
                 >
                   {st.done ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
-                  <span className="text-[9.5px] leading-none font-semibold text-center truncate w-full">{STEP_SHORT[i] ?? name}</span>
-                  {count && <span className="text-[9px] leading-none font-mono opacity-80">{count}</span>}
+                  <span className="text-xs leading-none font-semibold text-center truncate w-full">{STEP_SHORT[i] ?? name}</span>
+                  {count && <span className="text-xs leading-none font-mono opacity-80">{count}</span>}
                 </div>
               );
             })}
@@ -997,11 +997,11 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
             ) : (
               <div className="px-1">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] uppercase tracking-wider text-white/50 font-semibold">Olib qo‘yilgan</span>
-                  <span className="text-[11px] font-mono text-white/50">{seized.length}</span>
+                  <span className="text-xs uppercase tracking-wider text-white/50 font-semibold">Olib qo‘yilgan</span>
+                  <span className="text-xs font-mono text-white/50">{seized.length}</span>
                 </div>
                 {seized.length === 0 ? (
-                  <div className="text-[12px] text-white/45">Hali hech narsa topilmadi — panoramadagi buyumni bosing.</div>
+                  <div className="text-xs text-white/45">Hali hech narsa topilmadi — panoramadagi buyumni bosing.</div>
                 ) : (
                   <div className="flex flex-wrap gap-1">
                     {[...seized]
@@ -1014,7 +1014,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                           onClick={() => pickSeized(x)}
                           title={`${evById(x.id).title} — ${x.sealed ? 'muhrlangan' : x.pkg ? 'muhr yo‘q' : 'qadoqlanmagan'}`}
                           aria-label={`${x.no}. ${evById(x.id).title}`}
-                          className={`w-7 h-7 rounded-lg text-[11px] font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
+                          className={`w-7 h-7 rounded-lg text-xs font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
                             x.sealed ? 'bg-emerald-400/15 text-emerald-300' : x.pkg ? 'bg-amber-400/15 text-amber-300' : 'bg-white/10 text-white hover:bg-white/20'
                           }`}
                         >
@@ -1030,18 +1030,18 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
           {/* Xatolar: faqat oxirgisi, soni bilan */}
           {violations.length > 0 && (
             <div className="mx-3 mt-3 rounded-2xl bg-red-500/10 border border-red-400/25 px-3 py-2" aria-live="polite">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-red-300">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-red-300">
                 <ShieldAlert className="w-3.5 h-3.5" /> Xatolar · {violations.length}
               </div>
-              <div className="text-[11.5px] text-white/80 leading-snug mt-0.5 line-clamp-2">{violations[violations.length - 1].text}</div>
+              <div className="text-xs text-white/80 leading-snug mt-0.5 line-clamp-2">{violations[violations.length - 1].text}</div>
             </div>
           )}
 
           {/* Dala daftari: yig'ma */}
           <details className="group mx-3 mt-3 mb-3 rounded-2xl bg-white/[0.04] open:bg-white/[0.06]">
-            <summary className="list-none flex items-center gap-2 px-3 py-2.5 cursor-pointer text-[12px] font-semibold text-white/80 [&::-webkit-details-marker]:hidden">
+            <summary className="list-none flex items-center gap-2 px-3 py-2.5 cursor-pointer text-xs font-semibold text-white/80 [&::-webkit-details-marker]:hidden">
               <NotebookPen className="w-3.5 h-3.5" /> Dala daftari
-              {notes && <span className="text-[10px] font-normal text-white/45 truncate">· {notes.split('\n').length} qator</span>}
+              {notes && <span className="text-xs font-normal text-white/45 truncate">· {notes.split('\n').length} qator</span>}
               <ChevronRight className="w-3.5 h-3.5 ml-auto transition-transform group-open:rotate-90" />
             </summary>
             <div className="px-3 pb-3">
@@ -1051,13 +1051,13 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 rows={3}
                 aria-label="Dala daftari"
                 placeholder="Izlar joylashuvi, o‘lchamlar, holat…"
-                className="w-full resize-y rounded-xl bg-black/30 border border-white/10 px-2.5 py-2 text-[12.5px] text-white placeholder:text-white/35 focus:outline-none focus:border-cyan-300/60"
+                className="w-full resize-y rounded-xl bg-black/30 border border-white/10 px-2.5 py-2 text-[13px] text-white placeholder:text-white/35 focus:outline-none focus:border-cyan-300/60"
               />
               {rulerSm !== null && (
                 <button
                   type="button"
                   onClick={() => setNotes((n?: string) => `${n ? `${n}\n` : ''}${zone.name}: A–B oralig‘i ≈ ${rulerSm} sm (ruletka).`)}
-                  className="mt-1 text-[11.5px] text-cyan-300 hover:underline cursor-pointer"
+                  className="mt-1 text-xs text-cyan-300 hover:underline cursor-pointer"
                 >
                   + O‘lchovni yozish (≈ {rulerSm} sm)
                 </button>
@@ -1128,27 +1128,27 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
             {(recAt !== null || scan || tool !== 'search' || oblique) && (
               <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5 max-w-[60%]">
                 {tool === 'lupa' && (
-                  <span className={`${GLASS} h-7 px-2.5 rounded-full text-[11px] font-semibold text-white flex items-center gap-1.5`}>
+                  <span className={`${GLASS} h-7 px-2.5 rounded-full text-xs font-semibold text-white flex items-center gap-1.5`}>
                     <Search className="w-3.5 h-3.5" /> Lupa: kattalashtirish uchun bosing
                   </span>
                 )}
                 {tool === 'ruler' && (
-                  <span className="h-7 px-2.5 rounded-full bg-cyan-500/25 border border-cyan-300/50 backdrop-blur-xl text-[11px] font-semibold text-cyan-100 flex items-center gap-1.5">
+                  <span className="h-7 px-2.5 rounded-full bg-cyan-500/25 border border-cyan-300/50 backdrop-blur-xl text-xs font-semibold text-cyan-100 flex items-center gap-1.5">
                     <Ruler className="w-3.5 h-3.5" /> {ruler.length === 0 ? 'Ruletka: A nuqtani bosing' : ruler.length === 1 ? 'B nuqtani bosing' : `A–B ≈ ${rulerSm} sm (taxminiy)`}
                   </span>
                 )}
                 {oblique && (
-                  <span className={`${GLASS} h-7 px-2.5 rounded-full text-[11px] font-semibold text-amber-100 flex items-center gap-1.5`}>
+                  <span className={`${GLASS} h-7 px-2.5 rounded-full text-xs font-semibold text-amber-100 flex items-center gap-1.5`}>
                     <SunDim className="w-3.5 h-3.5" /> Yon yorug‘lik
                   </span>
                 )}
                 {recAt !== null && (
-                  <span className={`${GLASS} h-7 px-2.5 rounded-full text-[11px] font-mono font-semibold text-red-300 flex items-center gap-1.5`}>
+                  <span className={`${GLASS} h-7 px-2.5 rounded-full text-xs font-mono font-semibold text-red-300 flex items-center gap-1.5`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />REC
                   </span>
                 )}
                 {scan && (
-                  <span className="h-7 px-2.5 rounded-full bg-yellow-400/20 border border-yellow-300/50 backdrop-blur-xl text-[11px] font-mono font-bold text-yellow-200 flex items-center gap-1.5">
+                  <span className="h-7 px-2.5 rounded-full bg-yellow-400/20 border border-yellow-300/50 backdrop-blur-xl text-xs font-mono font-bold text-yellow-200 flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-yellow-300 animate-pulse" />
                     {scanPoints.length} ta dalil
                   </span>
@@ -1179,7 +1179,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                       type="button"
                       onClick={() => goZone(z.id)}
                       title={shot ? 'Umumiy surat olingan' : visited.includes(z.id) ? 'Ko‘rilgan' : undefined}
-                      className={`relative inline-flex items-center gap-1.5 ${isFull ? 'h-10 px-4 text-[14px]' : 'h-8 px-3 text-[12px]'} rounded-full font-semibold cursor-pointer transition-colors ${active ? 'bg-white text-[#0B1220]' : 'text-white/75 hover:text-white hover:bg-white/10'}`}
+                      className={`relative inline-flex items-center gap-1.5 ${isFull ? 'h-10 px-4 text-[14px]' : 'h-8 px-3 text-xs'} rounded-full font-semibold cursor-pointer transition-colors ${active ? 'bg-white text-[#0B1220]' : 'text-white/75 hover:text-white hover:bg-white/10'}`}
                     >
                       <span
                         aria-hidden
@@ -1255,7 +1255,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 </button>
                 <span aria-hidden className="w-px h-5 bg-white/15 mx-1" />
                 <button type="button" aria-label="Kichraytirish" onClick={() => manualZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} className={`${T} disabled:opacity-35 disabled:cursor-not-allowed`}><Minus className={IC} /></button>
-                <span className="w-12 text-center text-[12px] font-mono text-white/70 tabular-nums">{Math.round(zoom * 100)}%</span>
+                <span className="w-12 text-center text-xs font-mono text-white/70 tabular-nums">{Math.round(zoom * 100)}%</span>
                 <button type="button" aria-label="Kattalashtirish" onClick={() => manualZoom((z) => Math.min(4, z + 0.5))} disabled={zoom >= 4} className={`${T} disabled:opacity-35 disabled:cursor-not-allowed`}><Plus className={IC} /></button>
                 <span aria-hidden className="w-px h-5 bg-white/15 mx-1" />
                 {isFull && (
@@ -1305,7 +1305,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                 aria-label="Ko‘zdan kechirish bosqichi"
               >
                 {staticDone && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ds-success/15 text-ds-success text-[11px] font-semibold shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ds-success/15 text-ds-success text-xs font-semibold shrink-0">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Statik
                   </span>
                 )}
@@ -1359,7 +1359,7 @@ export const Stage2Scene: React.FC<{ store: RouteStore }> = ({ store }) => {
                       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                       className="rounded-2xl bg-ds-surface/80 border border-ds-danger/25 px-3.5 py-2.5 text-[13px] text-ds-fg/90 leading-snug"
                     >
-                      {v.text} <span className="font-mono text-[11px] text-ds-danger whitespace-nowrap">{v.law}</span>
+                      {v.text} <span className="font-mono text-xs text-ds-danger whitespace-nowrap">{v.law}</span>
                     </motion.div>
                   ))}
                 </AnimatePresence>

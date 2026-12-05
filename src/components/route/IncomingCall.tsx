@@ -246,7 +246,7 @@ export const IncomingCall: React.FC<{
             <div className="absolute top-5 left-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/40 border border-white/15 text-xs font-mono tracking-widest backdrop-blur">
               <Radio className="w-3.5 h-3.5 text-red-400" /> IIB NAVBATCHI QISMI · 102
             </div>
-            <div className="absolute bottom-4 left-5 text-[11px] font-mono text-slate-500">
+            <div className="absolute bottom-4 left-5 text-xs font-mono text-slate-500">
               Toshkent sh. · sxematik xarita · {zoomed ? 'Yunusobod tumani' : '12 tuman'}
             </div>
           </div>

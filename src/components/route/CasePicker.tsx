@@ -1,6 +1,7 @@
 // Boshlashdan oldin ko'rib chiqiladigan jinoyatni (ssenariyni) tanlash ekrani.
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { READY_STAGES, ROUTE_STAGES } from './routeStore';
 import {
   ArrowRight,
   BadgeDollarSign,
@@ -116,7 +117,7 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
   return (
     <div className="space-y-5">
       <motion.header initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <div className="text-[11px] font-mono tracking-widest text-ds-accent">ISH MAYDONI · JINOYATNI TANLASH</div>
+        <div className="text-xs font-mono tracking-widest text-ds-accent">ISH MAYDONI · JINOYATNI TANLASH</div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ds-fg mt-1">Qaysi jinoyatni ko‘rib chiqasiz?</h1>
         <p className="text-sm text-ds-muted mt-1 max-w-2xl">102 xabaridan sud hukmigacha to‘liq marshrut. Ball va xatolar har bir jinoyat bo‘yicha alohida saqlanadi.</p>
       </motion.header>
@@ -175,15 +176,15 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
         <div className="relative p-5 sm:p-6 grid md:grid-cols-[1fr_auto] items-end gap-5">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-ds-success/90 text-white">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded-full bg-ds-success/90 text-white">
                 <span className="relative flex w-1.5 h-1.5">
                   <span className="absolute inset-0 rounded-full bg-white animate-ping opacity-75" />
                   <span className="relative w-1.5 h-1.5 rounded-full bg-white" />
                 </span>
                 Mavjud
               </span>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-cyan-200 backdrop-blur">{featured.article}</span>
-              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${LEVEL_TONE[featured.level]}`}>{featured.level}</span>
+              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-white/10 text-cyan-200 backdrop-blur">{featured.article}</span>
+              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${LEVEL_TONE[featured.level]}`}>{featured.level}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white mt-2.5 flex items-center gap-2.5">
               <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-ds-primary to-ds-accent flex items-center justify-center shadow-[0_0_26px_rgba(0,194,255,0.45)]">
@@ -192,8 +193,8 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
               {featured.title}
             </h2>
             <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-xl">{featured.plot}</p>
-            <div className="flex flex-wrap gap-1.5 mt-3 text-[12px] text-slate-200">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/10 backdrop-blur"><Layers className="w-3.5 h-3.5 text-ds-accent" /> 8 bosqich · 3 tayyor</span>
+            <div className="flex flex-wrap gap-1.5 mt-3 text-xs text-slate-200">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/10 backdrop-blur"><Layers className="w-3.5 h-3.5 text-ds-accent" /> {ROUTE_STAGES.length} bosqich · {READY_STAGES.length} tayyor</span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/10 backdrop-blur"><Clock3 className="w-3.5 h-3.5 text-ds-accent" /> ~40 daq</span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/10 backdrop-blur"><Fingerprint className="w-3.5 h-3.5 text-ds-accent" /> {featured.focus}</span>
             </div>
@@ -230,27 +231,27 @@ export const CasePicker: React.FC<{ onPick: (id: string) => void }> = ({ onPick 
               transition={nudge === c.id ? { duration: 0.45 } : { delay: 0.2 + i * 0.07, duration: 0.45 }}
               whileHover={{ y: -4 }}
               aria-disabled="true"
-              className="group relative text-left rounded-[24px] bg-ds-surface border border-ds-border p-5 overflow-hidden cursor-not-allowed"
+              className="group relative text-left rounded-[24px] bg-ds-surface border border-ds-border p-4 sm:p-5 overflow-hidden cursor-not-allowed"
             >
               <div className="flex items-start justify-between gap-3">
                 <span className="w-11 h-11 rounded-2xl bg-ds-surface-2 text-ds-muted flex items-center justify-center group-hover:text-ds-accent transition-colors">
                   <c.icon className="w-5 h-5" />
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full ${c.status === 'soon' ? 'bg-ds-primary/10 text-ds-link' : 'bg-ds-accent-2/10 text-ds-accent-2'}`}
+                  className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${c.status === 'soon' ? 'bg-ds-primary/10 text-ds-link' : 'bg-ds-accent-2/10 text-ds-accent-2'}`}
                 >
                   {c.status === 'soon' ? <Sparkles className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                   {STATUS_LABEL[c.status as Exclude<Status, 'ready'>]}
                 </span>
               </div>
-              <div className="text-xs font-mono text-ds-muted mt-4">{c.article}</div>
+              <div className="text-xs font-mono text-ds-muted mt-3 sm:mt-4">{c.article}</div>
               <div className="text-lg font-extrabold text-ds-fg mt-0.5">{c.title}</div>
-              <p className="text-sm text-ds-muted mt-2 leading-relaxed line-clamp-3">{c.plot}</p>
-              <div className="flex flex-wrap items-center gap-2 mt-4">
-                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${LEVEL_TONE[c.level]}`}>{c.level}</span>
-                <span className="text-[11px] text-ds-muted">{c.focus}</span>
+              <p className="hidden sm:block text-sm text-ds-muted mt-2 leading-relaxed line-clamp-3">{c.plot}</p>
+              <div className="hidden sm:flex flex-wrap items-center gap-2 mt-4">
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${LEVEL_TONE[c.level]}`}>{c.level}</span>
+                <span className="text-xs text-ds-muted">{c.focus}</span>
               </div>
-              {c.note && <div className="text-[11px] font-mono text-ds-muted mt-3">{c.note}</div>}
+              {c.note && <div className="hidden sm:block text-xs font-mono text-ds-muted mt-3">{c.note}</div>}
 
               {/* Bosilganda: qisqa izoh */}
               <motion.div

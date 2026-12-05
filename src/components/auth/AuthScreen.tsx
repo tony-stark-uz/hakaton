@@ -153,7 +153,7 @@ export const AuthScreen: React.FC = () => {
             {demoBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-ds-accent" />}
             {demoBusy ? 'Kirilmoqda…' : 'Demo-hisob bilan kirish'}
           </button>
-          <p className="text-[11px] text-ds-muted text-center mt-3 leading-snug">
+          <p className="text-xs text-ds-muted text-center mt-3 leading-snug">
             Hisoblar faqat shu qurilmadagi brauzerda saqlanadi — bu o‘quv trenajyori.
           </p>
         </div>
@@ -478,7 +478,7 @@ const RegisterForm: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
                     />
                   ))}
                 </div>
-                <div className="text-[11px] text-ds-muted mt-1">Parol: {STRENGTH[score].label}</div>
+                <div className="text-xs text-ds-muted mt-1">Parol: {STRENGTH[score].label}</div>
               </div>
             )}
             <Field label="Parolni tasdiqlang" icon={ShieldCheck} error={errors.confirm}>
